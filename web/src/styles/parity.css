@@ -183,10 +183,10 @@
   align-items: center;
   text-align: center;
 }
-.row-channel .avatar {
+.row-card.row-channel .avatar {
   margin: 0 auto;
 }
-.row-channel h3 {
+.row-card.row-channel h3 {
   margin-top: 12px;
 }
 

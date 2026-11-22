@@ -82,3 +82,16 @@ test('a live row shows the EN DIRECTO badge under its text, not over the thumbna
   expect(pill.x).toBeGreaterThanOrEqual(title.x);
   await expect(row.locator('.thumb .badge.live')).toBeHidden();
 });
+
+test('a result row keeps its channel avatar and name together at the left (#45)', async ({ page }) => {
+  await page.goto('/results?search_query=lofi+music');
+  const row = page
+    .getByTestId('result-video')
+    .filter({ has: page.locator('.row-channel') })
+    .first();
+  const title = await box(row.locator('.row-title'));
+  const avatar = await box(row.locator('.row-channel .avatar').first());
+  const name = await box(row.locator('.row-channel').locator(':scope > :not(.avatar)').first());
+  expect(Math.abs(avatar.x - title.x)).toBeLessThanOrEqual(2);
+  expect(name.x - (avatar.x + avatar.width)).toBeLessThanOrEqual(16);
+});
