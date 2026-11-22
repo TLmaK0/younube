@@ -1,0 +1,48 @@
+/* Palette measured on youtube.com reference captures (1440x900, es-ES), 2026-11-22. */
+:root,
+[data-theme='dark'] {
+  --bg: #0f0f0f;
+  --bg-raised: #212121;
+  --bg-menu: #282828;
+  --text: #f1f1f1;
+  --text-2: #aaaaaa;
+  --chip: rgba(255, 255, 255, 0.1);
+  --chip-hover: rgba(255, 255, 255, 0.2);
+  --chip-active-bg: #f1f1f1;
+  --chip-active-text: #0f0f0f;
+  --hover: rgba(255, 255, 255, 0.1);
+  --divider: rgba(255, 255, 255, 0.2);
+  --search-bg: #121212;
+  --search-border: #303030;
+  --search-btn: #222222;
+  --cta: #3ea6ff;
+  --cta-bg: #263850;
+  --sub-bg: #f1f1f1;
+  --sub-text: #0f0f0f;
+  --red: #ff0000;
+  --live: #cc0000;
+  --overlay: rgba(0, 0, 0, 0.8);
+  color-scheme: dark;
+}
+
+[data-theme='light'] {
+  --bg: #ffffff;
+  --bg-raised: #ffffff;
+  --bg-menu: #ffffff;
+  --text: #0f0f0f;
+  --text-2: #606060;
+  --chip: rgba(0, 0, 0, 0.05);
+  --chip-hover: rgba(0, 0, 0, 0.1);
+  --chip-active-bg: #0f0f0f;
+  --chip-active-text: #ffffff;
+  --hover: rgba(0, 0, 0, 0.05);
+  --divider: rgba(0, 0, 0, 0.1);
+  --search-bg: #ffffff;
+  --search-border: #d3d3d3;
+  --search-btn: #f8f8f8;
+  --cta: #065fd4;
+  --cta-bg: #def1ff;
+  --sub-bg: #0f0f0f;
+  --sub-text: #ffffff;
+  color-scheme: light;
+}

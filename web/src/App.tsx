@@ -1,5 +1,27 @@
-import { translate } from './lib/i18n';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { AppProvider } from './app/AppProvider';
+import { useT } from './app/context';
+import { Layout } from './components/Layout';
+import './styles/tokens.css';
+import './styles/base.css';
+import './styles/layout.css';
+
+function NotFound() {
+  const t = useT();
+  return <p className="empty">{t('page.notFound')}</p>;
+}
 
 export function App() {
-  return <h1>{translate('es', 'app.name')}</h1>;
+  return (
+    <AppProvider>
+      <BrowserRouter>
+        <Layout>
+          <Routes>
+            <Route path="/" element={<div data-testid="home" />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Layout>
+      </BrowserRouter>
+    </AppProvider>
+  );
 }
