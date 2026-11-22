@@ -6,10 +6,19 @@ export type FailureReason =
   | 'expired'
   | 'upstream'
   | 'unavailable'
+  | 'bot_check'
   | 'network'
   | 'write';
 
-const known: FailureReason[] = ['bad_request', 'not_found', 'expired', 'upstream', 'unavailable', 'write'];
+const known: FailureReason[] = [
+  'bad_request',
+  'not_found',
+  'expired',
+  'upstream',
+  'unavailable',
+  'bot_check',
+  'write',
+];
 
 export class ApiFailure extends Error {
   constructor(readonly reason: FailureReason) {

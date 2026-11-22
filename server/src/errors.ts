@@ -1,5 +1,5 @@
 // Every failure leaves the API as a REASON CODE the web translates (skill ui-texts-and-failures).
-export type Reason = 'bad_request' | 'not_found' | 'expired' | 'upstream' | 'unavailable';
+export type Reason = 'bad_request' | 'not_found' | 'expired' | 'upstream' | 'unavailable' | 'bot_check';
 
 export class ApiError extends Error {
   constructor(

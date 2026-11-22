@@ -25,7 +25,7 @@ export async function buildApp(config: Config): Promise<FastifyInstance> {
   channelRoutes(app);
   playlistRoutes(app);
   libraryRoutes(app, new LibraryStore(config.stateFile));
-  mediaRoutes(app, new MediaService(config.ytDlp));
+  mediaRoutes(app, new MediaService(config.ytDlp, undefined, undefined, config.ytCookies));
   await serveWeb(app, config.webDist);
   return app;
 }

@@ -9,6 +9,7 @@ export interface Config {
   webDist: string;
   ytDlp: string;
   stateFile: string;
+  ytCookies?: string;
 }
 
 const defaults = {
@@ -25,5 +26,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     webDist: value.WEB_DIST,
     ytDlp: value.YT_DLP,
     stateFile: value.STATE_FILE,
+    ytCookies: env.YT_COOKIES || undefined,
   };
 }

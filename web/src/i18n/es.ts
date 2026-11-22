@@ -90,4 +90,6 @@ export const es = {
   'library.private': 'Privada · solo en este equipo',
   'library.playAll': 'Reproducir todo',
   'library.deletePlaylist': 'Eliminar lista',
+  'failure.bot_check':
+    'YouTube pide iniciar sesión para reproducir este vídeo desde la conexión del servidor de Clearplay. Se arregla con una cookie de una cuenta o ejecutando Clearplay desde casa.',
 } as const;

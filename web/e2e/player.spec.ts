@@ -38,3 +38,11 @@ test('an id YouTube does not know renders a reason, not a black box', async ({ p
   await page.goto('/watch?v=aaaaaaaaaaa');
   await expect(page.getByRole('alert')).toHaveAttribute('data-reason', 'unavailable', { timeout: 45_000 });
 });
+
+test("YouTube's sign-in wall is named inside the player box", async ({ page }) => {
+  await page.route('**/api/streams/**', (route) =>
+    route.fulfill({ status: 403, body: '{"error":"bot_check"}' }),
+  );
+  await page.goto('/watch?v=dQw4w9WgXcQ');
+  await expect(page.locator('.player [role=alert]')).toHaveAttribute('data-reason', 'bot_check');
+});

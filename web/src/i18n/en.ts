@@ -92,4 +92,6 @@ export const en: Record<keyof typeof es, string> = {
   'library.private': 'Private · on this machine only',
   'library.playAll': 'Play all',
   'library.deletePlaylist': 'Delete playlist',
+  'failure.bot_check':
+    "YouTube asks to sign in before playing this video from the Clearplay server's connection. A cookie from an account, or running Clearplay from home, fixes it.",
 };

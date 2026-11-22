@@ -20,16 +20,31 @@ export interface YtDlpInfo {
 
 export const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
 
-// yt-dlp is the project's own (server/.venv, installed by `npm run setup`). The id is validated
-// and passed after `--`, as an argument array: no shell ever sees it.
-export async function ytDlpInfo(bin: string, id: string): Promise<YtDlpInfo> {
+// The argv, never a shell string: the id is validated and goes after `--`. A cookies file, when
+// the owner configures one (YT_COOKIES), lets yt-dlp past YouTube's sign-in wall (issue #19).
+export function ytDlpArgs(id: string, cookies?: string): string[] {
+  const auth = cookies ? ['--cookies', cookies] : [];
+  return ['-J', '--no-warnings', '--no-playlist', ...auth, '--', `https://www.youtube.com/watch?v=${id}`];
+}
+
+export class YtDlpError extends Error {
+  constructor(readonly stderr: string) {
+    super(stderr.trim().split('\n').pop() ?? 'yt-dlp failed');
+  }
+}
+
+// yt-dlp is the project's own (server/.venv, installed by `npm run setup`).
+export async function ytDlpInfo(bin: string, id: string, cookies?: string): Promise<YtDlpInfo> {
   await access(bin).catch(() => {
     throw new Error(`yt-dlp not found at ${bin}: run npm run setup`);
   });
-  const args = ['-J', '--no-warnings', '--no-playlist', '--', `https://www.youtube.com/watch?v=${id}`];
   return new Promise((resolve, reject) => {
-    execFile(bin, args, { maxBuffer: 64 * 1024 * 1024, timeout: 60_000 }, (err, stdout) =>
-      err ? reject(err) : resolve(JSON.parse(stdout) as YtDlpInfo),
+    execFile(
+      bin,
+      ytDlpArgs(id, cookies),
+      { maxBuffer: 64 * 1024 * 1024, timeout: 60_000 },
+      (err, stdout, stderr) =>
+        err ? reject(new YtDlpError(String(stderr))) : resolve(JSON.parse(stdout) as YtDlpInfo),
     );
   });
 }
