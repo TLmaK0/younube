@@ -15,6 +15,16 @@ import { searchRoutes } from './routes/search.js';
 import { tvApkRoutes } from './routes/tv-apk.js';
 import { watchRoutes } from './routes/watch.js';
 
+// Everything read from YouTube through InnerTube: listings, pages and suggestions.
+function youtubeRoutes(app: FastifyInstance): void {
+  searchRoutes(app);
+  homeRoutes(app);
+  watchRoutes(app);
+  channelRoutes(app);
+  playlistRoutes(app);
+  hashtagRoutes(app);
+}
+
 export async function buildApp(config: Config): Promise<FastifyInstance> {
   const app = Fastify({ logger: false });
   app.setErrorHandler((err, _req, reply) => {
@@ -23,12 +33,7 @@ export async function buildApp(config: Config): Promise<FastifyInstance> {
     return reply.code(api.status).send({ error: api.reason });
   });
   app.get('/api/health', async () => ({ ok: true }));
-  searchRoutes(app);
-  homeRoutes(app);
-  watchRoutes(app);
-  channelRoutes(app);
-  playlistRoutes(app);
-  hashtagRoutes(app);
+  youtubeRoutes(app);
   libraryRoutes(app, new LibraryStore(config.stateFile));
   mediaRoutes(app, new MediaService(config.ytDlp, undefined, undefined, config.ytCookies));
   tvApkRoutes(app, config.tvApk);
