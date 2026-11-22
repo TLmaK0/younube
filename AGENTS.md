@@ -15,7 +15,10 @@ Material Symbols (Apache-2.0). A page that could be mistaken for YouTube itself 
 **In:** home feed, search with suggestions and filters, the watch page (player with quality
 selection, description, comments, related videos, autoplay), channel pages with tabs, shorts,
 playlists, and local-only subscriptions, history, watch-later and liked videos. Dark and light
-theme. Spanish and English UI.
+theme. Spanish and English UI. **Android TV** (the owner, 2026-11-22: *«asegúrate que está para
+android tv»*): a 10-foot interface at `/tv` driven only by the D-pad, OK, Back and the media keys
+(left rail, rows of big cards, spatial focus, an on-screen keyboard), which `/` opens on a TV user
+agent; and an installable Android TV app that wraps it.
 
 **Out on purpose:** Google sign-in, uploading, live chat, monetisation of any kind, a public
 deployment. 🔴 **What is out of scope is NOT a gap and is never counted as one.**
@@ -34,6 +37,10 @@ deployment. 🔴 **What is out of scope is NOT a gap and is never counted as one
   `~/.youtubenoadds/state.json`, written atomically.
 - **web/** — React 18 + Vite + react-router, `hls.js` for playback. All visible text comes from
   `web/src/i18n/` (skill `ui-texts-and-failures`); failures render a reason code, never nothing.
+- **web/src/tv/** — the TV interface under `/tv`: its own layout and CSS (`styles/tv*.css`, 1rem =
+  16px of a 1920px screen). Focus moves by geometry (`web/src/lib/spatial.ts`, pure and
+  unit-tested); the Android TV app injects `window.Clearplay` and may call `window.clearplayBack()`,
+  which answers `false` at the TV home so the app can close.
 
 ## Entry points and commands
 

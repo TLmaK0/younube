@@ -35,7 +35,9 @@ export async function video(id: string): Promise<VideoDetails> {
     secondary: info.secondary_info,
     overlays: info.player_overlays,
   };
-  return toVideoDetails(parts, related.items, related.continuation);
+  // YouTube leaves basic_info.id empty when it walls the video (measured 2026-11-22 on nHgCw1h6NmA
+  // behind "Sign in to confirm you're not a bot"); the id asked for is the video's id.
+  return { ...toVideoDetails(parts, related.items, related.continuation), id };
 }
 
 export async function moreRelated(cont: string): Promise<Page<Card>> {

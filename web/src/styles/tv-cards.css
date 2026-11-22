@@ -1,0 +1,94 @@
+/* TV cards, keys and buttons: the focused one scales up and wears a ring, as on YouTube's TV app. */
+.tv-card {
+  flex: none;
+  width: 24rem;
+  display: block;
+}
+.tv-thumb {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  background: var(--chip);
+  transition: transform 0.12s ease-out;
+}
+.tv-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.tv-thumb .badge {
+  font-size: 1.1rem;
+  padding: 0.2rem 0.5rem;
+}
+.tv-card:focus .tv-thumb {
+  transform: scale(1.06);
+  box-shadow: 0 0 0 0.3rem var(--tv-ring);
+}
+.tv-card h3 {
+  margin: 1rem 0 0.35rem;
+  font-size: 1.4rem;
+  font-weight: 500;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.tv-meta {
+  margin: 0;
+  font-size: 1.15rem;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tv-card-loading {
+  aspect-ratio: 16 / 9;
+  height: auto;
+  border-radius: 0.75rem;
+  background: var(--chip);
+}
+.tv-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+}
+.tv-avatar .avatar {
+  width: 10rem !important;
+  height: 10rem !important;
+  border-radius: 50%;
+}
+.tv-channel-card {
+  text-align: center;
+}
+.tv .failure {
+  margin: 2rem auto;
+  max-width: 50rem;
+  padding: 2rem;
+  font-size: 1.4rem;
+}
+.tv .failure h2 {
+  font-size: 2rem;
+}
+.tv .pill {
+  height: 3.5rem;
+  padding: 0 2rem;
+  border-radius: 1.75rem;
+  font-size: 1.4rem;
+}
+.tv .pill:focus,
+.tv-key:focus,
+.tv-suggestion:focus,
+.tv-setting:focus {
+  background: var(--tv-focus-bg);
+  color: var(--tv-focus-text);
+  box-shadow: 0 0 0 0.25rem var(--tv-ring);
+}
+.tv .spinner {
+  width: 4rem;
+  height: 4rem;
+  margin: 8rem auto;
+}

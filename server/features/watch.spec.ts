@@ -24,6 +24,9 @@ describeFeature(feature, ({ Scenario, AfterEachScenario }) => {
       expect(details.channel.id).toMatch(/^UC/);
       expect(details.description.length).toBeGreaterThan(20);
     });
+    And('it carries the id it was opened with', () => {
+      expect(details.id).toBe('dQw4w9WgXcQ');
+    });
     And('it has at least 5 related items, none of them an advert', () => {
       expect(details.related.length).toBeGreaterThanOrEqual(5);
       expect(
