@@ -8,7 +8,7 @@ export const homeRow = memo((chip: string) =>
   homeOf(chip as HomeChip).then((page) => tvCards(page.items, chip === 'live')),
 );
 
-export const searchRow = memo((q: string) => searchFirst(q, 'all').then((page) => tvCards(page.items)));
+export const searchRow = memo((q: string) => searchFirst(q).then((page) => tvCards(page.items)));
 
 export const channelVideos = memo((ref: string) =>
   channelOf(ref, 'videos').then((page) => ({ header: page.header, items: tvCards(page.items) })),
