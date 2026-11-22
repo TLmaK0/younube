@@ -19,7 +19,7 @@ export function AutoplaySwitch() {
   const label = t(autoplay ? 'player.autoplayOn' : 'player.autoplayOff');
   return (
     <button
-      className={`ctrl autoplay-switch${autoplay ? ' on' : ''}`}
+      className={`ctrl wide-only autoplay-switch${autoplay ? ' on' : ''}`}
       aria-label={label}
       title={label}
       aria-pressed={autoplay}

@@ -8,12 +8,14 @@ interface Props {
   testId?: string;
   pressed?: boolean;
   disabled?: boolean;
+  /** a class besides `ctrl`, e.g. `wide-only` for what a narrow player hides */
+  extra?: string;
 }
 
 export function CtrlButton(props: Props) {
   return (
     <button
-      className="ctrl"
+      className={props.extra ? `ctrl ${props.extra}` : 'ctrl'}
       aria-label={props.label}
       title={props.label}
       data-testid={props.testId}

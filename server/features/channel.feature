@@ -6,6 +6,7 @@ Feature: Channel pages
     When I open the channel "@NASA"
     Then its header says "NASA" with an avatar and a subscriber count
     And its home tab has at least one shelf of cards
+    And its "Other NASA Channels" shelf lists channels with a name, an avatar and subscribers
 
   Scenario: The videos tab lists videos and pages on
     Given a started Clearplay server

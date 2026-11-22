@@ -36,6 +36,10 @@ describe('toVideoDetails on a real getInfo', () => {
     expect(details.hashtags).toEqual(['#OfficialMusicVideo', '#NeverGonnaGiveYouUp', '#RickAstleyNever']);
   });
 
+  it('names the largest thumbnail as the poster', () => {
+    expect(details.thumbnail).toBe('https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg');
+  });
+
   it('reads the channel with avatar and subscribers', () => {
     expect(details.channel).toMatchObject({ id: 'UCuAXFkgsw1L7xaCfnd5JJOw', name: 'Rick Astley' });
     expect(details.channel.subscribers).toContain('suscriptores');

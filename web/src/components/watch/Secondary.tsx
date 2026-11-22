@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { VideoDetails } from '../../../../server/src/types';
 import { useAsync } from '../../app/useAsync';
 import type { Queue } from '../../app/useQueue';
@@ -19,10 +20,12 @@ export function useNext(id: string, queue: Queue | undefined): { id: string; lis
   return related ? { id: related } : undefined;
 }
 
-export function Secondary({ id, queue }: { id: string; queue?: Queue }) {
+// An open engagement panel (the transcript) sits on top of the column, as on YouTube.
+export function Secondary({ id, queue, panel }: { id: string; queue?: Queue; panel?: ReactNode }) {
   const video = useAsync(() => videoOf(id), id);
   return (
     <aside className="watch-secondary">
+      {panel}
       {queue && <QueuePanel queue={queue} current={id} />}
       {video.state === 'ready' && <RelatedPanel key={id} video={video.data} />}
     </aside>

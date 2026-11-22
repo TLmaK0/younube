@@ -66,5 +66,6 @@ export function toVideoDetails(
     relatedContinuation,
     hashtags: toHashtags(at(parts.primary, 'super_title_link')),
     chapters: toChapters(parts.overlays),
+    thumbnail: bestImage(at(parts.basic, 'thumbnail')),
   };
 }

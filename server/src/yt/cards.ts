@@ -1,5 +1,5 @@
 import type { Card } from '../types.js';
-import { fromChannel, fromVideo } from './classic.js';
+import { fromChannel, fromGridChannel, fromVideo } from './classic.js';
 import { fromLockup } from './lockup.js';
 import { isNode, list, type Node } from './nodes.js';
 import { fromShortsLockup } from './shorts.js';
@@ -11,6 +11,7 @@ const mappers: Record<string, (node: Node) => Card[]> = {
   Video: (n) => one(fromVideo(n)),
   CompactVideo: (n) => one(fromVideo(n)),
   Channel: (n) => one(fromChannel(n)),
+  GridChannel: (n) => one(fromGridChannel(n)),
   ShortsLockupView: (n) => one(fromShortsLockup(n)),
   GridShelfView: (n) => toCards(list(n.contents)),
   ReelShelf: (n) => toCards(list(n.items)),

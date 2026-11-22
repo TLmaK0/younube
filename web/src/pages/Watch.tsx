@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { VideoDetails } from '../../../server/src/types';
 import { usePlayerSession } from '../app/playerSession';
@@ -10,15 +10,18 @@ import { LikeButton, SaveButton, useRecordHistory } from '../components/library/
 import { Comments } from '../components/watch/Comments';
 import { Description } from '../components/watch/Description';
 import { Secondary, useNext } from '../components/watch/Secondary';
+import { TranscriptPanel } from '../components/watch/Transcript';
 import { VideoMeta } from '../components/watch/VideoMeta';
 import { videoOf } from '../lib/endpoints';
 import type { Target } from '../lib/playerTargets';
 
-function seek(seconds: number) {
+function seekVideo(seconds: number) {
   const video = document.querySelector<HTMLVideoElement>('.player video');
   if (video) video.currentTime = seconds;
-  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+
+const toTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+const seek = (seconds: number) => (seekVideo(seconds), toTop());
 
 // The watch page lends the app's one player a slot (issue #27: it survives leaving the page).
 function PlayerSlot({ id, list, next }: { id: string; list?: string; next?: Target }) {
@@ -28,14 +31,16 @@ function PlayerSlot({ id, list, next }: { id: string; list?: string; next?: Targ
   return <div className="player-slot" ref={dock} />;
 }
 
-function Details({ id }: { id: string }) {
+type Opens = { id: string; onTranscript: () => void };
+
+function Details({ id, onTranscript }: Opens) {
   const video = useAsync(() => videoOf(id), id);
   if (video.state === 'failed') return <Failure reason={video.reason} retry={video.retry} />;
   if (video.state === 'loading') return <div className="spinner" />;
-  return <DetailsView video={video.data} id={id} />;
+  return <DetailsView video={video.data} id={id} onTranscript={onTranscript} />;
 }
 
-function DetailsView({ video, id }: { video: VideoDetails; id: string }) {
+function DetailsView({ video, id, onTranscript }: Opens & { video: VideoDetails }) {
   useRecordHistory(video);
   return (
     <>
@@ -45,10 +50,20 @@ function DetailsView({ video, id }: { video: VideoDetails; id: string }) {
         like={<LikeButton video={video} />}
         extra={<SaveButton video={video} />}
       />
-      <Description video={video} onSeek={seek} />
+      <Description video={video} onSeek={seek} onTranscript={onTranscript} />
       <Comments id={id} onSeek={seek} />
     </>
   );
+}
+
+// The transcript panel belongs to the video it was opened on; another video closes it.
+function useTranscriptFor(id: string) {
+  const [shownFor, setShownFor] = useState<string>();
+  const open = () => (setShownFor(id), toTop());
+  const panel = shownFor === id && (
+    <TranscriptPanel id={id} onSeek={seekVideo} onClose={() => setShownFor(undefined)} />
+  );
+  return { open, panel };
 }
 
 export function Watch() {
@@ -57,13 +72,14 @@ export function Watch() {
   const queue = useQueue(params.get('list'));
   const { theater } = usePlayerSession();
   const next = useNext(id, queue);
+  const transcript = useTranscriptFor(id);
   return (
     <div className={`watch${theater ? ' theater' : ''}`}>
       <div className="watch-primary">
         <PlayerSlot id={id} list={params.get('list') ?? undefined} next={next} />
-        <Details id={id} />
+        <Details id={id} onTranscript={transcript.open} />
       </div>
-      <Secondary id={id} queue={queue} />
+      <Secondary id={id} queue={queue} panel={transcript.panel} />
     </div>
   );
 }

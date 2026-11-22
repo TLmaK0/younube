@@ -18,6 +18,7 @@ import './styles/library.css';
 import './styles/shorts.css';
 import './styles/chrome.css';
 import './styles/cardmenu.css';
+import './styles/parity.css';
 
 function Desktop() {
   return (

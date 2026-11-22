@@ -27,6 +27,10 @@ describeFeature(feature, ({ Scenario, AfterEachScenario }) => {
     And('it carries the id it was opened with', () => {
       expect(details.id).toBe('dQw4w9WgXcQ');
     });
+    And("it names its largest thumbnail, the player's poster", () => {
+      // YouTube answers either the jpg or the webp of the same image (both measured 2026-11-22)
+      expect(details.thumbnail).toMatch(/^https:\/\/i\.ytimg\.com\/vi(_webp)?\/dQw4w9WgXcQ\/maxresdefault\./);
+    });
     And('it has at least 5 related items, none of them an advert', () => {
       expect(details.related.length).toBeGreaterThanOrEqual(5);
       expect(

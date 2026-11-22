@@ -1,7 +1,7 @@
-import { useRef, type ChangeEvent, type FormEvent } from 'react';
+import { type ChangeEvent, type FormEvent } from 'react';
 import { useT } from '../app/context';
 import { searchHistory, useLocal } from '../app/local';
-import { useQuery, useSlashFocus } from '../app/useSearchBox';
+import { useQuery, useSearchInput } from '../app/useSearchBox';
 import { useSuggestions } from '../app/useSuggestions';
 import { forget, mergeSuggestions } from '../lib/searchHistory';
 import { Icon } from './Icon';
@@ -26,10 +26,9 @@ function handlers(box: Box) {
   };
 }
 
-function SearchInput({ box }: { box: Box }) {
+function SearchInput({ box, focus }: { box: Box; focus?: boolean }) {
   const t = useT();
-  const input = useRef<HTMLInputElement>(null);
-  useSlashFocus(input);
+  const input = useSearchInput(focus);
   return (
     <div className="search-field">
       <input
@@ -52,7 +51,8 @@ function useItems(box: Box) {
   return mergeSuggestions(history, live, box.query);
 }
 
-export function SearchBox() {
+// `focus` moves the caret into the field when it turns true (the phone masthead opening it).
+export function SearchBox({ focus }: { focus?: boolean }) {
   const t = useT();
   const box = useQuery();
   const items = useItems(box);
@@ -60,7 +60,7 @@ export function SearchBox() {
   const remove = (q: string) => searchHistory.update((h) => forget(h, q));
   return (
     <form className="search" role="search" onSubmit={submit}>
-      <SearchInput box={box} />
+      <SearchInput box={box} focus={focus} />
       <button type="submit" className="search-btn" aria-label={t('search.button')}>
         <Icon name="search" />
       </button>

@@ -29,6 +29,17 @@ describeFeature(feature, ({ Scenario, AfterEachScenario }) => {
     And('its home tab has at least one shelf of cards', () => {
       expect(page.shelves?.[0]?.items.length).toBeGreaterThan(0);
     });
+    And('its "Other NASA Channels" shelf lists channels with a name, an avatar and subscribers', () => {
+      const shelf = page.shelves?.find((s) => s.title === 'Other NASA Channels');
+      const channels = (shelf?.items ?? []).filter((c) => c.kind === 'channel');
+      expect(channels.length).toBeGreaterThanOrEqual(5);
+      for (const c of channels)
+        expect(c).toMatchObject({
+          name: expect.stringMatching(/\S/),
+          avatar: expect.stringMatching(/^https:/),
+          subscribers: expect.stringMatching(/suscriptores/),
+        });
+    });
   });
 
   Scenario('The videos tab lists videos and pages on', ({ Given, When, Then, And }) => {

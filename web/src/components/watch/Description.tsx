@@ -5,8 +5,14 @@ import { useT } from '../../app/context';
 import { preview } from '../../lib/watch';
 import { RichText } from '../RichText';
 import { Chapters } from './Chapters';
+import { TranscriptSection } from './Transcript';
 
 type Seek = (s: number) => void;
+interface Props {
+  video: VideoDetails;
+  onSeek: Seek;
+  onTranscript: () => void;
+}
 
 // "1839 M de visualizaciones  hace 17 a  #Tag #Tag" — the full count and date once expanded.
 function useViews(video: VideoDetails, open: boolean): string | undefined {
@@ -46,7 +52,7 @@ function Collapsed({ video, onSeek }: { video: VideoDetails; onSeek: Seek }) {
   );
 }
 
-function Expanded({ video, onSeek, close }: { video: VideoDetails; onSeek: Seek; close: () => void }) {
+function Expanded({ video, onSeek, onTranscript, close }: Props & { close: () => void }) {
   const t = useT();
   return (
     <>
@@ -54,6 +60,7 @@ function Expanded({ video, onSeek, close }: { video: VideoDetails; onSeek: Seek;
         <RichText text={video.description} onSeek={onSeek} />
       </div>
       {video.chapters && <Chapters chapters={video.chapters} onSeek={onSeek} />}
+      <TranscriptSection onOpen={onTranscript} />
       <button className="description-toggle" onClick={(e) => (e.stopPropagation(), close())}>
         {t('watch.less')}
       </button>
@@ -62,7 +69,8 @@ function Expanded({ video, onSeek, close }: { video: VideoDetails; onSeek: Seek;
 }
 
 // YouTube's grey description box: a few lines with "...más" inline; a click opens it whole.
-export function Description({ video, onSeek }: { video: VideoDetails; onSeek: Seek }) {
+export function Description(props: Props) {
+  const { video, onSeek } = props;
   const [open, setOpen] = useState(false);
   return (
     <div
@@ -72,7 +80,7 @@ export function Description({ video, onSeek }: { video: VideoDetails; onSeek: Se
     >
       <Meta video={video} open={open} />
       {open ? (
-        <Expanded video={video} onSeek={onSeek} close={() => setOpen(false)} />
+        <Expanded {...props} close={() => setOpen(false)} />
       ) : (
         <Collapsed video={video} onSeek={onSeek} />
       )}

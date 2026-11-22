@@ -50,3 +50,22 @@ describe('toCards on the classic format (A/B against LockupView)', () => {
     ]);
   });
 });
+
+describe("toCards on a channel home's GridChannel tiles", () => {
+  it('maps the tile to a channel card with avatar and subscribers', () => {
+    expect(toCards(fixture('grid-channel'))).toEqual([
+      {
+        kind: 'channel',
+        id: 'UC9SM7V7J1pAhPabOUST01fw',
+        name: 'Learn With NASA',
+        avatar:
+          'https://yt3.googleusercontent.com/zl6yf_hAtlizP1-sd6QSpFVqbab8Px-e67XRDAk5jBkymDxGEoB71CpFZF6VoC8hvznctp7Hkg=s176-c-k-c0x00ffffff-no-rj-mo',
+        subscribers: '66,2 K suscriptores',
+      },
+    ]);
+  });
+
+  it('drops a tile without an id', () => {
+    expect(toCards([{ type: 'GridChannel', author: { name: 'x' } }])).toEqual([]);
+  });
+});

@@ -55,3 +55,17 @@ export function fromChannel(node: Node): ChannelCard | undefined {
     description: text(node.description_snippet),
   };
 }
+
+// A channel home's "Other channels" shelf: GridChannel tiles name the subscribers in `subscribers`
+// and the uploads in `video_count` (measured on @NASA, 2026-11-22).
+export function fromGridChannel(node: Node): ChannelCard | undefined {
+  const id = str(node.id);
+  if (!id) return undefined;
+  return {
+    kind: 'channel',
+    id,
+    name: first(text(at(node, 'author', 'name')), '') as string,
+    avatar: bestImage(at(node, 'author', 'thumbnails')),
+    subscribers: text(node.subscribers),
+  };
+}

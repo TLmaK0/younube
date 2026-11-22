@@ -9,7 +9,8 @@ export type FailureReason =
   | 'bot_check'
   | 'network'
   | 'write'
-  | 'playback';
+  | 'playback'
+  | 'no_transcript';
 
 const known: FailureReason[] = [
   'bad_request',

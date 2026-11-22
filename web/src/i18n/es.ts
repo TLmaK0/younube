@@ -1,11 +1,13 @@
 import { esChrome } from './es-chrome';
 import { playerEs } from './player.es';
+import { watchEs } from './watch.es';
 import { searchEs } from './search.es';
 import { channelEs } from './channel';
 
 export const es = {
   ...esChrome,
   ...playerEs,
+  ...watchEs,
   ...searchEs,
   'app.name': 'Clearplay',
   'app.tagline': 'Vídeos sin anuncios',

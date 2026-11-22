@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { remember } from '../lib/searchHistory';
 import { searchHistory } from './local';
@@ -44,4 +44,12 @@ export function useSlashFocus(input: RefObject<HTMLInputElement>): void {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [input]);
+}
+
+// The search field's ref: "/" focuses it, and so does `focus` turning true (the phone masthead).
+export function useSearchInput(focus?: boolean): RefObject<HTMLInputElement> {
+  const input = useRef<HTMLInputElement>(null);
+  useSlashFocus(input);
+  useEffect(() => void (focus && input.current?.focus()), [focus]);
+  return input;
 }

@@ -1,0 +1,34 @@
+{
+  "_captured": "2026-11-22, youtubei.js, lang es location ES: yt.getChannel(@NASA) home tab, shelf 'Other NASA Channels' > HorizontalList items[0] (GridChannel; video_count runs and subscribe_button dropped)",
+  "items": [
+    {
+      "type": "GridChannel",
+      "id": "UC9SM7V7J1pAhPabOUST01fw",
+      "author": {
+        "id": "UC9SM7V7J1pAhPabOUST01fw",
+        "name": "Learn With NASA",
+        "thumbnails": [
+          {
+            "url": "//yt3.googleusercontent.com/zl6yf_hAtlizP1-sd6QSpFVqbab8Px-e67XRDAk5jBkymDxGEoB71CpFZF6VoC8hvznctp7Hkg=s176-c-k-c0x00ffffff-no-rj-mo",
+            "width": 176,
+            "height": 176
+          },
+          {
+            "url": "//yt3.googleusercontent.com/zl6yf_hAtlizP1-sd6QSpFVqbab8Px-e67XRDAk5jBkymDxGEoB71CpFZF6VoC8hvznctp7Hkg=s88-c-k-c0x00ffffff-no-rj-mo",
+            "width": 88,
+            "height": 88
+          }
+        ],
+        "badges": []
+      },
+      "subscribers": {
+        "text": "66,2 K suscriptores",
+        "rtl": false
+      },
+      "video_count": {
+        "text": "408 vídeos",
+        "rtl": false
+      }
+    }
+  ]
+}

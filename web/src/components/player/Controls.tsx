@@ -30,9 +30,22 @@ function FullscreenButton({ m }: P) {
   return <CtrlButton icon={icon} label={t('player.fullscreen')} onClick={m.act.fullscreen} />;
 }
 
-function ViewButtons({ m }: P) {
+function TheaterButton({ m }: P) {
   const t = useT();
   const { theater } = usePlayerSession();
+  return (
+    <CtrlButton
+      icon="theater"
+      label={t('player.theater')}
+      onClick={m.act.theater}
+      pressed={theater}
+      extra="wide-only"
+    />
+  );
+}
+
+function ViewButtons({ m }: P) {
+  const t = useT();
   return (
     <div className="ctrl-pill">
       <CtrlButton
@@ -40,14 +53,16 @@ function ViewButtons({ m }: P) {
         label={t('player.miniplayer')}
         onClick={m.act.miniplayer}
         testId="miniplayer-button"
+        extra="wide-only"
       />
-      <CtrlButton icon="theater" label={t('player.theater')} onClick={m.act.theater} pressed={theater} />
+      <TheaterButton m={m} />
       <FullscreenButton m={m} />
     </div>
   );
 }
 
-// YouTube's order: autoplay, CC, settings | miniplayer, theater, fullscreen.
+// YouTube's order: autoplay, CC, settings | miniplayer, theater, fullscreen. A narrow player keeps
+// CC, settings and fullscreen only (player-extra.css).
 function Right({ m }: P) {
   return (
     <div className="ctrl-group">

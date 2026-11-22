@@ -94,6 +94,8 @@ export interface VideoDetails {
   /** the hashtags YouTube shows next to the views, e.g. "#OfficialMusicVideo" */
   hashtags?: string[];
   chapters?: Chapter[];
+  /** the largest thumbnail YouTube lists for the video: the player's poster before playback */
+  thumbnail?: string;
 }
 
 export interface Comment {
