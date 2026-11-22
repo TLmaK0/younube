@@ -93,4 +93,6 @@ export const es = {
   'failure.bot_check':
     'YouTube pide iniciar sesión para reproducir este vídeo desde la conexión del servidor de Clearplay. Se arregla con una cookie de una cuenta o ejecutando Clearplay desde casa.',
   'home.fromSubscriptions': 'Novedades de tus suscripciones',
+  'shorts.next': 'Siguiente vídeo',
+  'shorts.previous': 'Vídeo anterior',
 } as const;

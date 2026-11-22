@@ -11,6 +11,7 @@ import './styles/player.css';
 import './styles/watch.css';
 import './styles/channel.css';
 import './styles/library.css';
+import './styles/shorts.css';
 
 export function App() {
   return (

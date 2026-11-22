@@ -9,6 +9,7 @@ import { Subscriptions } from './pages/library/Subscriptions';
 import { You } from './pages/library/You';
 import { PlaylistRoute } from './pages/PlaylistRoute';
 import { Results } from './pages/Results';
+import { Shorts } from './pages/Shorts';
 import { Watch } from './pages/Watch';
 
 function NotFound() {
@@ -21,6 +22,8 @@ export const routes: [string, ReactElement][] = [
   ['/', <Home />],
   ['/results', <Results />],
   ['/watch', <Watch />],
+  ['/shorts', <Shorts />],
+  ['/shorts/:id', <Shorts />],
   ['/channel/:id', <Channel />],
   ['/c/:handle', <Channel />],
   ['/feed/subscriptions', <Subscriptions />],

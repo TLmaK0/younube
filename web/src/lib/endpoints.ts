@@ -34,3 +34,4 @@ export const playlistOf = memo((id: string) =>
 export const playlistMore = (cont: string) => request<Page<Card>>(`/api/playlist-more${query({ cont })}`);
 export type HomeChip = 'all' | 'music' | 'gaming' | 'news' | 'sports' | 'live' | 'learning';
 export const homeOf = (chip: HomeChip) => request<Page<Card>>(`/api/home${query({ chip })}`);
+export const shortsFeed = memo(() => request<Page<Card>>('/api/shorts'));
