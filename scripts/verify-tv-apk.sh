@@ -17,5 +17,5 @@ check 'leanback-launcher activity' "^leanback-launchable-activity: name='com\.cl
 check 'phone launcher activity' "^launchable-activity: name='com\.clearplay\.tv\.MainActivity'"
 check 'banner' "^application: .*banner='[^']+banner\.png'"
 check 'INTERNET permission' "^uses-permission: name='android\.permission\.INTERNET'"
-check 'leanback not required' "^uses-feature-not-required: name='android\.software\.leanback'"
+check 'leanback not required' "^ *uses-feature-not-required: name='android\.software\.leanback'"
 exit "$fail"
