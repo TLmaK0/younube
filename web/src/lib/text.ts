@@ -31,8 +31,21 @@ export function runs(text: string): Run[] {
   return out;
 }
 
-// 19515013 → "19 M" (es) / "19M" (en), YouTube's compact counts.
+// 19515013 → "19 M" (es) / "19M" (en), 1234 → "1,2 K": YouTube's compact counts, which truncate
+// and keep a decimal only below 10.
+// roundingMode is ES2023 Intl, which every supported browser and Node 22 implement; TypeScript's lib lags.
+type CompactOptions = Intl.NumberFormatOptions & { roundingMode: 'trunc' };
+
 export function compact(n: number | undefined, lang: string): string {
   if (n === undefined) return '';
-  return new Intl.NumberFormat(lang, { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+  const format = (digits: number) => {
+    const options: CompactOptions = {
+      notation: 'compact',
+      maximumFractionDigits: digits,
+      roundingMode: 'trunc',
+    };
+    return new Intl.NumberFormat(lang, options).format(n);
+  };
+  const whole = format(0);
+  return /\d\d/.test(whole) ? whole : format(1);
 }

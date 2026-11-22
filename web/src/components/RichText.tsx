@@ -19,7 +19,7 @@ function RunView({ run, onSeek }: { run: Run; onSeek?: (s: number) => void }) {
   if (run.kind === 'hashtag') return <TagLink tag={run.tag} text={run.text} />;
   if (run.kind === 'time' && onSeek)
     return (
-      <button className="link" onClick={() => onSeek(run.seconds)}>
+      <button className="link" onClick={(e) => (e.stopPropagation(), onSeek(run.seconds))}>
         {run.text}
       </button>
     );

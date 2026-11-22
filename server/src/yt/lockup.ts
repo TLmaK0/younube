@@ -38,8 +38,18 @@ function visuals(node: Node, id: string): { title: string; thumbnail: string } {
   };
 }
 
+// Search and home write "channel · views · age" in one row; the watch-next column writes the
+// channel alone and "views age" in the row below (measured 2026-11-22).
+function stats(all: string[][]): { views?: string; published?: string; rest: string[][] } {
+  const [head = [], ...rest] = all;
+  if (head.length > 1) return { views: head[1], published: head[2], rest };
+  const [line = [], ...tail] = rest;
+  return { views: line[0], published: line[1], rest: tail };
+}
+
 function video(node: Node, id: string): VideoCard {
-  const [head = [], ...rest] = rows(node);
+  const all = rows(node);
+  const { views, published, rest } = stats(all);
   const badge = badges(node.content_image)[0];
   const live = liveBadge(badge);
   return {
@@ -47,10 +57,10 @@ function video(node: Node, id: string): VideoCard {
     id,
     ...visuals(node, id),
     duration: live ? undefined : str(badge?.text),
-    views: head[1],
-    published: head[2],
+    views,
+    published,
     live,
-    channel: channelOf(node, head),
+    channel: channelOf(node, all[0] ?? []),
     snippet: rest.flat().join(' ') || undefined,
   };
 }

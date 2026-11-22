@@ -5,7 +5,7 @@ test('subscribing from a watch page puts the channel in the guide and its videos
 }) => {
   await page.goto('/watch?v=dQw4w9WgXcQ');
   const subscribe = page.getByTestId('subscribe');
-  await expect(subscribe).toHaveText('Suscribirme', { timeout: 30_000 });
+  await expect(subscribe).toHaveText('Suscribirse', { timeout: 30_000 });
   await subscribe.click();
   await expect(subscribe).toHaveText('Suscrito');
   await page.goto('/');

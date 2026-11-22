@@ -13,7 +13,9 @@ describe('endpoints', () => {
     await api.streamsOf('x');
     await api.videoOf('vid-1');
     await api.commentsFirst('x');
+    await api.commentsFirst('x', 'newest');
     await api.commentsMore('x', 't');
+    await api.repliesOf('r');
     await api.relatedMore('t');
     await api.channelOf('@NASA', 'videos');
     await api.channelMore('t');
@@ -29,7 +31,9 @@ describe('endpoints', () => {
       '/api/streams/x',
       '/api/video/vid-1',
       '/api/comments/x',
+      '/api/comments/x?sort=newest',
       '/api/comments/x?cont=t',
+      '/api/replies?cont=r',
       '/api/related?cont=t',
       '/api/channel/@NASA?tab=videos',
       '/api/channel-more?cont=t',

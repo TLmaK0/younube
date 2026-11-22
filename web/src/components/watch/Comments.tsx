@@ -1,62 +1,42 @@
-import { useCallback } from 'react';
-import { Link } from 'react-router-dom';
-import type { Comment } from '../../../../server/src/types';
+import { useCallback, useState } from 'react';
+import type { Comment, CommentSort as Sort } from '../../../../server/src/types';
 import { useT } from '../../app/context';
 import { usePaged } from '../../app/usePaged';
 import { commentsFirst, commentsMore } from '../../lib/endpoints';
-import { Avatar } from '../Avatar';
-import { Icon } from '../Icon';
 import { PagedList } from '../PagedList';
-import { RichText } from '../RichText';
+import { CommentItem } from './CommentItem';
+import { CommentSort } from './CommentSort';
 
-function Author({ c }: { c: Comment }) {
-  if (!c.authorId) return <>{c.author}</>;
-  return (
-    <Link to={`/channel/${c.authorId}`} className={c.byOwner ? 'owner-badge' : ''}>
-      {c.author}
-    </Link>
-  );
+function useComments(id: string, sort: Sort) {
+  const [total, setTotal] = useState<string>();
+  const first = useCallback(() => {
+    setTotal(undefined);
+    return commentsFirst(id, sort).then((p) => (setTotal(p.total), p));
+  }, [id, sort]);
+  const next = useCallback((cont: string) => commentsMore(id, cont), [id]);
+  return { total, paged: usePaged<Comment>(first, next, `${id}:${sort}`) };
 }
 
-function Tools({ c }: { c: Comment }) {
-  const t = useT();
-  const replies = c.replies ? ` · ${t('watch.replies', { n: c.replies })}` : '';
-  return (
-    <p className="comment-tools meta">
-      <Icon name="like" size={16} /> {c.likes} {c.hearted && '❤'} {replies}
-    </p>
-  );
-}
-
-function CommentItem({ c, onSeek }: { c: Comment; onSeek: (s: number) => void }) {
+function Header({ total, sort, onSort }: { total?: string; sort: Sort; onSort: (s: Sort) => void }) {
   const t = useT();
   return (
-    <div className="comment" data-testid="comment">
-      <Avatar src={c.avatar} name={c.author.replace('@', '')} size={40} />
-      <div className="comment-body">
-        {c.pinned && <p className="meta">{t('watch.pinned')}</p>}
-        <p className="comment-head">
-          <Author c={c} /> <span className="meta">{c.published}</span>
-        </p>
-        <p className="comment-text">
-          <RichText text={c.text} onSeek={onSeek} />
-        </p>
-        <Tools c={c} />
-      </div>
-    </div>
+    <header className="comments-header">
+      <h2 className="comments-title" data-testid="comments-total">
+        {total ?? t('watch.comments')}
+      </h2>
+      <CommentSort sort={sort} onSort={onSort} />
+    </header>
   );
 }
 
+// youtube.com's comments: "2.462.479 comentarios" + "Ordenar por", then the threads.
 export function Comments({ id, onSeek }: { id: string; onSeek: (s: number) => void }) {
   const t = useT();
-  const first = useCallback(() => commentsFirst(id), [id]);
-  const next = useCallback((cont: string) => commentsMore(id, cont), [id]);
-  const paged = usePaged<Comment>(first, next, id);
+  const [sort, setSort] = useState<Sort>('top');
+  const { total, paged } = useComments(id, sort);
   return (
-    <section className="comments">
-      <h2 className="comments-title">
-        <Icon name="comment" /> {t('watch.comments')}
-      </h2>
+    <section className="comments" data-sort={sort}>
+      <Header total={total} sort={sort} onSort={setSort} />
       <PagedList paged={paged} empty={t('watch.noComments')}>
         {paged.items.map((c) => (
           <CommentItem key={c.id} c={c} onSeek={onSeek} />

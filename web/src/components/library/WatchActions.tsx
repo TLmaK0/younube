@@ -5,6 +5,7 @@ import { useLibrary } from '../../app/library';
 import { cardOf, has } from '../../lib/library';
 import { compact } from '../../lib/text';
 import { Icon } from '../Icon';
+import { MoreActions } from '../watch/MoreActions';
 
 // YouTube's like pill: the thumb toggles the local like, the count is YouTube's.
 function useLike(video: VideoDetails) {
@@ -14,22 +15,37 @@ function useLike(video: VideoDetails) {
   return { liked, toggle };
 }
 
+// Split like youtube.com's: the thumb toggles the local like; the dislike half is drawn but, without
+// a Google account, has nothing to record.
 export function LikeButton({ video }: { video: VideoDetails }) {
   const t = useT();
   const { lang } = useApp();
   const { liked, toggle } = useLike(video);
   return (
-    <button
-      className={`pill like-pill${liked ? ' active' : ''}`}
-      data-testid="like"
-      aria-pressed={liked}
-      title={t('nav.liked')}
-      onClick={toggle}
-    >
-      <Icon name="like" /> {compact(video.likes, lang)}
+    <span className="pill like-pill">
+      <button
+        className={`like-half${liked ? ' active' : ''}`}
+        data-testid="like"
+        aria-pressed={liked}
+        title={t('watch.like')}
+        onClick={toggle}
+      >
+        <Icon name={liked ? 'like' : 'likeOutline'} /> {compact(video.likes, lang)}
+      </button>
+      <DislikeHalf />
+    </span>
+  );
+}
+
+function DislikeHalf() {
+  const t = useT();
+  return (
+    <>
       <span className="pill-sep" />
-      <Icon name="dislike" />
-    </button>
+      <span className="dislike-half" title={t('watch.dislike')}>
+        <Icon name="dislikeOutline" />
+      </span>
+    </>
   );
 }
 
@@ -68,16 +84,32 @@ function PlaylistMenu({ video, close }: { video: VideoDetails; close: () => void
   );
 }
 
-export function SaveButton({ video }: { video: VideoDetails }) {
+function SaveToggle({ onClick }: { onClick: () => void }) {
   const t = useT();
+  return (
+    <button
+      className="pill icon-pill"
+      data-testid="save"
+      aria-label={t('library.save')}
+      title={t('library.save')}
+      onClick={onClick}
+    >
+      <Icon name="bookmark" />
+    </button>
+  );
+}
+
+// The bookmark opens the save menu; the "⋯" next to it offers "Guardar" too, like youtube.com.
+export function SaveButton({ video }: { video: VideoDetails }) {
   const [open, setOpen] = useState(false);
   return (
-    <span className="popup-anchor">
-      <button className="pill" data-testid="save" onClick={() => setOpen(!open)}>
-        <Icon name="playlistAdd" /> {t('library.save')}
-      </button>
-      {open && <PlaylistMenu video={video} close={() => setOpen(false)} />}
-    </span>
+    <>
+      <span className="popup-anchor">
+        <SaveToggle onClick={() => setOpen(!open)} />
+        {open && <PlaylistMenu video={video} close={() => setOpen(false)} />}
+      </span>
+      <MoreActions video={video} onSave={() => setOpen(true)} />
+    </>
   );
 }
 

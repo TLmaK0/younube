@@ -2,10 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
-import { commentsPage, relatedPage } from '../src/watch.js';
-import { toComment } from '../src/yt/comments.js';
+import { relatedPage } from '../src/watch.js';
 import { toVideoDetails } from '../src/yt/video.js';
-import { fixture } from './fixtures.js';
 
 const video = JSON.parse(readFileSync(new URL('./fixtures/video.json', import.meta.url), 'utf8')) as {
   items: unknown[];
@@ -33,7 +31,9 @@ describe('toVideoDetails on a real getInfo', () => {
     });
     expect(details.title).toContain('Never Gonna Give You Up');
     expect(details.views).toContain('visualizaciones');
+    expect(details.shortViews).toBe('1839\u00a0M de visualizaciones');
     expect(details.description).toContain('Line two');
+    expect(details.hashtags).toEqual(['#OfficialMusicVideo', '#NeverGonnaGiveYouUp', '#RickAstleyNever']);
   });
 
   it('reads the channel with avatar and subscribers', () => {
@@ -58,7 +58,7 @@ describe('toVideoDetails on a real getInfo', () => {
           short_description: 'S',
           view_count: null,
         },
-        primary: undefined,
+        primary: { view_count: { extra_short_view_count: { text: '1 M' } } },
         secondary: undefined,
       },
       [],
@@ -68,44 +68,8 @@ describe('toVideoDetails on a real getInfo', () => {
       title: 'T',
       description: 'S',
       viewCount: undefined,
+      compactViews: '1 M',
       channel: { id: 'C', name: 'A' },
-    });
-  });
-});
-
-describe('comments', () => {
-  it('maps real comment threads', () => {
-    const page = commentsPage({
-      contents: fixture('comments'),
-      header: { comments_count: { text: '2,4 M' } },
-      has_continuation: true,
-      getContinuation: async () => ({}) as never,
-    });
-    expect(page.count).toBe('2,4 M');
-    expect(page.continuation).toBeDefined();
-    expect(page.items[0]).toMatchObject({
-      id: 'UgzKYksqeQ5gA3t0g0F4AaABAg',
-      author: '@grustache4569',
-      text: 'Placeholder comment number 1.',
-      published: 'hace 7 años (editado)',
-      replies: 736,
-      pinned: false,
-    });
-    expect(page.items[0]?.likes).toContain('K');
-  });
-
-  it('drops threads without an id and tolerates a bare view', () => {
-    expect(toComment({ comment: {} })).toBeUndefined();
-    expect(toComment({ comment: { comment_id: 'c', author_button_a11y: '@a' } })).toMatchObject({
-      author: '@a',
-      text: '',
-      replies: undefined,
-      byOwner: false,
-    });
-    expect(commentsPage({ getContinuation: async () => ({}) as never })).toEqual({
-      items: [],
-      count: undefined,
-      continuation: undefined,
     });
   });
 });
@@ -120,5 +84,9 @@ describe('watch routes without the network', () => {
       error: 'expired',
     });
     expect((await (await app()).inject('/api/related?cont=nope')).json()).toEqual({ error: 'expired' });
+    expect((await (await app()).inject('/api/replies?cont=nope')).json()).toEqual({ error: 'expired' });
+    expect((await (await app()).inject('/api/comments/aaaaaaaaaaa?sort=evil')).json()).toEqual({
+      error: 'bad_request',
+    });
   });
 });

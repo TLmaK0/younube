@@ -3,6 +3,7 @@ import type { VideoDetails } from '../../../../server/src/types';
 import { useT } from '../../app/context';
 import { Avatar } from '../Avatar';
 import { Icon } from '../Icon';
+import { copyLink } from './MoreActions';
 import type { ReactNode } from 'react';
 
 function Owner({ video, action }: { video: VideoDetails; action?: ReactNode }) {
@@ -25,12 +26,17 @@ function Owner({ video, action }: { video: VideoDetails; action?: ReactNode }) {
 
 function Actions({ video, like, extra }: { video: VideoDetails; like?: ReactNode; extra?: ReactNode }) {
   const t = useT();
-  const share = () => void navigator.clipboard?.writeText(`https://www.youtube.com/watch?v=${video.id}`);
   return (
     <div className="actions">
       {like}
-      <button className="pill" onClick={share} title={t('watch.shareHint')}>
-        <Icon name="share" /> {t('watch.share')}
+      <button
+        className="pill icon-pill"
+        data-testid="share"
+        onClick={() => copyLink(video.id)}
+        aria-label={t('watch.share')}
+        title={t('watch.shareHint')}
+      >
+        <Icon name="shareArrow" />
       </button>
       {extra}
     </div>

@@ -4,7 +4,7 @@ import type { Queue } from '../../app/useQueue';
 import { videoOf } from '../../lib/endpoints';
 import { nextInQueue } from '../../lib/queue';
 import { QueuePanel } from './QueuePanel';
-import { Related } from './Related';
+import { RelatedPanel } from './RelatedPanel';
 
 function relatedNext(video: VideoDetails | undefined): string | undefined {
   return video?.related.find((c) => c.kind === 'video' && !c.live)?.id;
@@ -24,7 +24,7 @@ export function Secondary({ id, queue }: { id: string; queue?: Queue }) {
   return (
     <aside className="watch-secondary">
       {queue && <QueuePanel queue={queue} current={id} />}
-      {video.state === 'ready' && <Related items={video.data.related} />}
+      {video.state === 'ready' && <RelatedPanel key={id} video={video.data} />}
     </aside>
   );
 }

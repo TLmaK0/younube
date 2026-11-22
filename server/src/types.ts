@@ -73,6 +73,10 @@ export interface VideoDetails {
   title: string;
   description: string;
   views?: string;
+  /** "1839 M de visualizaciones", shown while the description is collapsed */
+  shortViews?: string;
+  /** "1839 M" — what InnerTube sends instead of shortViews in some responses (measured 2026-11-22) */
+  compactViews?: string;
   viewCount?: number;
   published?: string;
   relative?: string;
@@ -81,6 +85,9 @@ export interface VideoDetails {
   channel: ChannelRef & { subscribers?: string };
   related: Card[];
   relatedContinuation?: string;
+  /** the hashtags YouTube shows next to the views, e.g. "#OfficialMusicVideo" */
+  hashtags?: string[];
+  chapters?: Chapter[];
 }
 
 export interface Comment {
@@ -91,14 +98,28 @@ export interface Comment {
   text: string;
   published?: string;
   likes?: string;
-  replies?: number;
+  /** YouTube's reply count as it writes it ("663", "1,2 K") */
+  replies?: string;
+  /** opaque token for /api/replies; present when the thread has replies */
+  repliesToken?: string;
   pinned: boolean;
   hearted: boolean;
   byOwner: boolean;
 }
 
+export interface Chapter {
+  title: string;
+  /** seconds from the start */
+  start: number;
+  thumbnail?: string;
+}
+
+export type CommentSort = 'top' | 'newest';
+
 export interface CommentsPage extends Page<Comment> {
   count?: string;
+  /** YouTube's header, e.g. "2.462.479 comentarios" */
+  total?: string;
 }
 
 export * from './types/channel.js';

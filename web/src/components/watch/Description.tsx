@@ -1,32 +1,81 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import type { VideoDetails } from '../../../../server/src/types';
 import { useT } from '../../app/context';
+import { preview } from '../../lib/watch';
 import { RichText } from '../RichText';
+import { Chapters } from './Chapters';
 
-function Toggle({ open, setOpen }: { open: boolean; setOpen: (o: boolean) => void }) {
+type Seek = (s: number) => void;
+
+// "1839 M de visualizaciones  hace 17 a  #Tag #Tag" — the full count and date once expanded.
+function useViews(video: VideoDetails, open: boolean): string | undefined {
   const t = useT();
+  const compact = video.compactViews && t('watch.viewsShort', { n: video.compactViews });
+  return open ? video.views : (video.shortViews ?? compact ?? video.views);
+}
+
+function Meta({ video, open }: { video: VideoDetails; open: boolean }) {
+  const views = useViews(video, open);
   return (
-    <button className="description-toggle" onClick={(e) => (e.stopPropagation(), setOpen(!open))}>
-      {t(open ? 'watch.less' : 'watch.more')}
-    </button>
+    <p className="description-meta">
+      {[views, open ? video.published : video.relative].filter(Boolean).join('  ')}
+      {'  '}
+      {(video.hashtags ?? []).map((tag) => (
+        <Link
+          key={tag}
+          to={`/hashtag/${encodeURIComponent(tag.slice(1))}`}
+          className="tag"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {tag}
+        </Link>
+      ))}
+    </p>
   );
 }
 
-// YouTube's grey description box: collapsed to a few lines, expands on click.
-export function Description({ video, onSeek }: { video: VideoDetails; onSeek: (s: number) => void }) {
+function Collapsed({ video, onSeek }: { video: VideoDetails; onSeek: Seek }) {
+  const t = useT();
+  const { text, cut } = preview(video.description);
+  return (
+    <div className="description-text">
+      <RichText text={text} onSeek={onSeek} />
+      {cut && <span className="description-more">{t('watch.more')}</span>}
+    </div>
+  );
+}
+
+function Expanded({ video, onSeek, close }: { video: VideoDetails; onSeek: Seek; close: () => void }) {
+  const t = useT();
+  return (
+    <>
+      <div className="description-text">
+        <RichText text={video.description} onSeek={onSeek} />
+      </div>
+      {video.chapters && <Chapters chapters={video.chapters} onSeek={onSeek} />}
+      <button className="description-toggle" onClick={(e) => (e.stopPropagation(), close())}>
+        {t('watch.less')}
+      </button>
+    </>
+  );
+}
+
+// YouTube's grey description box: a few lines with "...más" inline; a click opens it whole.
+export function Description({ video, onSeek }: { video: VideoDetails; onSeek: Seek }) {
   const [open, setOpen] = useState(false);
-  const meta = [video.views, open ? video.published : video.relative].filter(Boolean).join('  ');
   return (
     <div
       className={`description${open ? ' open' : ''}`}
       data-testid="description"
       onClick={() => setOpen(true)}
     >
-      <p className="description-meta">{meta}</p>
-      <div className="description-text">
-        <RichText text={video.description} onSeek={onSeek} />
-      </div>
-      <Toggle open={open} setOpen={setOpen} />
+      <Meta video={video} open={open} />
+      {open ? (
+        <Expanded video={video} onSeek={onSeek} close={() => setOpen(false)} />
+      ) : (
+        <Collapsed video={video} onSeek={onSeek} />
+      )}
     </div>
   );
 }

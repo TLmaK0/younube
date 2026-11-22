@@ -1,0 +1,60 @@
+{
+  "_captured": "2026-11-22, youtubei.js 18.3.0, lang es location ES: (await yt.getInfo('rfscVS0vtbw')).player_overlays.decorated_player_bar.player_bar.markers_map, first 3 chapters of each marker list",
+  "items": [
+    {
+      "type": "Marker",
+      "marker_key": "ANIMATION_ANNOTATION_MARKERS",
+      "value": {}
+    },
+    {
+      "type": "Marker",
+      "marker_key": "DESCRIPTION_CHAPTERS",
+      "value": {
+        "chapters": [
+          {
+            "type": "Chapter",
+            "title": {
+              "text": "Introducción"
+            },
+            "time_range_start_millis": 0,
+            "thumbnail": [
+              {
+                "url": "https://i.ytimg.com/vi/rfscVS0vtbw/hqdefault_20933.jpg?sqp=-oaymwEjCNACELwBSFryq4qpAxUIARUAAAAAGAElAADIQj0AgKJDeAE=&rs=AOn4CLDToLBDeZ323jwPdmzSU1IqXDD2kQ",
+                "width": 336,
+                "height": 188
+              }
+            ]
+          },
+          {
+            "type": "Chapter",
+            "title": {
+              "text": "Instalar Python y PyCharm"
+            },
+            "time_range_start_millis": 105000,
+            "thumbnail": [
+              {
+                "url": "https://i.ytimg.com/vi/rfscVS0vtbw/hqdefault_114100.jpg?sqp=-oaymwEjCNACELwBSFryq4qpAxUIARUAAAAAGAElAADIQj0AgKJDeAE=&rs=AOn4CLBBxvhq7oIU_F-hfp8qwmftOiZlng",
+                "width": 336,
+                "height": 188
+              }
+            ]
+          },
+          {
+            "type": "Chapter",
+            "title": {
+              "text": "Ajustes y \"Hello World\""
+            },
+            "time_range_start_millis": 400000,
+            "thumbnail": [
+              {
+                "url": "https://i.ytimg.com/vi/rfscVS0vtbw/hqdefault_414933.jpg?sqp=-oaymwEjCNACELwBSFryq4qpAxUIARUAAAAAGAElAADIQj0AgKJDeAE=&rs=AOn4CLDI5pAEe7XhIfuNUNaz_2ceAbiaFw",
+                "width": 336,
+                "height": 188
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

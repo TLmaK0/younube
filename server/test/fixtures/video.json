@@ -1,5 +1,5 @@
 {
-  "_captured": "2026-11-22, youtubei.js 18.3.0, lang es location ES: yt.getInfo('dQw4w9WgXcQ') basic_info, primary_info, secondary_info (description replaced by a placeholder), watch_next_feed[0..6]",
+  "_captured": "2026-11-22, youtubei.js 18.3.0, lang es location ES: yt.getInfo('dQw4w9WgXcQ') basic_info, primary_info, secondary_info (description replaced by a placeholder), watch_next_feed[0..6]; primary_info.super_title_link (endpoints dropped) added 2026-11-22",
   "items": [
     {
       "id": "dQw4w9WgXcQ",
@@ -9,7 +9,11 @@
       "is_owner_viewing": false,
       "short_description": "Official video.",
       "thumbnail": [
-        { "url": "https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg", "width": 1920, "height": 1080 },
+        {
+          "url": "https://i.ytimg.com/vi/dQw4w9WgXcQ/maxresdefault.jpg",
+          "width": 1920,
+          "height": 1080
+        },
         {
           "url": "https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg?sqp=-oaymwEjCNACELwBSFryq4qpAxUIARUAAAAAGAElAADIQj0AgKJDeAE=&rs=AOn4CLDOZ1h20ByRP_-2KuQ-l58BHOqkFA",
           "width": 336,
@@ -64,18 +68,50 @@
       "type": "VideoPrimaryInfo",
       "title": {
         "text": "Rick Astley - Never Gonna Give You Up (Official Video) (4K Remaster)",
-        "runs": [{ "text": "Rick Astley - Never Gonna Give You Up (Official Video) (4K Remaster)" }]
+        "runs": [
+          {
+            "text": "Rick Astley - Never Gonna Give You Up (Official Video) (4K Remaster)"
+          }
+        ]
       },
       "view_count": {
         "type": "VideoViewCount",
         "original_view_count": 1839788272,
-        "short_view_count": { "text": "1839 M de visualizaciones" },
-        "view_count": { "text": "1.839.788.272 visualizaciones" },
+        "short_view_count": {
+          "text": "1839 M de visualizaciones"
+        },
+        "view_count": {
+          "text": "1.839.788.272 visualizaciones"
+        },
         "is_live": false
       },
       "badges": [],
-      "published": { "text": "25 oct 2009" },
-      "relative_date": { "text": "hace 17 a" }
+      "published": {
+        "text": "25 oct 2009"
+      },
+      "relative_date": {
+        "text": "hace 17 a"
+      },
+      "super_title_link": {
+        "text": "#OfficialMusicVideo #NeverGonnaGiveYouUp #RickAstleyNever",
+        "runs": [
+          {
+            "text": "#OfficialMusicVideo"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "#NeverGonnaGiveYouUp"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "#RickAstleyNever"
+          }
+        ]
+      }
     },
     {
       "type": "VideoSecondaryInfo",
@@ -105,12 +141,17 @@
             }
           }
         },
-        "subscriber_count": { "text": "4,56 M de suscriptores" },
+        "subscriber_count": {
+          "text": "4,56 M de suscriptores"
+        },
         "avatar_stack": null,
         "endpoint": {
           "type": "NavigationEndpoint",
           "name": "browseEndpoint",
-          "payload": { "browseId": "UCuAXFkgsw1L7xaCfnd5JJOw", "canonicalBaseUrl": "/@RickAstleyYT" }
+          "payload": {
+            "browseId": "UCuAXFkgsw1L7xaCfnd5JJOw",
+            "canonicalBaseUrl": "/@RickAstleyYT"
+          }
         },
         "author": {
           "id": "UCuAXFkgsw1L7xaCfnd5JJOw",
@@ -153,7 +194,9 @@
           "is_verified_artist": true
         }
       },
-      "description": { "text": "Official video. Line two of the description.\nhttps://example.com/link" },
+      "description": {
+        "text": "Official video. Line two of the description.\nhttps://example.com/link"
+      },
       "default_expanded": false,
       "description_collapsed_lines": 3
     }

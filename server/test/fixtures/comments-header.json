@@ -1,0 +1,16 @@
+{
+  "_captured": "2026-11-22, youtubei.js 18.3.0, lang es location ES: (await yt.getComments('dQw4w9WgXcQ')).header title/count/comments_count",
+  "items": [
+    {
+      "title": {
+        "text": "Comentarios"
+      },
+      "count": {
+        "text": "2.462.483 comentarios"
+      },
+      "comments_count": {
+        "text": "2,4 M"
+      }
+    }
+  ]
+}

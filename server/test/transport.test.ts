@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { channel, moreChannel, resolveChannel } from '../src/channel.js';
 import { more, search, suggest } from '../src/search.js';
-import { comments, video } from '../src/watch.js';
+import { comments } from '../src/comments.js';
+import { video } from '../src/watch.js';
 import { useYoutubeForTests } from '../src/yt/client.js';
 import { fixture } from './fixtures.js';
 

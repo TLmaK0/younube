@@ -1,9 +1,10 @@
 import type { Comment } from '../types.js';
 import { at, bestImage, first, str, text, type Node } from './nodes.js';
 
-function replies(view: unknown): number | undefined {
-  const n = Number(String(at(view, 'reply_count') ?? '').replace(/\D/g, ''));
-  return n > 0 ? n : undefined;
+// YouTube's own count text ("663", "1,2 K"); "0" or nothing means no replies.
+function replies(view: unknown): string | undefined {
+  const count = str(at(view, 'reply_count'));
+  return count && /[1-9]/.test(count) ? count : undefined;
 }
 
 export function toComment(thread: Node): Comment | undefined {

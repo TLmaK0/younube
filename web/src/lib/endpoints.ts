@@ -3,6 +3,8 @@ import type {
   ChannelPage,
   HashtagPage,
   ChannelTab,
+  Comment,
+  CommentSort,
   CommentsPage,
   Page,
   PlaylistDetails,
@@ -24,9 +26,11 @@ export const searchMore = (cont: string) => request<Page<Card>>(`/api/search${qu
 export const suggestions = (q: string) => request<string[]>(`/api/suggest${query({ q })}`);
 export const streamsOf = (id: string) => request<Streams>(`/api/streams/${encodeURIComponent(id)}`);
 export const videoOf = memo((id: string) => request<VideoDetails>(`/api/video/${encodeURIComponent(id)}`));
-export const commentsFirst = (id: string) => request<CommentsPage>(`/api/comments/${encodeURIComponent(id)}`);
+export const commentsFirst = (id: string, sort: CommentSort = 'top') =>
+  request<CommentsPage>(`/api/comments/${encodeURIComponent(id)}${sort === 'top' ? '' : query({ sort })}`);
 export const commentsMore = (id: string, cont: string) =>
   request<CommentsPage>(`/api/comments/${encodeURIComponent(id)}${query({ cont })}`);
+export const repliesOf = (cont: string) => request<Page<Comment>>(`/api/replies${query({ cont })}`);
 export const relatedMore = (cont: string) => request<Page<Card>>(`/api/related${query({ cont })}`);
 export const channelOf = (ref: string, tab: ChannelTab) =>
   request<ChannelPage>(`/api/channel/${encodeURIComponent(ref).replace('%40', '@')}${query({ tab })}`);

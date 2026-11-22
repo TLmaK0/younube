@@ -1,10 +1,12 @@
 import type { Card, ChannelRef, VideoDetails } from '../types.js';
+import { toChapters, toHashtags } from './chapters.js';
 import { at, bestImage, first, str, text } from './nodes.js';
 
 export interface InfoParts {
   basic: unknown;
   primary: unknown;
   secondary: unknown;
+  overlays?: unknown;
 }
 
 function num(value: unknown): number | undefined {
@@ -29,6 +31,8 @@ function counts(parts: InfoParts) {
       text(at(parts.primary, 'view_count', 'view_count')),
       text(at(parts.primary, 'view_count', 'short_view_count')),
     ),
+    shortViews: text(at(parts.primary, 'view_count', 'short_view_count')),
+    compactViews: text(at(parts.primary, 'view_count', 'extra_short_view_count')),
     viewCount: num(at(parts.basic, 'view_count')),
     likes: num(at(parts.basic, 'like_count')),
   };
@@ -60,5 +64,7 @@ export function toVideoDetails(
     channel: owner(parts),
     related,
     relatedContinuation,
+    hashtags: toHashtags(at(parts.primary, 'super_title_link')),
+    chapters: toChapters(parts.overlays),
   };
 }

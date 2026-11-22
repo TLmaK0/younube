@@ -31,7 +31,10 @@ describe('runs', () => {
 
 describe('compact', () => {
   it('formats counts like YouTube and leaves unknown empty', () => {
-    expect(compact(19515013, 'en')).toBe('19.5M');
+    expect(compact(19515013, 'en')).toBe('19M');
+    expect(compact(1290, 'en')).toBe('1.2K');
+    expect(compact(5790, 'es')).toBe('5,7\u00a0mil');
+    expect(compact(209_900_000, 'es')).toBe('209\u00a0M');
     expect(compact(undefined, 'es')).toBe('');
   });
 });
