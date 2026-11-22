@@ -2,6 +2,7 @@ import type { es } from './es';
 import { enChrome } from './en-chrome';
 import { playerEn } from './player.en';
 import { searchEn } from './search.en';
+import { channelEn } from './channel';
 
 export const en: Record<keyof typeof es, string> = {
   ...enChrome,
@@ -94,6 +95,7 @@ export const en: Record<keyof typeof es, string> = {
   'channel.live': 'Live',
   'channel.playlists': 'Playlists',
   'channel.empty': 'This channel has nothing in this tab.',
+  ...channelEn,
   'library.subscribe': 'Subscribe',
   'library.subscribed': 'Subscribed',
   'library.dismiss': 'Dismiss',

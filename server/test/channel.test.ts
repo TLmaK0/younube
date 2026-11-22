@@ -38,7 +38,7 @@ describe('channel mapping on a real getChannel', () => {
     const shelves = toShelves(data.home);
     expect(shelves.map((s) => s.title)).toEqual(['Artemis III', 'Artemis II Mission Coverage']);
     expect(shelves[0]?.items.length).toBe(3);
-    expect(featuredVideo(data.home)).toBe('61S764A-TKo');
+    expect(featuredVideo(data.home)?.id).toBe('61S764A-TKo');
     expect(featuredVideo([])).toBeUndefined();
   });
 });

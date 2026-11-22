@@ -1,6 +1,7 @@
 import { esChrome } from './es-chrome';
 import { playerEs } from './player.es';
 import { searchEs } from './search.es';
+import { channelEs } from './channel';
 
 export const es = {
   ...esChrome,
@@ -93,6 +94,7 @@ export const es = {
   'channel.live': 'En directo',
   'channel.playlists': 'Listas',
   'channel.empty': 'Este canal no tiene contenido en esta pestaña.',
+  ...channelEs,
   'library.subscribe': 'Suscribirse',
   'library.subscribed': 'Suscrito',
   'library.dismiss': 'Cerrar',
