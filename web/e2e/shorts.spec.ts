@@ -28,3 +28,11 @@ test('a short that plays advances its clock', async ({ page }) => {
     .poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 45_000 })
     .toBeGreaterThan(1);
 });
+
+test('a short that does not exist is skipped to the next one in the feed', async ({ page }) => {
+  const dead = 'zzzzzzzzzz0';
+  await page.goto(`/shorts/${dead}`);
+  await expect(page).toHaveURL(/\/shorts\/[A-Za-z0-9_-]{11}$/);
+  await expect.poll(() => page.url(), { timeout: 45_000 }).not.toContain(dead);
+  await expect(page).toHaveURL(/\/shorts\/[A-Za-z0-9_-]{11}$/);
+});

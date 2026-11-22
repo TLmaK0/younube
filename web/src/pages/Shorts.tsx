@@ -10,7 +10,7 @@ import { Comments } from '../components/watch/Comments';
 import { shortsFeed } from '../lib/endpoints';
 import { neighbour, stepFor } from '../lib/shortsNav';
 
-type Go = (step: 1 | -1) => void;
+type Go = (step: 1 | -1, replace?: boolean) => void;
 
 function useKeys(go: Go) {
   useEffect(() => {
@@ -28,9 +28,9 @@ function useKeys(go: Go) {
 function useShortsNav(ids: string[], id: string): Go {
   const navigate = useNavigate();
   const go = useCallback<Go>(
-    (step) => {
+    (step, replace) => {
       const next = neighbour(ids, id, step);
-      if (next) navigate(`/shorts/${next}`);
+      if (next) navigate(`/shorts/${next}`, { replace });
     },
     [ids, id, navigate],
   );
@@ -68,6 +68,7 @@ function CommentsPanel({ id }: { id: string }) {
 function Stage({ ids, id }: { ids: string[]; id: string }) {
   const go = useShortsNav(ids, id);
   const [comments, setComments] = useState(false);
+  const skip = useCallback(() => go(1, true), [go]);
   const onWheel = (e: WheelEvent) => {
     const step = stepFor('', e.deltaY);
     if (step) go(step);
@@ -75,7 +76,7 @@ function Stage({ ids, id }: { ids: string[]; id: string }) {
   return (
     <div className="shorts-stage" onWheel={onWheel}>
       <div className="short-column">
-        <ShortSlot key={id} id={id} />
+        <ShortSlot key={id} id={id} onGone={skip} />
         <ShortActions id={id} onComments={() => setComments(!comments)} />
       </div>
       {comments && <CommentsPanel id={id} />}

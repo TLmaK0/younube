@@ -15,3 +15,9 @@ function wheel(deltaY = 0): 1 | -1 | undefined {
 export function stepFor(key: string, deltaY?: number): 1 | -1 | undefined {
   return keys[key] ?? wheel(deltaY);
 }
+
+// A short that cannot play anywhere is skipped, like YouTube's feed never parks on one. The sign-in
+// wall is NOT skippable: it applies to every short, so skipping would spin through the whole feed.
+export function skippable(reason: string): boolean {
+  return reason === 'unavailable' || reason === 'not_found';
+}

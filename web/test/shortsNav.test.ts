@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { neighbour, stepFor } from '../src/lib/shortsNav';
+import { neighbour, skippable, stepFor } from '../src/lib/shortsNav';
 
 describe('shorts navigation', () => {
   it('moves to neighbours and stops at both ends', () => {
@@ -17,5 +17,12 @@ describe('shorts navigation', () => {
     expect(stepFor('', -120)).toBe(-1);
     expect(stepFor('', 10)).toBeUndefined();
     expect(stepFor('k')).toBeUndefined();
+  });
+
+  it('skips dead shorts but never the sign-in wall', () => {
+    expect(skippable('unavailable')).toBe(true);
+    expect(skippable('not_found')).toBe(true);
+    expect(skippable('bot_check')).toBe(false);
+    expect(skippable('network')).toBe(false);
   });
 });
