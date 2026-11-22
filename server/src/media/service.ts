@@ -11,6 +11,7 @@ export class MediaService {
   constructor(
     private readonly ytDlp: string,
     private readonly resolve = ytDlpInfo,
+    private readonly fetcher: typeof fetch = fetch,
   ) {}
 
   streams(id: string): Promise<Streams> {
@@ -21,7 +22,7 @@ export class MediaService {
   async master(id: string): Promise<string> {
     const { master } = await this.streams(id);
     if (!master) throw new ApiError('unavailable', 404);
-    const res = await fetch(master);
+    const res = await this.fetcher(master);
     if (!res.ok) throw new ApiError('upstream', 502);
     return rewritePlaylist(await res.text(), master);
   }

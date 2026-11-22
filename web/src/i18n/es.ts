@@ -64,4 +64,10 @@ export const es = {
   'watch.noComments': 'Los comentarios están desactivados o no hay ninguno.',
   'watch.pinned': 'Fijado',
   'watch.replies': '{n} respuestas',
+  'channel.home': 'Inicio',
+  'channel.videos': 'Vídeos',
+  'channel.shorts': 'Shorts',
+  'channel.live': 'En directo',
+  'channel.playlists': 'Listas',
+  'channel.empty': 'Este canal no tiene contenido en esta pestaña.',
 } as const;

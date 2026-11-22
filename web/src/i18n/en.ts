@@ -66,4 +66,10 @@ export const en: Record<keyof typeof es, string> = {
   'watch.noComments': 'Comments are turned off or there are none.',
   'watch.pinned': 'Pinned',
   'watch.replies': '{n} replies',
+  'channel.home': 'Home',
+  'channel.videos': 'Videos',
+  'channel.shorts': 'Shorts',
+  'channel.live': 'Live',
+  'channel.playlists': 'Playlists',
+  'channel.empty': 'This channel has nothing in this tab.',
 };

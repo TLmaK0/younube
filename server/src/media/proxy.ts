@@ -16,13 +16,15 @@ function streamBody(res: Response, reply: FastifyReply) {
   return reply.send(res.body ? Readable.fromWeb(res.body as never) : '');
 }
 
+type Req = FastifyRequest<{ Querystring: { u?: string } }>;
+
 // Streams one allowed upstream resource to the browser, Range requests included; playlists are
 // rewritten on the way so their segments come back through here too.
-export async function proxy(req: FastifyRequest<{ Querystring: { u?: string } }>, reply: FastifyReply) {
+export const makeProxy = (fetcher: typeof fetch) => async (req: Req, reply: FastifyReply) => {
   const url = allowedUrl(String(req.query.u));
   if (!url) throw badRequest();
-  const res = await fetch(url, { headers: forwardHeaders(req) });
+  const res = await fetcher(url, { headers: forwardHeaders(req) });
   reply.code(res.status);
   if (!isPlaylist(url.pathname, res.headers.get('content-type'))) return streamBody(res, reply);
   return reply.type('application/vnd.apple.mpegurl').send(rewritePlaylist(await res.text(), url.toString()));
-}
+};

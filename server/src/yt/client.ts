@@ -4,7 +4,7 @@ import { Innertube } from 'youtubei.js';
 // owner's reference captures were taken.
 let session: Promise<Innertube> | undefined;
 
-export function youtube(): Promise<Innertube> {
+function create(): Promise<Innertube> {
   session ??= Innertube.create({ lang: 'es', location: 'ES', retrieve_player: false }).catch(
     (err: unknown) => {
       session = undefined;
@@ -12,4 +12,17 @@ export function youtube(): Promise<Innertube> {
     },
   );
   return session;
+}
+
+let provider: () => Promise<Innertube> = create;
+
+export function youtube(): Promise<Innertube> {
+  return provider();
+}
+
+// The seam for UNIT tests only (server/test): integration features always talk to real YouTube,
+// and eslint bans fakes under server/features.
+export function useYoutubeForTests(fake: unknown): () => void {
+  provider = () => Promise.resolve(fake as Innertube);
+  return () => (provider = create);
 }

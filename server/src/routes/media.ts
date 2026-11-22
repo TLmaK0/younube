@@ -1,8 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import { MediaService } from '../media/service.js';
-import { proxy } from '../media/proxy.js';
+import { makeProxy } from '../media/proxy.js';
 
-export function mediaRoutes(app: FastifyInstance, media: MediaService): void {
+export function mediaRoutes(app: FastifyInstance, media: MediaService, fetcher: typeof fetch = fetch): void {
   app.get<{ Params: { id: string } }>('/api/streams/:id', async (req) => {
     const { master: _hidden, ...streams } = await media.streams(req.params.id);
     void _hidden;
@@ -14,5 +14,5 @@ export function mediaRoutes(app: FastifyInstance, media: MediaService): void {
       .header('cache-control', 'no-store')
       .send(await media.master(req.params.id)),
   );
-  app.get<{ Querystring: { u?: string } }>('/api/proxy', proxy);
+  app.get<{ Querystring: { u?: string } }>('/api/proxy', makeProxy(fetcher));
 }

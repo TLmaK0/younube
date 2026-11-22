@@ -1,0 +1,78 @@
+.channel {
+  max-width: 1284px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+.channel-banner {
+  display: block;
+  width: 100%;
+  aspect-ratio: 6.2 / 1;
+  object-fit: cover;
+  border-radius: 12px;
+  margin-top: 16px;
+}
+.channel-head {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 24px 0 8px;
+}
+.channel-info h1 {
+  margin: 0 0 8px;
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 50px;
+}
+.channel-info .meta {
+  font-size: 14px;
+  line-height: 20px;
+}
+.channel-description {
+  margin: 8px 0 12px !important;
+  max-width: 640px;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.channel-tabs {
+  display: flex;
+  gap: 24px;
+  border-bottom: 1px solid var(--divider);
+  margin-bottom: 24px;
+  overflow-x: auto;
+}
+.channel-tabs button {
+  height: 48px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text-2);
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+}
+.channel-tabs button.active {
+  color: var(--text);
+  border-bottom-color: var(--text);
+}
+.featured img {
+  display: block;
+  width: min(424px, 100%);
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 12px;
+  margin-bottom: 24px;
+}
+.channel-shelf {
+  padding: 24px 0;
+  border-top: 1px solid var(--divider);
+}
+@media (max-width: 656px) {
+  .channel-head {
+    flex-direction: column;
+    text-align: center;
+  }
+  .channel-head .avatar {
+    width: 96px !important;
+    height: 96px !important;
+  }
+}

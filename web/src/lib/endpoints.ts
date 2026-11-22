@@ -1,4 +1,12 @@
-import type { Card, CommentsPage, Page, Streams, VideoDetails } from '../../../server/src/types';
+import type {
+  Card,
+  ChannelPage,
+  ChannelTab,
+  CommentsPage,
+  Page,
+  Streams,
+  VideoDetails,
+} from '../../../server/src/types';
 import { query, request } from './api';
 import { memo } from './memo';
 
@@ -14,3 +22,6 @@ export const commentsFirst = (id: string) => request<CommentsPage>(`/api/comment
 export const commentsMore = (id: string, cont: string) =>
   request<CommentsPage>(`/api/comments/${encodeURIComponent(id)}${query({ cont })}`);
 export const relatedMore = (cont: string) => request<Page<Card>>(`/api/related${query({ cont })}`);
+export const channelOf = (ref: string, tab: ChannelTab) =>
+  request<ChannelPage>(`/api/channel/${encodeURIComponent(ref).replace('%40', '@')}${query({ tab })}`);
+export const channelMore = (cont: string) => request<Page<Card>>(`/api/channel-more${query({ cont })}`);
