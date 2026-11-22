@@ -1,0 +1,8 @@
+dist
+coverage
+node_modules
+.venv
+package-lock.json
+test-results
+playwright-report
+*.md
