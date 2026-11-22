@@ -46,6 +46,7 @@ deployment. 🔴 **What is out of scope is NOT a gap and is never counted as one
 | `npm run test:integration` | Gherkin features (`server/features/*.feature`) against the **real** YouTube |
 | `npm run test:e2e` | Playwright against the built app |
 | `npm run capture -- <url> <dir>` | screenshots of every page (dark, light, 390px) for visual parity checks |
+| `npm run tv:apk` | downloads the Android TV app (`android/`, built by CI, release `tv-latest`) to `TV_APK`, served at `/clearplay-tv.apk` |
 
 ## Quality gates
 

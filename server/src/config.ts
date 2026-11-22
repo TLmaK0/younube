@@ -9,6 +9,7 @@ export interface Config {
   webDist: string;
   ytDlp: string;
   stateFile: string;
+  tvApk: string;
   ytCookies?: string;
 }
 
@@ -17,6 +18,7 @@ const defaults = {
   WEB_DIST: join(serverRoot, '..', 'web', 'dist'),
   YT_DLP: join(serverRoot, '.venv', 'bin', 'yt-dlp'),
   STATE_FILE: join(homedir(), '.youtubenoadds', 'state.json'),
+  TV_APK: join(homedir(), '.youtubenoadds', 'clearplay-tv.apk'),
 };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -26,6 +28,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     webDist: value.WEB_DIST,
     ytDlp: value.YT_DLP,
     stateFile: value.STATE_FILE,
+    tvApk: value.TV_APK,
     ytCookies: env.YT_COOKIES || undefined,
   };
 }

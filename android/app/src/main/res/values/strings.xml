@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Clearplay</string>
+    <string name="server_title">Clearplay server address</string>
+    <string name="server_hint">The computer running Clearplay on your network, for example http://192.168.1.20:8091</string>
+    <string name="server_connect">Connect</string>
+    <string name="error_invalid_url">invalid_url: write an address starting with http:// or https://</string>
+    <string name="error_unreachable">unreachable: could not open %1$s (%2$s)</string>
+</resources>

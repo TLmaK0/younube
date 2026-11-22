@@ -1,0 +1,50 @@
+name: TV APK
+
+# Publishes the Android TV app built from main to the release `tv-latest` (issue #26), where
+# `npm run tv:apk` downloads it. The pull request already built and verified the same sources.
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', 'scripts/verify-tv-apk.sh', '.github/workflows/tv-apk.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: tv-apk
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash # pipefail everywhere: a pipe never eats a gate's verdict
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: 0.1.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      # versionCode grows with every publish, so Android installs each one over the previous.
+      - run: >-
+          gradle -p android assembleDebug -PclearplayVersionName="$VERSION"
+          -PclearplayVersionCode=$(( ${{ github.run_number }} + 1 ))
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk clearplay-tv.apk
+      - name: leanback launcher and banner in the APK (aapt2 dump badging)
+        run: scripts/verify-tv-apk.sh clearplay-tv.apk
+      - name: publish to the release tv-latest
+        run: |
+          notes="Clearplay for Android TV $VERSION, built from $GITHUB_SHA. Install: see README (Android TV)."
+          if ! gh release view tv-latest > /dev/null; then
+            gh release create tv-latest --target "$GITHUB_SHA" --title 'Clearplay TV (latest)' --notes "$notes"
+          fi
+          gh release upload tv-latest clearplay-tv.apk --clobber
+          gh release edit tv-latest --notes "$notes"

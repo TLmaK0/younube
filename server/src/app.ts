@@ -11,6 +11,7 @@ import { homeRoutes } from './routes/home.js';
 import { libraryRoutes } from './routes/library.js';
 import { playlistRoutes } from './routes/playlist.js';
 import { searchRoutes } from './routes/search.js';
+import { tvApkRoutes } from './routes/tv-apk.js';
 import { watchRoutes } from './routes/watch.js';
 
 export async function buildApp(config: Config): Promise<FastifyInstance> {
@@ -28,6 +29,7 @@ export async function buildApp(config: Config): Promise<FastifyInstance> {
   playlistRoutes(app);
   libraryRoutes(app, new LibraryStore(config.stateFile));
   mediaRoutes(app, new MediaService(config.ytDlp, undefined, undefined, config.ytCookies));
+  tvApkRoutes(app, config.tvApk);
   await serveWeb(app, config.webDist);
   return app;
 }
