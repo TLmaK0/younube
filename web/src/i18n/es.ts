@@ -36,4 +36,12 @@ export const es = {
   'failure.network': 'No hay conexión con el servidor de Clearplay.',
   'failure.write': 'No se ha podido guardar el cambio.',
   'page.notFound': 'Esta página no existe.',
+  'card.live': 'EN DIRECTO',
+  'search.all': 'Todo',
+  'search.videos': 'Vídeos',
+  'search.shorts': 'Shorts',
+  'search.channels': 'Canales',
+  'search.playlists': 'Listas',
+  'search.live': 'En directo',
+  'search.empty': 'No hay resultados para esta búsqueda.',
 } as const;

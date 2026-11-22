@@ -1,0 +1,58 @@
+import { Link } from 'react-router-dom';
+import type { ChannelCard, PlaylistCard, VideoCard } from '../../../server/src/types';
+import { Avatar } from './Avatar';
+import { ChannelName } from './ChannelName';
+import { Thumb } from './Thumb';
+
+function Meta({ video }: { video: VideoCard }) {
+  return <p className="meta">{[video.views, video.published].filter(Boolean).join(' • ')}</p>;
+}
+
+export function VideoRow({ video }: { video: VideoCard }) {
+  return (
+    <Link to={`/watch?v=${video.id}`} className="row video-row" data-testid="result-video">
+      <Thumb video={video} />
+      <div className="row-body">
+        <h3 className="row-title">{video.title}</h3>
+        <Meta video={video} />
+        {video.channel && (
+          <div className="row-channel">
+            <Avatar src={video.channel.avatar} name={video.channel.name} size={24} />
+            <ChannelName channel={video.channel} />
+          </div>
+        )}
+        {video.snippet && <p className="snippet">{video.snippet}</p>}
+      </div>
+    </Link>
+  );
+}
+
+export function ChannelRow({ channel }: { channel: ChannelCard }) {
+  return (
+    <Link to={`/channel/${channel.id}`} className="row channel-row" data-testid="result-channel">
+      <div className="channel-row-avatar">
+        <Avatar src={channel.avatar} name={channel.name} size={136} />
+      </div>
+      <div className="row-body">
+        <h3 className="row-title">{channel.name}</h3>
+        <p className="meta">{[channel.handle, channel.subscribers].filter(Boolean).join(' • ')}</p>
+        {channel.description && <p className="snippet">{channel.description}</p>}
+      </div>
+    </Link>
+  );
+}
+
+export function PlaylistRow({ playlist }: { playlist: PlaylistCard }) {
+  return (
+    <Link to={`/playlist?list=${playlist.id}`} className="row playlist-row" data-testid="result-playlist">
+      <div className="thumb stacked">
+        <img src={playlist.thumbnail} alt="" loading="lazy" referrerPolicy="no-referrer" />
+        {playlist.count && <span className="badge">{playlist.count}</span>}
+      </div>
+      <div className="row-body">
+        <h3 className="row-title">{playlist.title}</h3>
+        {playlist.channel && <p className="meta">{playlist.channel.name}</p>}
+      </div>
+    </Link>
+  );
+}

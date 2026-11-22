@@ -27,7 +27,7 @@ export default tseslint.config(
   ...tseslint.configs.strict,
   { languageOptions: { globals: { ...globals.node, ...globals.browser } }, rules: gates },
   {
-    files: ['web/**/*.tsx'],
+    files: ['web/src/**/*.{ts,tsx}'],
     plugins: { 'react-hooks': reactHooks },
     rules: reactHooks.configs.recommended.rules,
   },

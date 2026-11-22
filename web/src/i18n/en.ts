@@ -38,4 +38,12 @@ export const en: Record<keyof typeof es, string> = {
   'failure.network': 'The Clearplay server cannot be reached.',
   'failure.write': 'The change could not be saved.',
   'page.notFound': 'This page does not exist.',
+  'card.live': 'LIVE',
+  'search.all': 'All',
+  'search.videos': 'Videos',
+  'search.shorts': 'Shorts',
+  'search.channels': 'Channels',
+  'search.playlists': 'Playlists',
+  'search.live': 'Live',
+  'search.empty': 'No results for this search.',
 };
