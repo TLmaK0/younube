@@ -6,6 +6,7 @@ import { toApiError } from './errors.js';
 import { MediaService } from './media/service.js';
 import { mediaRoutes } from './routes/media.js';
 import { searchRoutes } from './routes/search.js';
+import { watchRoutes } from './routes/watch.js';
 
 export async function buildApp(config: Config): Promise<FastifyInstance> {
   const app = Fastify({ logger: false });
@@ -16,6 +17,7 @@ export async function buildApp(config: Config): Promise<FastifyInstance> {
   });
   app.get('/api/health', async () => ({ ok: true }));
   searchRoutes(app);
+  watchRoutes(app);
   mediaRoutes(app, new MediaService(config.ytDlp));
   await serveWeb(app, config.webDist);
   return app;

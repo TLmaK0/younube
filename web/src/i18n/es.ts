@@ -56,4 +56,12 @@ export const es = {
   'player.normal': 'Normal',
   'player.theater': 'Modo cine (t)',
   'player.fullscreen': 'Pantalla completa (f)',
+  'watch.more': '...más',
+  'watch.less': 'Mostrar menos',
+  'watch.share': 'Compartir',
+  'watch.shareHint': 'Copiar el enlace',
+  'watch.comments': 'Comentarios',
+  'watch.noComments': 'Los comentarios están desactivados o no hay ninguno.',
+  'watch.pinned': 'Fijado',
+  'watch.replies': '{n} respuestas',
 } as const;

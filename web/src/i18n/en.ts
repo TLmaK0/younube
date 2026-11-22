@@ -58,4 +58,12 @@ export const en: Record<keyof typeof es, string> = {
   'player.normal': 'Normal',
   'player.theater': 'Theater mode (t)',
   'player.fullscreen': 'Full screen (f)',
+  'watch.more': '...more',
+  'watch.less': 'Show less',
+  'watch.share': 'Share',
+  'watch.shareHint': 'Copy the link',
+  'watch.comments': 'Comments',
+  'watch.noComments': 'Comments are turned off or there are none.',
+  'watch.pinned': 'Pinned',
+  'watch.replies': '{n} replies',
 };

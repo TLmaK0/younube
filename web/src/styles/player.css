@@ -162,3 +162,15 @@
   color: rgba(255, 255, 255, 0.8);
   font-weight: 400;
 }
+.player-failure {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.player-failure .failure {
+  background: transparent;
+  color: #fff;
+}
+.player-failure .failure p {
+  color: rgba(255, 255, 255, 0.7);
+}

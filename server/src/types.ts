@@ -67,3 +67,36 @@ export interface Streams {
   /** upstream master URL, kept server-side to build `hls` */
   master?: string;
 }
+
+export interface VideoDetails {
+  id: string;
+  title: string;
+  description: string;
+  views?: string;
+  viewCount?: number;
+  published?: string;
+  relative?: string;
+  likes?: number;
+  live: boolean;
+  channel: ChannelRef & { subscribers?: string };
+  related: Card[];
+  relatedContinuation?: string;
+}
+
+export interface Comment {
+  id: string;
+  author: string;
+  authorId?: string;
+  avatar?: string;
+  text: string;
+  published?: string;
+  likes?: string;
+  replies?: number;
+  pinned: boolean;
+  hearted: boolean;
+  byOwner: boolean;
+}
+
+export interface CommentsPage extends Page<Comment> {
+  count?: string;
+}

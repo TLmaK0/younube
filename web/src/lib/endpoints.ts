@@ -1,5 +1,6 @@
-import type { Card, Page, Streams } from '../../../server/src/types';
+import type { Card, CommentsPage, Page, Streams, VideoDetails } from '../../../server/src/types';
 import { query, request } from './api';
+import { memo } from './memo';
 
 export type SearchKind = 'all' | 'video' | 'shorts' | 'channel' | 'playlist' | 'live';
 
@@ -8,3 +9,8 @@ export const searchFirst = (q: string, type: SearchKind) =>
 export const searchMore = (cont: string) => request<Page<Card>>(`/api/search${query({ cont })}`);
 export const suggestions = (q: string) => request<string[]>(`/api/suggest${query({ q })}`);
 export const streamsOf = (id: string) => request<Streams>(`/api/streams/${encodeURIComponent(id)}`);
+export const videoOf = memo((id: string) => request<VideoDetails>(`/api/video/${encodeURIComponent(id)}`));
+export const commentsFirst = (id: string) => request<CommentsPage>(`/api/comments/${encodeURIComponent(id)}`);
+export const commentsMore = (id: string, cont: string) =>
+  request<CommentsPage>(`/api/comments/${encodeURIComponent(id)}${query({ cont })}`);
+export const relatedMore = (cont: string) => request<Page<Card>>(`/api/related${query({ cont })}`);
