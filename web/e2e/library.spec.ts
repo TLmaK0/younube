@@ -23,7 +23,10 @@ test('a watched video lands in history, and history can be cleared', async ({ pa
   await page.goto('/watch?v=dQw4w9WgXcQ');
   await expect(page.getByTestId('watch-title')).toBeVisible({ timeout: 30_000 });
   await page.goto('/feed/history');
-  await expect(page.getByTestId('result-video').first()).toContainText('Never Gonna Give You Up');
+  // other specs share this server and watch videos too, so the video is looked for, not assumed first
+  await expect(
+    page.getByTestId('result-video').filter({ hasText: 'Never Gonna Give You Up' }),
+  ).not.toHaveCount(0);
   await page.getByTestId('clear-history').click();
   await expect(page.getByTestId('result-video')).toHaveCount(0);
 });

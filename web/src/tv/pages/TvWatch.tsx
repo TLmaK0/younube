@@ -1,15 +1,15 @@
 import { useSearchParams } from 'react-router-dom';
 import type { Streams, VideoDetails } from '../../../../server/src/types';
 import { playable } from '../../lib/tvPlayer';
-import { useAsync } from '../../app/useAsync';
+import { useAsync, type Async } from '../../app/useAsync';
 import { useRecordHistory } from '../../components/library/WatchActions';
 import { streamsOf, videoOf } from '../../lib/endpoints';
 import { PlayerFailure, TvPlayer } from '../TvPlayer';
 
 // A stream with no picture (YouTube handed out audio only) is named, never a black screen.
-function Player({ streams, video }: { streams: Streams; video?: VideoDetails }) {
+function Player({ streams, details }: { streams: Streams; details: Async<VideoDetails> }) {
   if (!playable(streams)) return <PlayerFailure reason="unavailable" />;
-  return <TvPlayer streams={streams} video={video} />;
+  return <TvPlayer streams={streams} details={details} />;
 }
 
 function WatchView({ id }: { id: string }) {
@@ -19,7 +19,7 @@ function WatchView({ id }: { id: string }) {
   useRecordHistory(video);
   return (
     <div className="tv-watch" data-testid="tv-watch">
-      {streams.state === 'ready' && <Player streams={streams.data} video={video} />}
+      {streams.state === 'ready' && <Player streams={streams.data} details={details} />}
       {streams.state === 'loading' && <div className="spinner" />}
       {streams.state === 'failed' && <PlayerFailure reason={streams.reason} retry={streams.retry} />}
     </div>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type SyntheticEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { Streams, VideoDetails } from '../../../server/src/types';
 import { useT } from '../app/context';
+import type { Async } from '../app/useAsync';
 import { useHls } from '../app/useHls';
 import { useVideoState, type VideoState } from '../app/useVideoState';
 import { Failure } from '../components/Failure';
@@ -38,17 +39,26 @@ function Controls({ state, video, shown }: { state: VideoState; video?: VideoDet
   );
 }
 
-// "Up next": the related videos in a row over the bottom of the picture; focus goes to its first card.
-function UpNext({ video }: { video: VideoDetails }) {
+function UpNextContent({ details }: { details: Async<VideoDetails> }) {
   const t = useT();
+  if (details.state === 'failed') return <Failure reason={details.reason} retry={details.retry} />;
+  if (details.state === 'loading') return <div className="spinner" />;
+  const { id, related } = details.data;
+  return <TvRow id={`upnext-${id}`} title={t('tv.upNext')} items={tvCards(related)} />;
+}
+
+// "Up next": the related videos in a row over the bottom of the picture (or why they are missing);
+// focus goes to its first card.
+function UpNext({ details }: { details: Async<VideoDetails> }) {
   const box = useRef<HTMLDivElement>(null);
+  const ready = details.state === 'ready';
   useEffect(() => {
     const first = box.current && focusables(box.current)[0];
     if (first) focusOn(first);
-  }, []);
+  }, [ready]);
   return (
     <div className="tv-upnext" ref={box} data-testid="tv-upnext">
-      <TvRow id={`upnext-${video.id}`} title={t('tv.upNext')} items={tvCards(video.related)} />
+      <UpNextContent details={details} />
     </div>
   );
 }
@@ -84,14 +94,15 @@ function usePlayer(streams: Streams, video?: VideoDetails) {
 }
 
 /** The full-screen TV player: our proxied HLS, driven by the remote. */
-export function TvPlayer({ streams, video }: { streams: Streams; video?: VideoDetails }) {
+export function TvPlayer({ streams, details }: { streams: Streams; details: Async<VideoDetails> }) {
+  const video = details.state === 'ready' ? details.data : undefined;
   const { ref, state, panel, failed, onError } = usePlayer(streams, video);
   if (failed) return <PlayerFailure reason="unavailable" />;
   return (
     <>
       <video ref={ref} className="tv-video" playsInline onLoadedMetadata={play} onError={onError} />
       <Controls state={state} video={video} shown={controlsShown(panel, state.playing)} />
-      {panel === 'related' && video && <UpNext video={video} />}
+      {panel === 'related' && <UpNext details={details} />}
     </>
   );
 }

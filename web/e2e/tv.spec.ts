@@ -3,7 +3,7 @@ import { dpadTo, focusedId, typeOnScreen } from './tvDpad';
 
 // Issue #25: the 10-foot interface, driven ONLY by the keyboard a TV remote turns into. Typing on
 // the on-screen keyboard and starting a real stream take longer than the suite's default minute.
-test.use({ viewport: { width: 1920, height: 1080 } });
+test.use({ viewport: { width: 1920, height: 1080 }, screenshot: 'only-on-failure' });
 test.describe.configure({ timeout: 150_000 });
 
 const focusedCard = (page: Page) => page.locator('[data-testid=tv-video]:focus');
