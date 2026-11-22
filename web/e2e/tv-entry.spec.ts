@@ -53,9 +53,12 @@ test('"Cambiar servidor" only exists inside the Android TV app, and calls it', a
     .toBe(1);
 });
 
-test('the theme flips from the TV settings with OK', async ({ page }) => {
+test('the appearance cycles from the TV settings with OK', async ({ page }) => {
   await page.goto('/tv/settings');
   await expect(page.getByTestId('setting-theme')).toBeFocused();
+  await expect(page.getByTestId('setting-theme')).toHaveText('Aspecto: tema del dispositivo');
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('setting-theme')).toHaveText('Aspecto: oscuro');
   await page.keyboard.press('Enter');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 });

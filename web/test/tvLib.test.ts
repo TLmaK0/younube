@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { cycle } from '../src/lib/cycle';
 import { FocusMemory } from '../src/lib/focusMemory';
 import { keyId, layout, MAX_QUERY, press } from '../src/lib/osk';
 import { isTvAgent, wantsTv } from '../src/lib/tvAgent';
@@ -126,5 +127,13 @@ describe('on-screen keyboard', () => {
     expect(new Set(ids).size).toBe(ids.length);
     for (const c of 'abcdefghijklmnñopqrstuvwxyz0123456789') expect(ids).toContain(`key-${c}`);
     expect(ids).toContain('key-search');
+  });
+});
+
+describe('cycling a setting', () => {
+  it('moves to the next choice and wraps round, starting over from an unknown one', () => {
+    expect(cycle(['device', 'dark', 'light'], 'device')).toBe('dark');
+    expect(cycle(['device', 'dark', 'light'], 'light')).toBe('device');
+    expect(cycle(['es', 'en'], 'fr')).toBe('es');
   });
 });

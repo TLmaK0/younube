@@ -1,7 +1,9 @@
 import { useApp, useT } from '../../app/context';
 import { Icon } from '../../components/Icon';
 import type { IconName } from '../../components/icons';
-import { write } from '../../lib/prefs';
+import { cycle } from '../../lib/cycle';
+import type { Lang } from '../../lib/i18n';
+import { write, type Appearance } from '../../lib/prefs';
 import { UI_PREF } from '../../lib/tvAgent';
 import { bridge } from '../bridge';
 
@@ -43,28 +45,26 @@ function ServerItem() {
   );
 }
 
+const appearances: Appearance[] = ['device', 'dark', 'light'];
+const langs: Lang[] = ['es', 'en'];
+
+// Each press of OK moves to the next choice, with the desktop menu's own wording.
 function ThemeItem() {
   const t = useT();
-  const { theme, setTheme } = useApp();
-  const dark = theme === 'dark';
-  const value = t(dark ? 'tv.themeDark' : 'tv.themeLight');
-  const flip = () => setTheme(dark ? 'light' : 'dark');
+  const { appearance, theme, setAppearance } = useApp();
+  const value = t(`appearance.${appearance}.value`);
+  const next = () => setAppearance(cycle(appearances, appearance));
   return (
-    <Item
-      id="setting-theme"
-      icon={dark ? 'dark' : 'light'}
-      label={t('tv.theme', { value })}
-      onPress={flip}
-      first
-    />
+    <Item id="setting-theme" icon={theme} label={t('menu.appearance', { value })} onPress={next} first />
   );
 }
 
 function LangItem() {
   const t = useT();
   const { lang, setLang } = useApp();
-  const flip = () => setLang(lang === 'es' ? 'en' : 'es');
-  return <Item id="setting-lang" icon="language" label={t('lang.switch')} onPress={flip} />;
+  const value = t(`lang.${lang}`);
+  const next = () => setLang(cycle(langs, lang));
+  return <Item id="setting-lang" icon="language" label={t('menu.language', { value })} onPress={next} />;
 }
 
 // Theme, language, the way back to the desktop interface and, inside the Android TV app, the

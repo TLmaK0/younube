@@ -8,9 +8,11 @@ test.describe.configure({ timeout: 150_000 });
 
 const focusedCard = (page: Page) => page.locator('[data-testid=tv-video]:focus');
 
-// The player either plays, or names YouTube's sign-in wall (this server's datacenter IP).
+// What the player ended in: playing, or the reason it names (YouTube's sign-in wall is expected from
+// this server's datacenter IP).
 async function playbackOutcome(page: Page): Promise<string> {
-  if (await page.locator('.tv-watch [role=alert][data-reason=bot_check]').count()) return 'bot_check';
+  const alert = page.locator('.tv-watch [role=alert]');
+  if (await alert.count()) return (await alert.getAttribute('data-reason')) ?? 'alert';
   const video = page.locator('video.tv-video');
   if (!(await video.count())) return 'waiting';
   return (await video.evaluate((v: HTMLVideoElement) => v.currentTime > 0)) ? 'plays' : 'waiting';
@@ -25,6 +27,9 @@ async function playAndSeek(page: Page): Promise<void> {
   await expect.poll(() => playbackOutcome(page), { timeout: 60_000 }).not.toBe('waiting');
   const outcome = await playbackOutcome(page);
   test.info().annotations.push({ type: 'playback', description: outcome });
+  expect(['plays', 'bot_check'], `the player plays or names the bot wall, not "${outcome}"`).toContain(
+    outcome,
+  );
   if (outcome !== 'plays') return;
   const before = await currentTime(page);
   await page.keyboard.press('ArrowRight');
