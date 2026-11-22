@@ -5,7 +5,7 @@ import { playlistHref } from '../lib/results';
 import { Avatar } from './Avatar';
 import { CardMenu } from './cards/CardMenu';
 import { ChannelName } from './ChannelName';
-import { LiveBadge, PlaylistCount } from './RowBadges';
+import { PlaylistCount, SnippetAndLive } from './RowBadges';
 import { Thumb } from './Thumb';
 
 function Meta({ video }: { video: VideoCard }) {
@@ -25,8 +25,7 @@ export function VideoRow({ video, extra }: { video: VideoCard; extra?: string })
             <ChannelName channel={video.channel} />
           </div>
         )}
-        {video.snippet && <p className="snippet">{video.snippet}</p>}
-        {video.live && <LiveBadge />}
+        <SnippetAndLive video={video} />
       </div>
       <CardMenu video={video} />
     </Link>
