@@ -1,123 +1,97 @@
 import { useState } from 'react';
 import { useT } from '../../app/context';
-import type { HlsControl } from '../../app/useHls';
-import { speeds } from '../../lib/time';
+import type { PlayerModel } from '../../app/usePlayer';
 import { CtrlButton } from './CtrlButton';
+import { Entry } from './MenuParts';
+import { labelOf, subPanels, useChoices, type Panel, type Sub } from './SettingsPanels';
 
-type Panel = 'main' | 'quality' | 'speed';
-
-interface Choice {
-  key: number;
-  label: string;
-}
-
-function ChoiceItem({
-  choice,
-  checked,
-  pick,
-}: {
-  choice: Choice;
-  checked: boolean;
-  pick: (k: number) => void;
-}) {
-  return (
-    <li className={checked ? 'checked' : ''} onClick={() => pick(choice.key)}>
-      {choice.label}
-    </li>
-  );
-}
-
-function ChoiceList(props: {
-  choices: Choice[];
-  current: number;
-  pick: (k: number) => void;
-  testId?: string;
-}) {
-  return (
-    <ul className="menu-list" data-testid={props.testId}>
-      {props.choices.map((c) => (
-        <ChoiceItem key={c.key} choice={c} checked={c.key === props.current} pick={props.pick} />
-      ))}
-    </ul>
-  );
-}
-
-function useChoices(hls: HlsControl) {
+function CaptionsEntry({ m, setPanel }: Sub) {
   const t = useT();
-  const auto = t('player.auto');
-  const qualities = [
-    { key: -1, label: auto },
-    ...[...hls.qualities].reverse().map((q) => ({ key: q.index, label: `${q.height}p` })),
-  ];
-  const rates = speeds.map((s) => ({ key: s, label: s === 1 ? t('player.normal') : String(s) }));
-  return { qualities, rates };
-}
-
-function Entry(props: { label: string; value: string; onClick: () => void; testId?: string }) {
+  const { captionValue } = useChoices(m);
+  if (m.captions.tracks.length === 0) return null;
   return (
-    <li onClick={props.onClick} data-testid={props.testId}>
-      <span>{props.label}</span>
-      <span className="menu-value">{props.value} ›</span>
-    </li>
-  );
-}
-
-interface Props {
-  hls: HlsControl;
-  rate: number;
-  setRate: (r: number) => void;
-}
-
-type PanelProps = Props & { panel: Panel; setPanel: (p: Panel | null) => void };
-
-const labelOf = (list: Choice[], key: number) => list.find((c) => c.key === key)?.label ?? '';
-
-function MainPanel({ hls, rate, setPanel }: PanelProps) {
-  const t = useT();
-  const { qualities, rates } = useChoices(hls);
-  return (
-    <ul className="menu-list">
-      <Entry
-        label={t('player.quality')}
-        value={labelOf(qualities, hls.level)}
-        onClick={() => setPanel('quality')}
-        testId="quality-entry"
-      />
-      <Entry label={t('player.speed')} value={labelOf(rates, rate)} onClick={() => setPanel('speed')} />
-    </ul>
-  );
-}
-
-function Panels(props: PanelProps) {
-  const { panel, setPanel, hls, rate, setRate } = props;
-  const { qualities, rates } = useChoices(hls);
-  if (panel === 'main') return <MainPanel {...props} />;
-  if (panel === 'speed')
-    return <ChoiceList choices={rates} current={rate} pick={(k) => (setRate(k), setPanel(null))} />;
-  return (
-    <ChoiceList
-      choices={qualities}
-      current={hls.level}
-      pick={(k) => (hls.setLevel(k), setPanel(null))}
-      testId="quality-list"
+    <Entry
+      icon="subtitles"
+      label={t('player.captionsMenu')}
+      value={captionValue}
+      onClick={() => setPanel('captions')}
+      testId="captions-entry"
     />
   );
 }
 
-export function SettingsMenu(props: Props) {
+function QualityEntry({ m, setPanel }: Sub) {
   const t = useT();
+  const { qualities } = useChoices(m);
+  const value = labelOf(qualities, m.hls.level);
+  return (
+    <Entry
+      icon="tune"
+      label={t('player.quality')}
+      value={value}
+      onClick={() => setPanel('quality')}
+      testId="quality-entry"
+    />
+  );
+}
+
+function PipEntry({ m, done }: Sub) {
+  const t = useT();
+  if (!document.pictureInPictureEnabled) return null;
+  return <Entry icon="pip" label={t('player.pip')} onClick={() => (m.act.pip(), done())} />;
+}
+
+// YouTube's main settings panel: Subtitles, Playback speed, Quality (+ picture-in-picture).
+function MainPanel(props: Sub) {
+  const t = useT();
+  const { rates } = useChoices(props.m);
+  const rate = labelOf(rates, props.m.state.rate);
+  return (
+    <ul className="menu-list">
+      <CaptionsEntry {...props} />
+      <Entry icon="speed" label={t('player.speed')} value={rate} onClick={() => props.setPanel('speed')} />
+      <QualityEntry {...props} />
+      <PipEntry {...props} />
+    </ul>
+  );
+}
+
+const panels = { main: MainPanel, ...subPanels };
+
+function Panels({
+  panel,
+  m,
+  setPanel,
+}: {
+  panel: Panel;
+  m: PlayerModel;
+  setPanel: (p: Panel | null) => void;
+}) {
+  const Shown = panels[panel];
+  return <Shown m={m} setPanel={setPanel} done={() => setPanel(null)} back={() => setPanel('main')} />;
+}
+
+function SettingsButton({ open, toggle }: { open: boolean; toggle: () => void }) {
+  const t = useT();
+  return (
+    <CtrlButton
+      icon="settings"
+      label={t('player.settings')}
+      testId="settings"
+      pressed={open}
+      onClick={toggle}
+    />
+  );
+}
+
+export function SettingsMenu({ m }: { m: PlayerModel }) {
   const [panel, setPanel] = useState<Panel | null>(null);
   return (
     <div className="settings">
-      <CtrlButton
-        icon="settings"
-        label={t('player.settings')}
-        testId="settings"
-        onClick={() => setPanel(panel ? null : 'main')}
-      />
+      <SettingsButton open={!!panel} toggle={() => setPanel(panel ? null : 'main')} />
       {panel && (
         <div className="settings-menu">
-          <Panels {...props} panel={panel} setPanel={setPanel} />
+          <Panels m={m} setPanel={setPanel} panel={panel} />
         </div>
       )}
     </div>

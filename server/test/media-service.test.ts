@@ -21,6 +21,18 @@ describe('MediaService without the network', () => {
     });
   });
 
+  it('does not keep an answer without HLS, and keeps one with it', async () => {
+    let calls = 0;
+    const flaky = new MediaService('/nope', async (_b, id) => ({
+      id,
+      formats: ++calls > 1 ? [{ protocol: 'm3u8', manifest_url: 'https://m.googlevideo.com/m' }] : [],
+    }));
+    expect((await flaky.streams('aaaaaaaaaaa')).hls).toBeUndefined();
+    expect((await flaky.streams('aaaaaaaaaaa')).hls).toBe('/api/hls/aaaaaaaaaaa');
+    await flaky.streams('aaaaaaaaaaa');
+    expect(calls).toBe(2);
+  });
+
   it('has no master for a video without HLS', async () => {
     const noHls = new MediaService('/nope', async (_b, id) => ({ id }));
     await expect(noHls.master('aaaaaaaaaaa')).rejects.toMatchObject({ reason: 'unavailable' });

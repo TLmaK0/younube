@@ -1,87 +1,73 @@
 import { useT } from '../../app/context';
-import type { HlsControl } from '../../app/useHls';
-import type { VideoState } from '../../app/useVideoState';
-import { formatTime } from '../../lib/time';
+import { usePlayerSession } from '../../app/playerSession';
+import type { PlayerModel } from '../../app/usePlayer';
+import { AutoplaySwitch } from './AutoplaySwitch';
 import { CtrlButton } from './CtrlButton';
+import { Left } from './LeftControls';
 import { Progress } from './Progress';
 import { SettingsMenu } from './SettingsMenu';
 
-export interface ControlActions {
-  toggle: () => void;
-  seek: (t: number) => void;
-  mute: () => void;
-  setVolume: (v: number) => void;
-  setRate: (r: number) => void;
-  fullscreen: () => void;
-  theater: () => void;
-  next?: () => void;
-}
+type P = { m: PlayerModel };
 
-interface Props {
-  state: VideoState;
-  act: ControlActions;
-  hls: HlsControl;
-  full: boolean;
-}
-
-function Volume({ state, act }: Pick<Props, 'state' | 'act'>) {
+function CaptionsButton({ m }: P) {
   const t = useT();
-  const level = state.muted ? 0 : state.volume;
+  const none = m.captions.tracks.length === 0;
   return (
-    <div className="volume">
-      <CtrlButton icon={level === 0 ? 'muted' : 'volume'} label={t('player.mute')} onClick={act.mute} />
-      <input
-        type="range"
-        min={0}
-        max={1}
-        step={0.05}
-        value={level}
-        aria-label={t('player.volume')}
-        onChange={(e) => act.setVolume(Number(e.target.value))}
+    <CtrlButton
+      icon="subtitles"
+      label={t(none ? 'player.noCaptions' : 'player.captions')}
+      onClick={m.captions.toggle}
+      pressed={!!m.captions.choice}
+      disabled={none}
+      testId="cc"
+    />
+  );
+}
+
+function FullscreenButton({ m }: P) {
+  const t = useT();
+  const icon = m.full ? 'fullscreenExit' : 'fullscreen';
+  return <CtrlButton icon={icon} label={t('player.fullscreen')} onClick={m.act.fullscreen} />;
+}
+
+function ViewButtons({ m }: P) {
+  const t = useT();
+  const { theater } = usePlayerSession();
+  return (
+    <div className="ctrl-pill">
+      <CtrlButton
+        icon="miniplayer"
+        label={t('player.miniplayer')}
+        onClick={m.act.miniplayer}
+        testId="miniplayer-button"
       />
+      <CtrlButton icon="theater" label={t('player.theater')} onClick={m.act.theater} pressed={theater} />
+      <FullscreenButton m={m} />
     </div>
   );
 }
 
-function Left({ state, act }: Pick<Props, 'state' | 'act'>) {
-  const t = useT();
+// YouTube's order: autoplay, CC, settings | miniplayer, theater, fullscreen.
+function Right({ m }: P) {
   return (
     <div className="ctrl-group">
-      <CtrlButton
-        icon={state.playing ? 'pause' : 'play'}
-        label={t(state.playing ? 'player.pause' : 'player.play')}
-        onClick={act.toggle}
-        testId="play"
-      />
-      {act.next && <CtrlButton icon="next" label={t('player.next')} onClick={act.next} />}
-      <Volume state={state} act={act} />
-      <span className="clock">{`${formatTime(state.time)} / ${formatTime(state.duration)}`}</span>
+      <div className="ctrl-pill">
+        <AutoplaySwitch />
+        <CaptionsButton m={m} />
+        <SettingsMenu m={m} />
+      </div>
+      <ViewButtons m={m} />
     </div>
   );
 }
 
-function Right({ state, act, hls, full }: Props) {
-  const t = useT();
-  return (
-    <div className="ctrl-group">
-      <SettingsMenu hls={hls} rate={state.rate} setRate={act.setRate} />
-      <CtrlButton icon="theater" label={t('player.theater')} onClick={act.theater} />
-      <CtrlButton
-        icon={full ? 'fullscreenExit' : 'fullscreen'}
-        label={t('player.fullscreen')}
-        onClick={act.fullscreen}
-      />
-    </div>
-  );
-}
-
-export function Controls(props: Props) {
+export function Controls({ m }: P) {
   return (
     <div className="controls">
-      <Progress state={props.state} seek={props.act.seek} />
+      <Progress m={m} />
       <div className="ctrl-bar">
-        <Left state={props.state} act={props.act} />
-        <Right {...props} />
+        <Left m={m} />
+        <Right m={m} />
       </div>
     </div>
   );

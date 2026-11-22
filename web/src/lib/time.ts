@@ -7,6 +7,11 @@ export function formatTime(seconds: number): string {
   return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 }
 
+// "1:02:05" → 3725, "0:30" → 30 (timestamps in descriptions, chapters and WebVTT).
+export function toSeconds(stamp: string): number {
+  return stamp.split(':').reduce((total, part) => total * 60 + Number(part), 0);
+}
+
 export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
@@ -24,7 +29,9 @@ export type PlayerAction =
   | 'volDown'
   | 'mute'
   | 'fullscreen'
-  | 'theater';
+  | 'theater'
+  | 'captions'
+  | 'miniplayer';
 
 const keymap: Record<string, PlayerAction> = {
   k: 'toggle',
@@ -38,6 +45,8 @@ const keymap: Record<string, PlayerAction> = {
   m: 'mute',
   f: 'fullscreen',
   t: 'theater',
+  c: 'captions',
+  i: 'miniplayer',
 };
 
 export function actionFor(key: string): PlayerAction | undefined {

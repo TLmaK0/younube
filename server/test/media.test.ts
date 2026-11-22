@@ -73,6 +73,8 @@ describe('toStreams', () => {
       hls: '/api/hls/dQw4w9WgXcQ',
       progressive: `/api/proxy?u=${encodeURIComponent('https://r.googlevideo.com/p')}`,
       master: MASTER,
+      captions: [],
+      captionSources: {},
     });
   });
 
@@ -84,6 +86,8 @@ describe('toStreams', () => {
       hls: undefined,
       progressive: undefined,
       master: undefined,
+      captions: [],
+      captionSources: {},
     });
   });
 });

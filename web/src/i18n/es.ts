@@ -1,7 +1,9 @@
 import { esChrome } from './es-chrome';
+import { playerEs } from './player.es';
 
 export const es = {
   ...esChrome,
+  ...playerEs,
   'app.name': 'Clearplay',
   'app.tagline': 'Vídeos sin anuncios',
   'nav.menu': 'Menú',
@@ -49,12 +51,12 @@ export const es = {
   'player.next': 'Siguiente',
   'player.mute': 'Silenciar (m)',
   'player.volume': 'Volumen',
-  'player.settings': 'Ajustes',
+  'player.settings': 'Configuración',
   'player.quality': 'Calidad',
   'player.speed': 'Velocidad de reproducción',
   'player.auto': 'Automática',
   'player.normal': 'Normal',
-  'player.theater': 'Modo cine (t)',
+  'player.theater': 'Modo Cine (t)',
   'player.fullscreen': 'Pantalla completa (f)',
   'watch.more': 'más',
   'watch.less': 'Mostrar menos',

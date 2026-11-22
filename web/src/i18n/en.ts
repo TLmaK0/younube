@@ -1,8 +1,10 @@
 import type { es } from './es';
 import { enChrome } from './en-chrome';
+import { playerEn } from './player.en';
 
 export const en: Record<keyof typeof es, string> = {
   ...enChrome,
+  ...playerEn,
   'app.name': 'Clearplay',
   'app.tagline': 'Videos without ads',
   'nav.menu': 'Menu',

@@ -28,9 +28,11 @@
 .watch.theater .watch-primary {
   display: contents;
 }
-.watch.theater .player {
+.watch.theater .player-slot {
   flex: 0 0 calc(100% + 48px);
   margin: 0 -24px;
+}
+.watch.theater .player {
   border-radius: 0;
   max-height: calc(100vh - 169px);
 }

@@ -8,7 +8,8 @@ export type FailureReason =
   | 'unavailable'
   | 'bot_check'
   | 'network'
-  | 'write';
+  | 'write'
+  | 'playback';
 
 const known: FailureReason[] = [
   'bad_request',
@@ -35,12 +36,21 @@ async function reasonFrom(res: Response): Promise<FailureReason> {
   return known.includes(body.error as FailureReason) ? (body.error as FailureReason) : 'upstream';
 }
 
-export async function request<T>(url: string, init?: RequestInit, fetcher: typeof fetch = fetch): Promise<T> {
+async function respond(url: string, init?: RequestInit, fetcher: typeof fetch = fetch): Promise<Response> {
   const res = await fetcher(url, init).catch(() => {
     throw new ApiFailure('network');
   });
   if (!res.ok) throw new ApiFailure(await reasonFrom(res));
-  return (await res.json()) as T;
+  return res;
+}
+
+export async function request<T>(url: string, init?: RequestInit, fetcher: typeof fetch = fetch): Promise<T> {
+  return (await (await respond(url, init, fetcher)).json()) as T;
+}
+
+// A text body (WebVTT captions), with the same reason codes as `request`.
+export async function requestText(url: string, fetcher: typeof fetch = fetch): Promise<string> {
+  return (await respond(url, undefined, fetcher)).text();
 }
 
 export function query(params: Record<string, string | undefined>): string {

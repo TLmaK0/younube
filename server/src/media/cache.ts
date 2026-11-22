@@ -12,7 +12,11 @@ export class TtlCache<T> {
     if (hit && hit.until > this.now()) return hit.value;
     const value = load();
     this.entries.set(key, { value, until: this.now() + this.ttlMs });
-    value.catch(() => this.entries.delete(key));
+    value.catch(() => this.forget(key));
     return value;
+  }
+
+  forget(key: string): void {
+    this.entries.delete(key);
   }
 }

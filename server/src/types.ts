@@ -1,4 +1,5 @@
 // The API's shapes. The web imports these as types (one table, never a copy).
+import type { CaptionTrack, Storyboard } from './types/player.js';
 
 export interface ChannelRef {
   id: string;
@@ -66,6 +67,11 @@ export interface Streams {
   audio?: string;
   /** upstream master URL, kept server-side to build `hls` */
   master?: string;
+  captions?: CaptionTrack[];
+  /** upstream timedtext URL of each caption track, kept server-side */
+  captionSources?: Record<string, string>;
+  storyboard?: Storyboard;
+  chapters?: Chapter[];
 }
 
 export interface VideoDetails {
@@ -125,3 +131,4 @@ export interface CommentsPage extends Page<Comment> {
 export * from './types/channel.js';
 export * from './types/library.js';
 export * from './types/hashtag.js';
+export * from './types/player.js';

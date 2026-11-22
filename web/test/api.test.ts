@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ApiFailure, query, reasonOf, request } from '../src/lib/api';
+import { ApiFailure, query, reasonOf, request, requestText } from '../src/lib/api';
 
 const respond = (status: number, body: unknown) => async () => new Response(JSON.stringify(body), { status });
 
@@ -20,6 +20,14 @@ describe('request', () => {
     });
     const html = async () => new Response('<html>', { status: 502 });
     await expect(request('/x', undefined, html)).rejects.toMatchObject({ reason: 'upstream' });
+  });
+
+  it('reads a text body with the same reason codes', async () => {
+    const vtt = async () => new Response('WEBVTT');
+    expect(await requestText('/x', vtt)).toBe('WEBVTT');
+    await expect(requestText('/x', respond(404, { error: 'not_found' }))).rejects.toMatchObject({
+      reason: 'not_found',
+    });
   });
 
   it('calls a refused connection a network failure', async () => {

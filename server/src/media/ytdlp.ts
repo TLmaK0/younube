@@ -9,13 +9,28 @@ export interface YtDlpFormat {
   vcodec?: string;
   acodec?: string;
   height?: number;
+  width?: number;
+  rows?: number;
+  columns?: number;
+  fps?: number;
+  fragments?: { url?: string; duration?: number }[];
 }
+
+export interface YtDlpSub {
+  ext?: string;
+  url?: string;
+}
+
+export type YtDlpSubs = Record<string, YtDlpSub[]>;
 
 export interface YtDlpInfo {
   id: string;
   is_live?: boolean;
   duration?: number;
   formats?: YtDlpFormat[];
+  subtitles?: YtDlpSubs;
+  automatic_captions?: YtDlpSubs;
+  chapters?: { start_time?: number; title?: string }[] | null;
 }
 
 export const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;

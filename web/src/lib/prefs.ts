@@ -33,3 +33,14 @@ export function resolveTheme(appearance: Appearance, prefersLight: boolean): The
   if (appearance !== 'device') return appearance;
   return prefersLight ? 'light' : 'dark';
 }
+
+// "1"/"0" flags (autoplay, captions on) and bounded numbers (volume) with a default.
+export function readFlag(store: Store | undefined, key: string, fallback: boolean): boolean {
+  const value = read(store, key);
+  return value === null ? fallback : value === '1';
+}
+
+export function readNumber(store: Store | undefined, key: string, fallback: number): number {
+  const value = Number(read(store, key) ?? NaN);
+  return Number.isFinite(value) && value >= 0 && value <= 1 ? value : fallback;
+}

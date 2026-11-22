@@ -267,7 +267,7 @@
   .watch {
     padding: 0;
   }
-  .watch-primary > :not(.player) {
+  .watch-primary > :not(.player):not(.player-slot) {
     margin-left: 12px;
     margin-right: 12px;
   }

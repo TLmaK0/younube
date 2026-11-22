@@ -1,4 +1,6 @@
 import type { Streams } from '../types.js';
+import { captionTracks } from './captions.js';
+import { chaptersOf, storyboardOf } from './storyboard.js';
 import type { YtDlpFormat, YtDlpInfo } from './ytdlp.js';
 
 const proxy = (url: string | undefined) => (url ? `/api/proxy?u=${encodeURIComponent(url)}` : undefined);
@@ -20,5 +22,16 @@ export function toStreams(info: YtDlpInfo): Streams {
     progressive: proxy(byId(formats, '18')),
     audio: proxy(byId(formats, '140')),
     master,
+    ...captionTracks(info.subtitles, info.automatic_captions),
+    storyboard: storyboardOf(formats),
+    chapters: chaptersOf(info),
   };
+}
+
+// What the browser sees: upstream URLs (the master, the timedtext sources) stay on the server.
+export function publicStreams(streams: Streams): Streams {
+  const copy = { ...streams };
+  delete copy.master;
+  delete copy.captionSources;
+  return copy;
 }

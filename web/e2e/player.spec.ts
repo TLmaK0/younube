@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { playsOrBotWall, videoTime } from './support/playback';
 
 test('a real video plays through our proxy with every quality in the menu', async ({ page }) => {
   const external: string[] = [];
@@ -7,12 +8,7 @@ test('a real video plays through our proxy with every quality in the menu', asyn
     if (/googlevideo|doubleclick|googlesyndication|googleads/.test(host)) external.push(host);
   });
   await page.goto('/watch?v=dQw4w9WgXcQ');
-  const video = page.locator('video');
-  await expect(video).toBeVisible();
-  await video.evaluate((v: HTMLVideoElement) => ((v.muted = true), v.play()));
-  await expect
-    .poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 45_000 })
-    .toBeGreaterThan(2);
+  if ((await playsOrBotWall(page)) === 'bot_check') return;
   await page.getByTestId('player').hover();
   await page.getByTestId('settings').click();
   await page.getByTestId('quality-entry').click();
@@ -22,21 +18,20 @@ test('a real video plays through our proxy with every quality in the menu', asyn
 
 test('keyboard shortcuts drive the player', async ({ page }) => {
   await page.goto('/watch?v=dQw4w9WgXcQ');
-  const video = page.locator('video');
-  await video.evaluate((v: HTMLVideoElement) => ((v.muted = true), v.play()));
-  await expect
-    .poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 45_000 })
-    .toBeGreaterThan(1);
+  if ((await playsOrBotWall(page)) === 'bot_check') return;
+  const video = page.locator('.player video');
   await page.keyboard.press('k');
   await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
-  const before = await video.evaluate((v: HTMLVideoElement) => v.currentTime);
+  const before = await videoTime(page);
   await page.keyboard.press('l');
-  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(before + 5);
+  await expect.poll(() => videoTime(page)).toBeGreaterThan(before + 5);
 });
 
 test('an id YouTube does not know renders a reason, not a black box', async ({ page }) => {
   await page.goto('/watch?v=aaaaaaaaaaa');
-  await expect(page.getByRole('alert')).toHaveAttribute('data-reason', 'unavailable', { timeout: 45_000 });
+  await expect(page.locator('.player [role=alert]')).toHaveAttribute('data-reason', 'unavailable', {
+    timeout: 45_000,
+  });
 });
 
 test("YouTube's sign-in wall is named inside the player box", async ({ page }) => {
@@ -45,4 +40,16 @@ test("YouTube's sign-in wall is named inside the player box", async ({ page }) =
   );
   await page.goto('/watch?v=dQw4w9WgXcQ');
   await expect(page.locator('.player [role=alert]')).toHaveAttribute('data-reason', 'bot_check');
+});
+
+test('a stream that keeps failing is named `playback`, never "unavailable"', async ({ page }) => {
+  await page.route('**/api/hls/**', (route) => route.fulfill({ status: 502, body: '' }));
+  await page.route('**/api/streams/**', async (route) => {
+    const response = await route.fetch();
+    if (!response.ok()) return route.fulfill({ response });
+    await route.fulfill({ json: { ...(await response.json()), progressive: undefined } });
+  });
+  await page.goto('/watch?v=dQw4w9WgXcQ');
+  const alert = page.locator('.player [role=alert]');
+  await expect(alert).toHaveAttribute('data-reason', /^(playback|bot_check)$/, { timeout: 60_000 });
 });
