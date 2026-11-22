@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { VideoCard } from '../src/types.js';
 import { toCards } from '../src/yt/cards.js';
 import { fixture } from './fixtures.js';
 
@@ -15,8 +16,9 @@ describe('toCards on real search results', () => {
       live: false,
       channel: { id: 'UCSJ4gkVC6NrvII8umztf0Ow', name: 'Lofi Girl' },
     });
-    expect(cards[0]?.kind === 'video' && cards[0].channel?.avatar).toMatch(/^https:\/\/yt3/);
-    expect(cards[0]?.kind === 'video' && cards[0].snippet).toContain('Spotify');
+    const video = cards[0] as VideoCard;
+    expect(video.channel?.avatar).toMatch(/^https:\/\/yt3/);
+    expect(video.snippet).toContain('Spotify');
   });
 
   it('flattens a shorts shelf into short cards', () => {

@@ -1,5 +1,5 @@
 import type { Card, ChannelCard, ChannelRef, PlaylistCard, VideoCard } from '../types.js';
-import { at, bestImage, deepFind, list, str, text, type Node } from './nodes.js';
+import { at, bestImage, deepFind, first, list, str, text, type Node } from './nodes.js';
 
 // LockupView is InnerTube's current card for videos, playlists and channels.
 
@@ -24,20 +24,33 @@ function channelOf(node: Node, firstRow: string[]): ChannelRef | undefined {
   return { id, name, avatar: bestImage(at(node, 'metadata', 'image', 'avatar', 'image')) };
 }
 
+function liveBadge(badge: Node | undefined): boolean {
+  return badge?.badge_style === 'THUMBNAIL_OVERLAY_BADGE_STYLE_LIVE';
+}
+
+function visuals(node: Node, id: string): { title: string; thumbnail: string } {
+  return {
+    title: first(text(at(node, 'metadata', 'title')), '') as string,
+    thumbnail: first(
+      bestImage(at(node, 'content_image', 'image')),
+      `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
+    ) as string,
+  };
+}
+
 function video(node: Node, id: string): VideoCard {
-  const [first = [], ...rest] = rows(node);
+  const [head = [], ...rest] = rows(node);
   const badge = badges(node.content_image)[0];
-  const live = badge?.badge_style === 'THUMBNAIL_OVERLAY_BADGE_STYLE_LIVE';
+  const live = liveBadge(badge);
   return {
     kind: 'video',
     id,
-    title: text(at(node, 'metadata', 'title')) ?? '',
-    thumbnail: bestImage(at(node, 'content_image', 'image')) ?? `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
+    ...visuals(node, id),
     duration: live ? undefined : str(badge?.text),
-    views: first[1],
-    published: first[2],
+    views: head[1],
+    published: head[2],
     live,
-    channel: channelOf(node, first),
+    channel: channelOf(node, head),
     snippet: rest.flat().join(' ') || undefined,
   };
 }

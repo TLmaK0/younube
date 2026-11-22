@@ -7,11 +7,11 @@ import { fromShortsLockup } from './shorts.js';
 // A WHITELIST of node types. Everything else — AdSlot, PromotedSparklesWeb, SearchPyv, InFeedAdLayout,
 // MovieOffer, any future ad format — is dropped by construction, which is the whole point of the app.
 const mappers: Record<string, (node: Node) => Card[]> = {
-  LockupView: (n) => [fromLockup(n)].filter(isCard),
-  Video: (n) => [fromVideo(n)].filter(isCard),
-  CompactVideo: (n) => [fromVideo(n)].filter(isCard),
-  Channel: (n) => [fromChannel(n)].filter(isCard),
-  ShortsLockupView: (n) => [fromShortsLockup(n)].filter(isCard),
+  LockupView: (n) => one(fromLockup(n)),
+  Video: (n) => one(fromVideo(n)),
+  CompactVideo: (n) => one(fromVideo(n)),
+  Channel: (n) => one(fromChannel(n)),
+  ShortsLockupView: (n) => one(fromShortsLockup(n)),
   GridShelfView: (n) => toCards(list(n.contents)),
   ReelShelf: (n) => toCards(list(n.items)),
   RichItem: (n) => toCards([n.content]),
@@ -20,8 +20,8 @@ const mappers: Record<string, (node: Node) => Card[]> = {
   ItemSection: (n) => toCards(list(n.contents)),
 };
 
-function isCard(card: Card | undefined): card is Card {
-  return card !== undefined;
+function one(card: Card | undefined): Card[] {
+  return card ? [card] : [];
 }
 
 export function toCards(nodes: unknown[]): Card[] {

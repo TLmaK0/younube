@@ -52,3 +52,8 @@ export function bestImage(images: unknown): string | undefined {
   const url = str(sorted[0]?.url);
   return url?.startsWith('//') ? `https:${url}` : url;
 }
+
+// The first defined value: keeps fallback chains out of a function's cyclomatic complexity.
+export function first<T>(...values: (T | undefined)[]): T | undefined {
+  return values.find((v) => v !== undefined);
+}
