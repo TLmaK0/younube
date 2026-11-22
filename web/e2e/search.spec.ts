@@ -14,9 +14,10 @@ test('typing shows suggestions, picking one lists real results, scrolling loads 
   await expect.poll(() => videos.count(), { timeout: 30_000 }).toBeGreaterThan(before);
 });
 
-test('the channel chip lists channels', async ({ page }) => {
+test('Filtros -> Tipo -> Canales lists channels', async ({ page }) => {
   await page.goto('/results?search_query=NASA');
-  await page.getByRole('tab', { name: 'Canales' }).click();
+  await page.getByRole('button', { name: 'Filtros de búsqueda' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Canales' }).click();
   await expect(page.getByTestId('result-channel').first()).toContainText('NASA');
 });
 

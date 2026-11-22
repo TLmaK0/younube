@@ -132,3 +132,4 @@ export * from './types/channel.js';
 export * from './types/library.js';
 export * from './types/hashtag.js';
 export * from './types/player.js';
+export * from './types/search.js';

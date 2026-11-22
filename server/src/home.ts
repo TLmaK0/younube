@@ -1,4 +1,4 @@
-import type { Card, Page, VideoCard } from './types.js';
+import type { Card, Page, SearchFilters, VideoCard } from './types.js';
 import { search } from './search.js';
 import { TtlCache } from './media/cache.js';
 
@@ -39,8 +39,9 @@ export function interleave(lists: Card[][], live: boolean): VideoCard[] {
 
 export function home(chip: Chip, restricted = false): Promise<Page<Card>> {
   return cache.get(`${chip}|${restricted}`, async () => {
-    const kind = chip === 'live' ? 'live' : 'video';
-    const pages = await Promise.all(queries[chip].map((q) => search(q, kind, restricted)));
+    const filters: SearchFilters =
+      chip === 'live' ? { type: 'video', features: ['live'] } : { type: 'video' };
+    const pages = await Promise.all(queries[chip].map((q) => search(q, filters, restricted)));
     return {
       items: interleave(
         pages.map((p) => p.items),

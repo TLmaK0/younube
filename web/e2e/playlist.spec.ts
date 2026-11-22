@@ -13,7 +13,7 @@ test('a YouTube playlist lists its videos and Play all opens the watch page with
 });
 
 test('a playlist search result opens its playlist page', async ({ page }) => {
-  await page.goto('/results?search_query=lofi&sp=playlist');
+  await page.goto('/results?search_query=lofi&type=playlist');
   await page.getByTestId('result-playlist').first().click({ timeout: 30_000 });
   await expect(page).toHaveURL(/\/playlist\?list=/);
   await expect(page.getByTestId('playlist-title')).not.toBeEmpty({ timeout: 30_000 });

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
-import { isRestricted, parseKind, toPage } from '../src/search.js';
+import { isRestricted, toPage } from '../src/search.js';
+import { parseFilters } from '../src/searchFilters.js';
 import { fixture } from './fixtures.js';
 
 const app = () => buildApp(loadConfig({ WEB_DIST: '/nonexistent' }));
@@ -38,8 +39,21 @@ describe('search pages', () => {
     expect(isRestricted(undefined)).toBe(false);
   });
 
-  it('accepts only known kinds', () => {
-    expect(parseKind('channel')).toBe('channel');
-    expect(parseKind('evil')).toBe('all');
+  it('accepts only known filters and drops the rest', () => {
+    expect(parseFilters({ type: 'channel' })).toEqual({ type: 'channel' });
+    expect(parseFilters({ type: 'evil', duration: 'forever', features: 'nope' })).toEqual({});
+    expect(
+      parseFilters({
+        upload_date: 'month',
+        duration: 'over_twenty_mins',
+        features: 'hd,evil,4k',
+        prioritize: 'popularity',
+      }),
+    ).toEqual({
+      upload_date: 'month',
+      duration: 'over_twenty_mins',
+      features: ['4k', 'hd'],
+      prioritize: 'popularity',
+    });
   });
 });

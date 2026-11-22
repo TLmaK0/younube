@@ -1,10 +1,12 @@
 import type { es } from './es';
 import { enChrome } from './en-chrome';
 import { playerEn } from './player.en';
+import { searchEn } from './search.en';
 
 export const en: Record<keyof typeof es, string> = {
   ...enChrome,
   ...playerEn,
+  ...searchEn,
   'app.name': 'Clearplay',
   'app.tagline': 'Videos without ads',
   'nav.menu': 'Menu',
@@ -43,8 +45,6 @@ export const en: Record<keyof typeof es, string> = {
   'search.all': 'All',
   'search.videos': 'Videos',
   'search.shorts': 'Shorts',
-  'search.channels': 'Channels',
-  'search.playlists': 'Playlists',
   'search.live': 'Live',
   'search.empty': 'No results for this search.',
   'player.play': 'Play (k)',

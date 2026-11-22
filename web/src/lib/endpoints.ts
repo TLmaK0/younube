@@ -8,20 +8,20 @@ import type {
   CommentsPage,
   Page,
   PlaylistDetails,
+  SearchFilters,
   Streams,
   VideoCard,
   VideoDetails,
 } from '../../../server/src/types';
 import { query, request } from './api';
 import { memo } from './memo';
-
-export type SearchKind = 'all' | 'video' | 'shorts' | 'channel' | 'playlist' | 'live';
+import { filterQuery } from './searchFilters';
 
 // Restricted Mode rides on the listings that honour it (search, home, hashtags) as restricted=1.
 const safe = (restricted?: boolean) => (restricted ? '1' : undefined);
 
-export const searchFirst = (q: string, type: SearchKind, restricted?: boolean) =>
-  request<Page<Card>>(`/api/search${query({ q, type, restricted: safe(restricted) })}`);
+export const searchFirst = (q: string, filters: SearchFilters = {}, restricted?: boolean) =>
+  request<Page<Card>>(`/api/search${query({ q, ...filterQuery(filters), restricted: safe(restricted) })}`);
 export const searchMore = (cont: string) => request<Page<Card>>(`/api/search${query({ cont })}`);
 export const suggestions = (q: string) => request<string[]>(`/api/suggest${query({ q })}`);
 export const streamsOf = (id: string) => request<Streams>(`/api/streams/${encodeURIComponent(id)}`);

@@ -19,6 +19,12 @@ Feature: Search
     When I search for "NASA" filtered by "channel"
     Then the first result is a channel called "NASA"
 
+  Scenario: Upload date and duration filters narrow the results
+    Given a started Clearplay server
+    When I search for "gatos" uploaded this month and longer than 20 minutes
+    Then I get at least 5 videos and every one lasts 20 minutes or more
+    And none of them was published a year ago or more
+
   Scenario: Suggestions complete a prefix
     Given a started Clearplay server
     When I ask for suggestions for "lofi"

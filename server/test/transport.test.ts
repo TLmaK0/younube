@@ -27,11 +27,11 @@ describe('search over a fake InnerTube', () => {
       search: async () => feed(fixture('search')),
       getSearchSuggestions: async () => ['a', 'b'],
     });
-    const page = await search('lofi', 'live');
+    const page = await search('lofi', { features: ['live'] });
     expect(page.items.length).toBeGreaterThan(5);
     expect((await more(page.continuation as string)).continuation).toBeUndefined();
     expect(await suggest('lo')).toEqual(['a', 'b']);
-    await expect(search(' ', 'all')).rejects.toMatchObject({ reason: 'bad_request' });
+    await expect(search(' ')).rejects.toMatchObject({ reason: 'bad_request' });
   });
 });
 

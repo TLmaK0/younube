@@ -1,9 +1,11 @@
 import { esChrome } from './es-chrome';
 import { playerEs } from './player.es';
+import { searchEs } from './search.es';
 
 export const es = {
   ...esChrome,
   ...playerEs,
+  ...searchEs,
   'app.name': 'Clearplay',
   'app.tagline': 'Vídeos sin anuncios',
   'nav.menu': 'Menú',
@@ -42,8 +44,6 @@ export const es = {
   'search.all': 'Todo',
   'search.videos': 'Vídeos',
   'search.shorts': 'Shorts',
-  'search.channels': 'Canales',
-  'search.playlists': 'Listas',
   'search.live': 'En directo',
   'search.empty': 'No hay resultados para esta búsqueda.',
   'player.play': 'Reproducir (k)',

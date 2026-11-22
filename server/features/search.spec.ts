@@ -6,6 +6,7 @@ import { startServer, type Running } from './support/server.js';
 const feature = await loadFeature('server/features/search.feature');
 const json = async <T>(url: string): Promise<T> => (await fetch(url)).json() as Promise<T>;
 const ADS = /ad|promoted|sponsor/i;
+const seconds = (clock = '') => clock.split(':').reduce((total, part) => total * 60 + Number(part), 0);
 
 describeFeature(feature, ({ Background, Scenario, AfterEachScenario }) => {
   void Background;
@@ -60,6 +61,23 @@ describeFeature(feature, ({ Background, Scenario, AfterEachScenario }) => {
     });
     Then('the first result is a channel called "NASA"', () => {
       expect(page.items[0]).toMatchObject({ kind: 'channel', name: 'NASA' });
+    });
+  });
+
+  Scenario('Upload date and duration filters narrow the results', ({ Given, When, Then, And }) => {
+    given(Given);
+    When('I search for "gatos" uploaded this month and longer than 20 minutes', async () => {
+      page = await json(`${server.url}/api/search?q=gatos&upload_date=month&duration=over_twenty_mins`);
+    });
+    // YouTube's "Más de 20 minutos" includes videos of exactly 20:00 (measured 2026-11-22).
+    Then('I get at least 5 videos and every one lasts 20 minutes or more', () => {
+      const timed = page.items.filter((c) => c.kind === 'video' && c.duration);
+      expect(timed.length).toBeGreaterThanOrEqual(5);
+      expect(timed.filter((v) => v.kind === 'video' && seconds(v.duration) < 20 * 60)).toEqual([]);
+    });
+    And('none of them was published a year ago or more', () => {
+      const dates = page.items.map((c) => (c.kind === 'video' ? (c.published ?? '') : ''));
+      expect(dates.filter((d) => /\d+ (a|años?)$/.test(d))).toEqual([]);
     });
   });
 

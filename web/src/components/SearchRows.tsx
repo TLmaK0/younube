@@ -1,8 +1,11 @@
 import { Link } from 'react-router-dom';
 import type { ChannelCard, PlaylistCard, VideoCard } from '../../../server/src/types';
+import { useT } from '../app/context';
+import { playlistHref } from '../lib/results';
 import { Avatar } from './Avatar';
 import { CardMenu } from './cards/CardMenu';
 import { ChannelName } from './ChannelName';
+import { LiveBadge, PlaylistCount } from './RowBadges';
 import { Thumb } from './Thumb';
 
 function Meta({ video }: { video: VideoCard }) {
@@ -23,6 +26,7 @@ export function VideoRow({ video, extra }: { video: VideoCard; extra?: string })
           </div>
         )}
         {video.snippet && <p className="snippet">{video.snippet}</p>}
+        {video.live && <LiveBadge />}
       </div>
       <CardMenu video={video} />
     </Link>
@@ -45,15 +49,18 @@ export function ChannelRow({ channel }: { channel: ChannelCard }) {
 }
 
 export function PlaylistRow({ playlist }: { playlist: PlaylistCard }) {
+  const t = useT();
   return (
-    <Link to={`/playlist?list=${playlist.id}`} className="row playlist-row" data-testid="result-playlist">
+    <Link to={playlistHref(playlist.id)} className="row playlist-row" data-testid="result-playlist">
       <div className="thumb stacked">
         <img src={playlist.thumbnail} alt="" loading="lazy" referrerPolicy="no-referrer" />
-        {playlist.count && <span className="badge">{playlist.count}</span>}
+        <PlaylistCount count={playlist.count} />
       </div>
       <div className="row-body">
         <h3 className="row-title">{playlist.title}</h3>
-        {playlist.channel && <p className="meta">{playlist.channel.name}</p>}
+        <p className="meta">
+          {[playlist.channel?.name, t('search.playlistKind')].filter(Boolean).join(' • ')}
+        </p>
       </div>
     </Link>
   );

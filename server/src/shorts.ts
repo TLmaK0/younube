@@ -15,7 +15,7 @@ export function mixShorts(pages: Page<Card>[]): ShortCard[] {
 
 export function shortsFeed(): Promise<Page<Card>> {
   return cache.get('shorts', async () => {
-    const pages = await Promise.all(queries.map((q) => search(q, 'shorts')));
+    const pages = await Promise.all(queries.map((q) => search(q, { type: 'shorts' })));
     return { items: mixShorts(pages), continuation: pages[0]?.continuation };
   });
 }

@@ -66,7 +66,7 @@ async function openCardMenu(page: Page, index: number) {
 }
 
 test("a card's ⋮ → Añadir a la cola shows the queue on the next watch page", async ({ page }) => {
-  await page.goto('/results?search_query=lofi%20hip%20hop&sp=video');
+  await page.goto('/results?search_query=lofi%20hip%20hop&type=video');
   await expect.poll(() => page.getByTestId('result-video').count(), { timeout: 45_000 }).toBeGreaterThan(3);
   const { card, menu: cardMenu } = await openCardMenu(page, 0);
   const title = (await card.locator('.row-title').textContent()) ?? '';
@@ -83,7 +83,7 @@ test("a card's ⋮ → Añadir a la cola shows the queue on the next watch page"
 });
 
 test("a card's ⋮ → No me interesa removes the card, and Deshacer brings it back", async ({ page }) => {
-  await page.goto('/results?search_query=lofi%20hip%20hop&sp=video');
+  await page.goto('/results?search_query=lofi%20hip%20hop&type=video');
   await expect.poll(() => page.getByTestId('result-video').count(), { timeout: 45_000 }).toBeGreaterThan(3);
   const { card, menu: cardMenu } = await openCardMenu(page, 0);
   const href = (await card.getAttribute('href')) ?? '';
