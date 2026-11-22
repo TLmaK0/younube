@@ -3,10 +3,13 @@ import { AppProvider } from './app/AppProvider';
 import { useT } from './app/context';
 import { Layout } from './components/Layout';
 import { Results } from './pages/Results';
+import { Watch } from './pages/Watch';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/layout.css';
 import './styles/cards.css';
+import './styles/player.css';
+import './styles/watch.css';
 
 function NotFound() {
   const t = useT();
@@ -21,6 +24,7 @@ export function App() {
           <Routes>
             <Route path="/" element={<div data-testid="home" />} />
             <Route path="/results" element={<Results />} />
+            <Route path="/watch" element={<Watch />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Layout>

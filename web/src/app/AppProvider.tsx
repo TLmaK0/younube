@@ -20,11 +20,12 @@ function useAppState(): AppState {
   const [guideOpen, setGuideOpen] = useState(() => window.innerWidth >= 1312);
   useEffect(() => void (document.documentElement.dataset.theme = theme), [theme]);
   useEffect(() => void (document.documentElement.lang = lang), [lang]);
-  return useMemo(() => {
-    const toggleGuide = () => setGuideOpen((o) => !o);
-    const closeGuide = () => setGuideOpen(false);
-    return { lang, theme, guideOpen, setLang, setTheme, toggleGuide, closeGuide };
-  }, [lang, theme, guideOpen, setLang, setTheme]);
+  const toggleGuide = useCallback(() => setGuideOpen((o) => !o), []);
+  const closeGuide = useCallback(() => setGuideOpen(false), []);
+  return useMemo(
+    () => ({ lang, theme, guideOpen, setLang, setTheme, toggleGuide, closeGuide }),
+    [lang, theme, guideOpen, setLang, setTheme, toggleGuide, closeGuide],
+  );
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {

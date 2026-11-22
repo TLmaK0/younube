@@ -1,0 +1,19 @@
+.watch {
+  display: flex;
+  gap: 24px;
+  max-width: 1754px;
+  margin: 0 auto;
+  padding: 24px;
+}
+.watch-primary {
+  flex: 1;
+  min-width: 0;
+}
+.player-loading {
+  animation: pulse 1.2s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.6;
+  }
+}

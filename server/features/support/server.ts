@@ -14,7 +14,9 @@ export interface Running {
 export async function startServer(
   stateFile = join(mkdtempSync(join(tmpdir(), 'cp-')), 's.json'),
 ): Promise<Running> {
-  const app = await buildApp(loadConfig({ PORT: '0', STATE_FILE: stateFile, WEB_DIST: '/nonexistent' }));
+  const app = await buildApp(
+    loadConfig({ ...process.env, PORT: '0', STATE_FILE: stateFile, WEB_DIST: '/nonexistent' }),
+  );
   const address = await app.listen({ port: 0, host: '127.0.0.1' });
   return { url: address, stateFile, close: () => app.close() };
 }

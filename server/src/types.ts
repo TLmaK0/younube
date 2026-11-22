@@ -53,3 +53,17 @@ export interface Page<T> {
   items: T[];
   continuation?: string;
 }
+
+export interface Streams {
+  id: string;
+  live: boolean;
+  duration?: number;
+  /** our rewritten HLS master, played by hls.js */
+  hls?: string;
+  /** proxied progressive 360p fallback */
+  progressive?: string;
+  /** proxied m4a audio (itag 140) */
+  audio?: string;
+  /** upstream master URL, kept server-side to build `hls` */
+  master?: string;
+}
