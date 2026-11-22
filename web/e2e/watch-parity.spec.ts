@@ -65,8 +65,12 @@ test('the description shows hashtags, opens with "más" and the ⋯ menu offers 
   await description.click();
   await expect(description.getByRole('button', { name: 'Mostrar menos' })).toBeVisible();
   await expect(description.locator('a.link[href^="/hashtag/"]').first()).toHaveText(/^#/);
+  await page.getByTestId('share').click();
+  await expect(page.getByTestId('share-dialog').locator('input')).toHaveValue(/watch\?v=dQw4w9WgXcQ/);
+  await page.keyboard.press('Escape');
   await page.getByTestId('more-actions').click();
   await expect(page.getByTestId('more-menu')).toContainText('Copiar enlace');
+  await expect(page.getByTestId('more-menu')).toContainText('Añadir a la cola');
   await page.getByTestId('more-menu').getByText('Guardar').click();
   await expect(page.getByTestId('save-menu')).toContainText('Ver más tarde');
 });
@@ -75,4 +79,11 @@ test('a video with chapters lists them in the expanded description', async ({ pa
   await page.goto('/watch?v=rfscVS0vtbw');
   await page.getByTestId('description').click({ timeout: 30_000 });
   await expect.poll(() => page.getByTestId('chapters').locator('.chapter').count()).toBeGreaterThanOrEqual(2);
+});
+
+test('a related card has the card ⋮ menu', async ({ page }) => {
+  const card = page.getByTestId('related').first();
+  await card.hover({ timeout: 30_000 });
+  await card.getByTestId('card-menu-button').click();
+  await expect(page.getByRole('menuitem', { name: 'Añadir a la cola' })).toBeVisible();
 });

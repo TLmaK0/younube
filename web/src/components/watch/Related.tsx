@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { VideoCard } from '../../../../server/src/types';
+import { useHidden } from '../../app/useCardActions';
+import { CardMenu } from '../cards/CardMenu';
 import { Icon } from '../Icon';
 import { Thumb } from '../Thumb';
 
@@ -16,6 +18,7 @@ function CompactStats({ video }: { video: VideoCard }) {
 }
 
 export function CompactVideo({ video, extra }: { video: VideoCard; extra?: string }) {
+  if (useHidden(video.id)) return null;
   return (
     <Link to={`/watch?v=${video.id}${extra ?? ''}`} className="compact" data-testid="related">
       <Thumb video={video} />
@@ -28,6 +31,7 @@ export function CompactVideo({ video, extra }: { video: VideoCard; extra?: strin
         )}
         <CompactStats video={video} />
       </div>
+      <CardMenu video={video} />
     </Link>
   );
 }

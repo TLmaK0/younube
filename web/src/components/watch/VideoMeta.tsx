@@ -3,8 +3,9 @@ import type { VideoDetails } from '../../../../server/src/types';
 import { useT } from '../../app/context';
 import { Avatar } from '../Avatar';
 import { Icon } from '../Icon';
-import { copyLink } from './MoreActions';
-import type { ReactNode } from 'react';
+import { cardOf } from '../../lib/library';
+import { ShareDialog } from '../cards/ShareDialog';
+import { useState, type ReactNode } from 'react';
 
 function Owner({ video, action }: { video: VideoDetails; action?: ReactNode }) {
   const c = video.channel;
@@ -24,20 +25,31 @@ function Owner({ video, action }: { video: VideoDetails; action?: ReactNode }) {
   );
 }
 
-function Actions({ video, like, extra }: { video: VideoDetails; like?: ReactNode; extra?: ReactNode }) {
+// youtube.com's share arrow opens the share dialog (#29's, with its copy fallback).
+function Share({ video }: { video: VideoDetails }) {
   const t = useT();
+  const [open, setOpen] = useState(false);
   return (
-    <div className="actions">
-      {like}
+    <>
       <button
         className="pill icon-pill"
         data-testid="share"
-        onClick={() => copyLink(video.id)}
+        onClick={() => setOpen(true)}
         aria-label={t('watch.share')}
-        title={t('watch.shareHint')}
+        title={t('watch.share')}
       >
         <Icon name="shareArrow" />
       </button>
+      {open && <ShareDialog video={cardOf(video)} close={() => setOpen(false)} />}
+    </>
+  );
+}
+
+function Actions({ video, like, extra }: { video: VideoDetails; like?: ReactNode; extra?: ReactNode }) {
+  return (
+    <div className="actions">
+      {like}
+      <Share video={video} />
       {extra}
     </div>
   );
