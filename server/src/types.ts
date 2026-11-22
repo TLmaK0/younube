@@ -101,41 +101,5 @@ export interface CommentsPage extends Page<Comment> {
   count?: string;
 }
 
-export interface Shelf {
-  title: string;
-  items: Card[];
-}
-
-export interface ChannelHeader {
-  id: string;
-  name: string;
-  avatar?: string;
-  banner?: string;
-  handle?: string;
-  subscribers?: string;
-  videos?: string;
-  description?: string;
-}
-
-export type ChannelTab = 'home' | 'videos' | 'shorts' | 'live' | 'playlists';
-
-export interface ChannelPage extends Page<Card> {
-  header: ChannelHeader;
-  tab: ChannelTab;
-  shelves?: Shelf[];
-  featured?: string;
-}
-
-export interface LocalPlaylist {
-  id: string;
-  title: string;
-  videos: VideoCard[];
-}
-
-export interface Library {
-  subscriptions: ChannelRef[];
-  history: (VideoCard & { watchedAt: number })[];
-  watchLater: VideoCard[];
-  liked: VideoCard[];
-  playlists: LocalPlaylist[];
-}
+export * from './types/channel.js';
+export * from './types/library.js';

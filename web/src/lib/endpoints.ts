@@ -4,6 +4,7 @@ import type {
   ChannelTab,
   CommentsPage,
   Page,
+  PlaylistDetails,
   Streams,
   VideoCard,
   VideoDetails,
@@ -27,3 +28,7 @@ export const channelOf = (ref: string, tab: ChannelTab) =>
   request<ChannelPage>(`/api/channel/${encodeURIComponent(ref).replace('%40', '@')}${query({ tab })}`);
 export const channelMore = (cont: string) => request<Page<Card>>(`/api/channel-more${query({ cont })}`);
 export const subscriptionFeed = () => request<VideoCard[]>('/api/feed/subscriptions');
+export const playlistOf = memo((id: string) =>
+  request<PlaylistDetails>(`/api/playlist/${encodeURIComponent(id)}`),
+);
+export const playlistMore = (cont: string) => request<Page<Card>>(`/api/playlist-more${query({ cont })}`);
