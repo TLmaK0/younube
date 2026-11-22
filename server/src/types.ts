@@ -1,0 +1,55 @@
+// The API's shapes. The web imports these as types (one table, never a copy).
+
+export interface ChannelRef {
+  id: string;
+  name: string;
+  avatar?: string;
+  verified?: boolean;
+}
+
+export interface VideoCard {
+  kind: 'video';
+  id: string;
+  title: string;
+  thumbnail: string;
+  duration?: string;
+  views?: string;
+  published?: string;
+  live: boolean;
+  channel?: ChannelRef;
+  snippet?: string;
+}
+
+export interface ShortCard {
+  kind: 'short';
+  id: string;
+  title: string;
+  thumbnail: string;
+  views?: string;
+}
+
+export interface ChannelCard {
+  kind: 'channel';
+  id: string;
+  name: string;
+  avatar?: string;
+  handle?: string;
+  subscribers?: string;
+  description?: string;
+}
+
+export interface PlaylistCard {
+  kind: 'playlist';
+  id: string;
+  title: string;
+  thumbnail: string;
+  count?: string;
+  channel?: ChannelRef;
+}
+
+export type Card = VideoCard | ShortCard | ChannelCard | PlaylistCard;
+
+export interface Page<T> {
+  items: T[];
+  continuation?: string;
+}

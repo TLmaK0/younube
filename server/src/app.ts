@@ -2,10 +2,18 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import { existsSync } from 'node:fs';
 import fastifyStatic from '@fastify/static';
 import type { Config } from './config.js';
+import { toApiError } from './errors.js';
+import { searchRoutes } from './routes/search.js';
 
 export async function buildApp(config: Config): Promise<FastifyInstance> {
   const app = Fastify({ logger: false });
+  app.setErrorHandler((err, _req, reply) => {
+    const api = toApiError(err);
+    if (api.reason === 'upstream') console.error(err);
+    return reply.code(api.status).send({ error: api.reason });
+  });
   app.get('/api/health', async () => ({ ok: true }));
+  searchRoutes(app);
   await serveWeb(app, config.webDist);
   return app;
 }

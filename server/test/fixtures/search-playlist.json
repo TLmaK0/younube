@@ -1,0 +1,211 @@
+{
+  "_captured": "2026-11-22, youtubei.js 18.3.0, lang es location ES: yt.search('lofi',{type:'playlist'}).results[0]",
+  "items": [
+    {
+      "type": "LockupView",
+      "content_image": {
+        "type": "CollectionThumbnailView",
+        "primary_thumbnail": {
+          "type": "ThumbnailView",
+          "image": [
+            {
+              "url": "https://i.ytimg.com/vi/1TVlO05Ugjw/hq720.jpg?sqp=-oaymwEXCNAFEJQDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLD21TbNM4alSYIuPb7svRS8e_47Ug",
+              "width": 720,
+              "height": 404
+            },
+            {
+              "url": "https://i.ytimg.com/vi/1TVlO05Ugjw/hq720.jpg?sqp=-oaymwEXCOgCEMoBSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLBzWQ6Qmb6rhJC2InqlSdVWAcC7RQ",
+              "width": 360,
+              "height": 202
+            }
+          ],
+          "overlays": [
+            {
+              "type": "ThumbnailOverlayBadgeView",
+              "badges": [
+                {
+                  "type": "ThumbnailBadgeView",
+                  "icon_name": "PLAYLISTS",
+                  "text": "75 vídeos",
+                  "badge_style": "THUMBNAIL_OVERLAY_BADGE_STYLE_DEFAULT",
+                  "background_color": { "light_theme": 3349527, "dark_theme": 3349527 }
+                }
+              ],
+              "position": "THUMBNAIL_OVERLAY_BADGE_POSITION_BOTTOM_END"
+            },
+            {
+              "type": "ThumbnailHoverOverlayView",
+              "icon_name": "PLAY_ALL",
+              "text": { "text": "Reproducir todo", "runs": [{ "text": "Reproducir todo" }] },
+              "style": "THUMBNAIL_HOVER_OVERLAY_STYLE_COVER"
+            }
+          ],
+          "background_color": { "light_theme": 4991523, "dark_theme": 4991523 }
+        },
+        "stack_color": { "light_theme": 10056299, "dark_theme": 9665398 }
+      },
+      "metadata": {
+        "type": "LockupMetadataView",
+        "title": { "text": "1 Hour of Lofi Hip Hop", "runs": [{ "text": "1 Hour of Lofi Hip Hop" }] },
+        "metadata": {
+          "type": "ContentMetadataView",
+          "metadata_rows": [
+            {
+              "metadata_parts": [
+                {
+                  "text": {
+                    "text": "the bootleg boy 2",
+                    "runs": [
+                      {
+                        "text": "the bootleg boy 2",
+                        "endpoint": {
+                          "type": "NavigationEndpoint",
+                          "name": "browseEndpoint",
+                          "payload": {
+                            "browseId": "UCwkTfp14Sj7o6q9_8ADJpnA",
+                            "canonicalBaseUrl": "/@thebootlegboy2"
+                          },
+                          "metadata": {
+                            "url": "/@thebootlegboy2",
+                            "page_type": "WEB_PAGE_TYPE_CHANNEL",
+                            "api_url": "browse"
+                          }
+                        }
+                      }
+                    ],
+                    "endpoint": {
+                      "type": "NavigationEndpoint",
+                      "name": "browseEndpoint",
+                      "payload": {
+                        "browseId": "UCwkTfp14Sj7o6q9_8ADJpnA",
+                        "canonicalBaseUrl": "/@thebootlegboy2"
+                      },
+                      "metadata": {
+                        "url": "/@thebootlegboy2",
+                        "page_type": "WEB_PAGE_TYPE_CHANNEL",
+                        "api_url": "browse"
+                      }
+                    }
+                  },
+                  "avatar_stack": null
+                },
+                {
+                  "text": {
+                    "text": "Lista de reproducción",
+                    "runs": [
+                      {
+                        "text": "Lista de reproducción",
+                        "endpoint": {
+                          "type": "NavigationEndpoint",
+                          "name": "browseEndpoint",
+                          "payload": {
+                            "browseId": "UCwkTfp14Sj7o6q9_8ADJpnA",
+                            "canonicalBaseUrl": "/@thebootlegboy2"
+                          },
+                          "metadata": {
+                            "url": "/@thebootlegboy2",
+                            "page_type": "WEB_PAGE_TYPE_CHANNEL",
+                            "api_url": "browse"
+                          }
+                        }
+                      }
+                    ],
+                    "endpoint": {
+                      "type": "NavigationEndpoint",
+                      "name": "browseEndpoint",
+                      "payload": {
+                        "browseId": "UCwkTfp14Sj7o6q9_8ADJpnA",
+                        "canonicalBaseUrl": "/@thebootlegboy2"
+                      },
+                      "metadata": {
+                        "url": "/@thebootlegboy2",
+                        "page_type": "WEB_PAGE_TYPE_CHANNEL",
+                        "api_url": "browse"
+                      }
+                    }
+                  },
+                  "avatar_stack": null
+                }
+              ],
+              "badges": []
+            },
+            { "badges": [] },
+            {
+              "metadata_parts": [
+                {
+                  "text": {
+                    "text": "ＡＵＴＵＭＮ　ＣＨＩＬＬ - [1 HOUR] · 1:00:02",
+                    "runs": [{ "text": "ＡＵＴＵＭＮ　ＣＨＩＬＬ - [1 HOUR] · 1:00:02" }]
+                  },
+                  "avatar_stack": null
+                }
+              ],
+              "badges": []
+            },
+            {
+              "metadata_parts": [
+                {
+                  "text": {
+                    "text": "ＣＨＩＬＬ　＆　ＤＲＩＶＥ - [1 HOUR] · 1:00:43",
+                    "runs": [{ "text": "ＣＨＩＬＬ　＆　ＤＲＩＶＥ - [1 HOUR] · 1:00:43" }]
+                  },
+                  "avatar_stack": null
+                }
+              ],
+              "badges": []
+            },
+            {
+              "metadata_parts": [
+                {
+                  "text": {
+                    "text": "Ver lista de reproducción completa",
+                    "runs": [
+                      {
+                        "text": "Ver lista de reproducción completa",
+                        "endpoint": {
+                          "type": "NavigationEndpoint",
+                          "name": "browseEndpoint",
+                          "payload": { "browseId": "VLPLF3eNE6vR-4WsBf8qnJLqBywqX39QczxJ" },
+                          "metadata": {
+                            "url": "/playlist?list=PLF3eNE6vR-4WsBf8qnJLqBywqX39QczxJ",
+                            "page_type": "WEB_PAGE_TYPE_PLAYLIST",
+                            "api_url": "browse"
+                          }
+                        }
+                      }
+                    ],
+                    "endpoint": {
+                      "type": "NavigationEndpoint",
+                      "name": "browseEndpoint",
+                      "payload": { "browseId": "VLPLF3eNE6vR-4WsBf8qnJLqBywqX39QczxJ" },
+                      "metadata": {
+                        "url": "/playlist?list=PLF3eNE6vR-4WsBf8qnJLqBywqX39QczxJ",
+                        "page_type": "WEB_PAGE_TYPE_PLAYLIST",
+                        "api_url": "browse"
+                      }
+                    }
+                  },
+                  "avatar_stack": null
+                }
+              ],
+              "badges": []
+            },
+            {
+              "metadata_parts": [
+                {
+                  "text": { "text": "1 hour lofi mixes", "runs": [{ "text": "1 hour lofi mixes" }] },
+                  "avatar_stack": null
+                }
+              ],
+              "badges": []
+            }
+          ],
+          "delimiter": " "
+        },
+        "image": null
+      },
+      "content_id": "PLF3eNE6vR-4WsBf8qnJLqBywqX39QczxJ",
+      "content_type": "PLAYLIST"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest';
+import { buildApp } from '../src/app.js';
+import { loadConfig } from '../src/config.js';
+import { parseKind, toPage } from '../src/search.js';
+import { fixture } from './fixtures.js';
+
+const app = () => buildApp(loadConfig({ WEB_DIST: '/nonexistent' }));
+
+describe('search routes without the network', () => {
+  it('refuses an empty query with a reason code', async () => {
+    const res = await (await app()).inject('/api/search?q=%20');
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toEqual({ error: 'bad_request' });
+  });
+
+  it('answers 410 expired for an unknown continuation', async () => {
+    const res = await (await app()).inject('/api/search?cont=nope');
+    expect(res.json()).toEqual({ error: 'expired' });
+  });
+
+  it('suggests nothing for an empty prefix', async () => {
+    expect((await (await app()).inject('/api/suggest?q=')).json()).toEqual([]);
+  });
+});
+
+describe('search pages', () => {
+  it('maps results and keeps a continuation only when there is one', () => {
+    const fake = { results: fixture('search'), has_continuation: true, getContinuation: async () => fake };
+    const page = toPage(fake);
+    expect(page.items.length).toBeGreaterThan(5);
+    expect(page.continuation).toBeDefined();
+    expect(toPage({ getContinuation: async () => fake })).toEqual({ items: [], continuation: undefined });
+  });
+
+  it('accepts only known kinds', () => {
+    expect(parseKind('channel')).toBe('channel');
+    expect(parseKind('evil')).toBe('all');
+  });
+});
