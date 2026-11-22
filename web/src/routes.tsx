@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { useT } from './app/context';
 import { Channel } from './pages/Channel';
+import { Home } from './pages/Home';
 import { Channels } from './pages/library/Channels';
 import { History } from './pages/library/History';
 import { Playlists } from './pages/library/Playlists';
@@ -17,7 +18,7 @@ function NotFound() {
 
 // Every route of the app, in YouTube's own URL shapes.
 export const routes: [string, ReactElement][] = [
-  ['/', <div data-testid="home" />],
+  ['/', <Home />],
   ['/results', <Results />],
   ['/watch', <Watch />],
   ['/channel/:id', <Channel />],

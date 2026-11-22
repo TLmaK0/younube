@@ -7,6 +7,7 @@ import { MediaService } from './media/service.js';
 import { mediaRoutes } from './routes/media.js';
 import { LibraryStore } from './library/store.js';
 import { channelRoutes } from './routes/channel.js';
+import { homeRoutes } from './routes/home.js';
 import { libraryRoutes } from './routes/library.js';
 import { playlistRoutes } from './routes/playlist.js';
 import { searchRoutes } from './routes/search.js';
@@ -21,6 +22,7 @@ export async function buildApp(config: Config): Promise<FastifyInstance> {
   });
   app.get('/api/health', async () => ({ ok: true }));
   searchRoutes(app);
+  homeRoutes(app);
   watchRoutes(app);
   channelRoutes(app);
   playlistRoutes(app);

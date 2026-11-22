@@ -92,4 +92,5 @@ export const es = {
   'library.deletePlaylist': 'Eliminar lista',
   'failure.bot_check':
     'YouTube pide iniciar sesión para reproducir este vídeo desde la conexión del servidor de Clearplay. Se arregla con una cookie de una cuenta o ejecutando Clearplay desde casa.',
+  'home.fromSubscriptions': 'Novedades de tus suscripciones',
 } as const;
