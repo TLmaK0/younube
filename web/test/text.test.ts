@@ -15,6 +15,15 @@ describe('runs', () => {
     expect(runs('')).toEqual([]);
   });
 
+  it('links #hashtags with a letter, not numbers, mid-word marks or URL fragments', () => {
+    expect(runs('Go #música_2 #1 a#b https://x.com/#frag')).toEqual([
+      { kind: 'text', text: 'Go ' },
+      { kind: 'hashtag', text: '#música_2', tag: 'música_2' },
+      { kind: 'text', text: ' #1 a#b ' },
+      { kind: 'url', text: 'https://x.com/#frag' },
+    ]);
+  });
+
   it('converts stamps to seconds', () => {
     expect(toSeconds('3:15')).toBe(195);
   });

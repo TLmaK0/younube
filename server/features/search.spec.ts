@@ -72,4 +72,22 @@ describeFeature(feature, ({ Background, Scenario, AfterEachScenario }) => {
       expect(suggestions.filter((s) => s.startsWith('lofi')).length).toBeGreaterThanOrEqual(3);
     });
   });
+
+  Scenario("Restricted Mode is YouTube's own filter", ({ Given, When, Then, And }) => {
+    let open: string[] = [];
+    let safe: string[] = [];
+    const ids = (p: Page<Card>) => p.items.filter((c) => c.kind === 'video').map((c) => c.id);
+    given(Given);
+    When('I search for "autopsia real" with and without Restricted Mode', async () => {
+      open = ids(await json(`${server.url}/api/search?q=autopsia%20real&type=video`));
+      safe = ids(await json(`${server.url}/api/search?q=autopsia%20real&type=video&restricted=1`));
+    });
+    Then('Restricted Mode still answers videos', () => {
+      expect(safe.length).toBeGreaterThan(0);
+    });
+    And('most unrestricted videos are missing from the restricted results', () => {
+      expect(open.length).toBeGreaterThanOrEqual(10);
+      expect(open.filter((id) => safe.includes(id)).length).toBeLessThan(open.length / 2);
+    });
+  });
 });

@@ -1,24 +1,33 @@
 import { Link } from 'react-router-dom';
 import type { Card, PlaylistCard, VideoCard } from '../../../server/src/types';
+import { useHidden } from '../app/useCardActions';
 import { Avatar } from './Avatar';
+import { CardMenu } from './cards/CardMenu';
 import { ChannelName } from './ChannelName';
 import { ShortTile } from './ShortsShelf';
 import { Thumb } from './Thumb';
 
+function GridDetails({ video, hideChannel }: { video: VideoCard; hideChannel?: boolean }) {
+  const channel = hideChannel ? undefined : video.channel;
+  return (
+    <div className="grid-details">
+      {channel && <Avatar src={channel.avatar} name={channel.name} size={36} />}
+      <div className="grid-text">
+        <h3>{video.title}</h3>
+        {channel && <ChannelName channel={channel} />}
+        <p className="meta">{[video.views, video.published].filter(Boolean).join(' • ')}</p>
+      </div>
+      <CardMenu video={video} />
+    </div>
+  );
+}
+
 function GridVideo({ video, hideChannel }: { video: VideoCard; hideChannel?: boolean }) {
+  if (useHidden(video.id)) return null;
   return (
     <Link to={`/watch?v=${video.id}`} className="grid-card" data-testid="grid-video">
       <Thumb video={video} />
-      <div className="grid-details">
-        {!hideChannel && video.channel && (
-          <Avatar src={video.channel.avatar} name={video.channel.name} size={36} />
-        )}
-        <div className="grid-text">
-          <h3>{video.title}</h3>
-          {!hideChannel && video.channel && <ChannelName channel={video.channel} />}
-          <p className="meta">{[video.views, video.published].filter(Boolean).join(' • ')}</p>
-        </div>
-      </div>
+      <GridDetails video={video} hideChannel={hideChannel} />
     </Link>
   );
 }

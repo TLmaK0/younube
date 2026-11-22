@@ -254,9 +254,7 @@
     width: 44px;
     flex: none;
   }
-  .wordmark,
-  .masthead-end [aria-label^='Idioma'],
-  .masthead-end [aria-label^='Language'] {
+  .wordmark {
     display: none;
   }
   .home,

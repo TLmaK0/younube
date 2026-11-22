@@ -2,38 +2,8 @@ import { useApp, useT } from '../app/context';
 import { Icon } from './Icon';
 import { Logo } from './Logo';
 import { SearchBox } from './SearchBox';
-
-function ThemeToggle() {
-  const { theme, setTheme } = useApp();
-  const t = useT();
-  const next = theme === 'dark' ? 'light' : 'dark';
-  return (
-    <button
-      className="icon-btn"
-      data-testid="theme-toggle"
-      aria-label={t(next === 'dark' ? 'theme.toDark' : 'theme.toLight')}
-      title={t(next === 'dark' ? 'theme.toDark' : 'theme.toLight')}
-      onClick={() => setTheme(next)}
-    >
-      <Icon name={theme === 'dark' ? 'light' : 'dark'} />
-    </button>
-  );
-}
-
-function LangToggle() {
-  const { lang, setLang } = useApp();
-  const t = useT();
-  return (
-    <button
-      className="icon-btn"
-      aria-label={t('lang.switch')}
-      title={t('lang.switch')}
-      onClick={() => setLang(lang === 'es' ? 'en' : 'es')}
-    >
-      <Icon name="language" />
-    </button>
-  );
-}
+import { SettingsMenu } from './settings/SettingsMenu';
+import { VoiceSearch } from './VoiceSearch';
 
 function Start() {
   const { toggleGuide } = useApp();
@@ -57,10 +27,12 @@ export function Masthead() {
   return (
     <header className="masthead">
       <Start />
-      <SearchBox />
+      <div className="masthead-center">
+        <SearchBox />
+        <VoiceSearch />
+      </div>
       <div className="masthead-end">
-        <LangToggle />
-        <ThemeToggle />
+        <SettingsMenu />
       </div>
     </header>
   );

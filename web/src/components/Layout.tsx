@@ -4,6 +4,7 @@ import { useApp } from '../app/context';
 import { Guide, MiniGuide } from './Guide';
 import { LibraryToast } from './library/LibraryToast';
 import { Masthead } from './Masthead';
+import { NoticeToast } from './NoticeToast';
 
 // The watch page, like YouTube's, never docks the guide: it only opens as a drawer, and any
 // navigation closes a drawer (the watch page always, other pages below 1312px).
@@ -26,6 +27,7 @@ export function Layout({ children }: { children: ReactNode }) {
       {!watch && <MiniGuide />}
       <main className="page">{children}</main>
       <LibraryToast />
+      <NoticeToast />
     </div>
   );
 }

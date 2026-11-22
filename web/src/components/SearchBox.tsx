@@ -1,22 +1,11 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useRef, type ChangeEvent, type FormEvent } from 'react';
 import { useT } from '../app/context';
+import { searchHistory, useLocal } from '../app/local';
+import { useQuery, useSlashFocus } from '../app/useSearchBox';
 import { useSuggestions } from '../app/useSuggestions';
+import { forget, mergeSuggestions } from '../lib/searchHistory';
 import { Icon } from './Icon';
 import { Suggestions } from './Suggestions';
-
-function useQuery() {
-  const navigate = useNavigate();
-  const current = useSearchParams()[0].get('search_query') ?? '';
-  const [query, setQuery] = useState(current);
-  const [focused, setFocused] = useState(false);
-  useEffect(() => setQuery(current), [current]);
-  const go = (q: string) => {
-    setFocused(false);
-    if (q.trim()) navigate(`/results?search_query=${encodeURIComponent(q.trim())}`);
-  };
-  return { query, setQuery, focused, setFocused, go };
-}
 
 function ClearButton({ onClear }: { onClear: () => void }) {
   const t = useT();
@@ -29,16 +18,25 @@ function ClearButton({ onClear }: { onClear: () => void }) {
 
 type Box = ReturnType<typeof useQuery>;
 
+function handlers(box: Box) {
+  return {
+    onChange: (e: ChangeEvent<HTMLInputElement>) => (box.setQuery(e.target.value), box.setFocused(true)),
+    onFocus: () => box.setFocused(true),
+    onBlur: () => setTimeout(() => box.setFocused(false), 150),
+  };
+}
+
 function SearchInput({ box }: { box: Box }) {
   const t = useT();
+  const input = useRef<HTMLInputElement>(null);
+  useSlashFocus(input);
   return (
     <div className="search-field">
       <input
+        ref={input}
         name="search_query"
         value={box.query}
-        onChange={(e) => (box.setQuery(e.target.value), box.setFocused(true))}
-        onFocus={() => box.setFocused(true)}
-        onBlur={() => setTimeout(() => box.setFocused(false), 150)}
+        {...handlers(box)}
         placeholder={t('search.placeholder')}
         aria-label={t('search.placeholder')}
         autoComplete="off"
@@ -48,18 +46,25 @@ function SearchInput({ box }: { box: Box }) {
   );
 }
 
+function useItems(box: Box) {
+  const history = useLocal(searchHistory);
+  const live = useSuggestions(box.query, box.focused);
+  return mergeSuggestions(history, live, box.query);
+}
+
 export function SearchBox() {
   const t = useT();
   const box = useQuery();
-  const list = useSuggestions(box.query, box.focused);
+  const items = useItems(box);
   const submit = (e: FormEvent) => (e.preventDefault(), box.go(box.query));
+  const remove = (q: string) => searchHistory.update((h) => forget(h, q));
   return (
     <form className="search" role="search" onSubmit={submit}>
       <SearchInput box={box} />
       <button type="submit" className="search-btn" aria-label={t('search.button')}>
         <Icon name="search" />
       </button>
-      {box.focused && list.length > 0 && <Suggestions items={list} onPick={box.go} />}
+      {box.focused && items.length > 0 && <Suggestions items={items} onPick={box.go} onRemove={remove} />}
     </form>
   );
 }

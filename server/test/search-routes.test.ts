@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
-import { parseKind, toPage } from '../src/search.js';
+import { isRestricted, parseKind, toPage } from '../src/search.js';
 import { fixture } from './fixtures.js';
 
 const app = () => buildApp(loadConfig({ WEB_DIST: '/nonexistent' }));
@@ -30,6 +30,12 @@ describe('search pages', () => {
     expect(page.items.length).toBeGreaterThan(5);
     expect(page.continuation).toBeDefined();
     expect(toPage({ getContinuation: async () => fake })).toEqual({ items: [], continuation: undefined });
+  });
+
+  it('turns Restricted Mode on only for restricted=1', () => {
+    expect(isRestricted('1')).toBe(true);
+    expect(isRestricted('true')).toBe(false);
+    expect(isRestricted(undefined)).toBe(false);
   });
 
   it('accepts only known kinds', () => {

@@ -1,7 +1,8 @@
 import { useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { Card } from '../../../server/src/types';
-import { useT } from '../app/context';
+import { useApp, useT } from '../app/context';
+import { hiddenVideos, useLocal } from '../app/local';
 import { usePaged } from '../app/usePaged';
 import { Chips } from '../components/Chips';
 import { PagedList } from '../components/PagedList';
@@ -31,8 +32,9 @@ function useSearch() {
   const [params, setParams] = useSearchParams();
   const q = params.get('search_query') ?? '';
   const kind = (params.get('sp') ?? 'all') as SearchKind;
-  const first = useCallback(() => searchFirst(q, kind), [q, kind]);
-  const paged = usePaged<Card>(first, searchMore, `${q}|${kind}`);
+  const { restricted } = useApp();
+  const first = useCallback(() => searchFirst(q, kind, restricted), [q, kind, restricted]);
+  const paged = usePaged<Card>(first, searchMore, `${q}|${kind}|${restricted}`);
   const pick = (k: SearchKind) => setParams({ search_query: q, ...(k === 'all' ? {} : { sp: k }) });
   return { kind, paged, pick };
 }
@@ -40,11 +42,13 @@ function useSearch() {
 export function Results() {
   const t = useT();
   const { kind, paged, pick } = useSearch();
+  const hidden = useLocal(hiddenVideos);
+  const visible = paged.items.filter((c) => !hidden.includes(c.id));
   return (
     <div className="results">
       <Chips chips={kinds.map(([key, label]) => ({ key, label: t(label) }))} active={kind} onPick={pick} />
       <PagedList paged={paged} empty={t('search.empty')}>
-        {groupShorts(paged.items).map((b, i) => (
+        {groupShorts(visible).map((b, i) => (
           <BlockView key={b.kind === 'card' ? `${b.card.kind}-${b.card.id}-${i}` : `shorts-${i}`} block={b} />
         ))}
       </PagedList>

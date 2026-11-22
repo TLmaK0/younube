@@ -12,6 +12,8 @@ import './styles/watch.css';
 import './styles/channel.css';
 import './styles/library.css';
 import './styles/shorts.css';
+import './styles/chrome.css';
+import './styles/cardmenu.css';
 
 export function App() {
   return (

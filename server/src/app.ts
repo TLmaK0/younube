@@ -7,6 +7,7 @@ import { MediaService } from './media/service.js';
 import { mediaRoutes } from './routes/media.js';
 import { LibraryStore } from './library/store.js';
 import { channelRoutes } from './routes/channel.js';
+import { hashtagRoutes } from './routes/hashtag.js';
 import { homeRoutes } from './routes/home.js';
 import { libraryRoutes } from './routes/library.js';
 import { playlistRoutes } from './routes/playlist.js';
@@ -27,6 +28,7 @@ export async function buildApp(config: Config): Promise<FastifyInstance> {
   watchRoutes(app);
   channelRoutes(app);
   playlistRoutes(app);
+  hashtagRoutes(app);
   libraryRoutes(app, new LibraryStore(config.stateFile));
   mediaRoutes(app, new MediaService(config.ytDlp, undefined, undefined, config.ytCookies));
   tvApkRoutes(app, config.tvApk);

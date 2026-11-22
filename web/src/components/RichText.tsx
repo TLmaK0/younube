@@ -1,4 +1,13 @@
+import { Link } from 'react-router-dom';
 import { runs, type Run } from '../lib/text';
+
+function TagLink({ tag, text }: { tag: string; text: string }) {
+  return (
+    <Link to={`/hashtag/${encodeURIComponent(tag)}`} className="link">
+      {text}
+    </Link>
+  );
+}
 
 function RunView({ run, onSeek }: { run: Run; onSeek?: (s: number) => void }) {
   if (run.kind === 'url')
@@ -7,6 +16,7 @@ function RunView({ run, onSeek }: { run: Run; onSeek?: (s: number) => void }) {
         {run.text}
       </a>
     );
+  if (run.kind === 'hashtag') return <TagLink tag={run.tag} text={run.text} />;
   if (run.kind === 'time' && onSeek)
     return (
       <button className="link" onClick={() => onSeek(run.seconds)}>

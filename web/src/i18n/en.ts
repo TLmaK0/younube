@@ -1,6 +1,8 @@
 import type { es } from './es';
+import { enChrome } from './en-chrome';
 
 export const en: Record<keyof typeof es, string> = {
+  ...enChrome,
   'app.name': 'Clearplay',
   'app.tagline': 'Videos without ads',
   'nav.menu': 'Menu',
@@ -25,9 +27,6 @@ export const en: Record<keyof typeof es, string> = {
   'search.button': 'Search',
   'search.clear': 'Clear search',
   'search.back': 'Back',
-  'theme.toDark': 'Dark theme',
-  'theme.toLight': 'Light theme',
-  'lang.switch': 'Language: English',
   'failure.title': 'Something went wrong',
   'failure.retry': 'Retry',
   'failure.bad_request': 'The request is not valid.',

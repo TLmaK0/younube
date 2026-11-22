@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pickTheme, read, write, type Store } from '../src/lib/prefs';
+import { pickAppearance, read, resolveTheme, write, type Store } from '../src/lib/prefs';
 
 const broken: Store = {
   getItem: () => {
@@ -22,10 +22,17 @@ describe('prefs', () => {
     expect(read(undefined, 'a')).toBeNull();
   });
 
-  it('keeps a stored theme, otherwise follows the system, dark by default', () => {
-    expect(pickTheme('light', false)).toBe('light');
-    expect(pickTheme('dark', true)).toBe('dark');
-    expect(pickTheme(null, true)).toBe('light');
-    expect(pickTheme('nonsense', false)).toBe('dark');
+  it('keeps a stored appearance, otherwise follows the device', () => {
+    expect(pickAppearance('light')).toBe('light');
+    expect(pickAppearance('dark')).toBe('dark');
+    expect(pickAppearance(null)).toBe('device');
+    expect(pickAppearance('nonsense')).toBe('device');
+  });
+
+  it('resolves the device appearance from the system, dark by default', () => {
+    expect(resolveTheme('light', false)).toBe('light');
+    expect(resolveTheme('dark', true)).toBe('dark');
+    expect(resolveTheme('device', true)).toBe('light');
+    expect(resolveTheme('device', false)).toBe('dark');
   });
 });

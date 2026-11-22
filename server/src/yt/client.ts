@@ -1,23 +1,31 @@
 import { Innertube } from 'youtubei.js';
 
-// One InnerTube session per process, created on first use. Spanish metadata from Spain, as the
-// owner's reference captures were taken.
-let session: Promise<Innertube> | undefined;
+// One InnerTube session per mode and process, created on first use. Spanish metadata from Spain,
+// as the owner's reference captures were taken. The restricted session is YouTube's own
+// Restricted Mode: InnerTube's `enableSafetyMode`, so YouTube itself drops what it flags as
+// mature (measured 2026-11-22: "autopsia real" 20 videos → 10, none shared).
+const sessions = new Map<boolean, Promise<Innertube>>();
 
-function create(): Promise<Innertube> {
-  session ??= Innertube.create({ lang: 'es', location: 'ES', retrieve_player: false }).catch(
-    (err: unknown) => {
-      session = undefined;
-      throw err;
-    },
-  );
+function create(restricted: boolean): Promise<Innertube> {
+  const existing = sessions.get(restricted);
+  if (existing) return existing;
+  const session = Innertube.create({
+    lang: 'es',
+    location: 'ES',
+    retrieve_player: false,
+    enable_safety_mode: restricted,
+  }).catch((err: unknown) => {
+    sessions.delete(restricted);
+    throw err;
+  });
+  sessions.set(restricted, session);
   return session;
 }
 
-let provider: () => Promise<Innertube> = create;
+let provider: (restricted: boolean) => Promise<Innertube> = create;
 
-export function youtube(): Promise<Innertube> {
-  return provider();
+export function youtube(restricted = false): Promise<Innertube> {
+  return provider(restricted);
 }
 
 // The seam for UNIT tests only (server/test): integration features always talk to real YouTube,

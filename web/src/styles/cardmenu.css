@@ -1,0 +1,128 @@
+/* Card ⋮ menu, hover actions and dialogs opened from a card (issue #29). */
+.card-menu-btn {
+  flex: none;
+  align-self: flex-start;
+  margin: -8px -8px 0 auto;
+  opacity: 0;
+}
+.grid-card:hover .card-menu-btn,
+.video-row:hover .card-menu-btn,
+.compact:hover .card-menu-btn,
+.card-menu-btn[aria-expanded='true'] {
+  opacity: 1;
+}
+.video-row {
+  position: relative;
+}
+.video-row > .card-menu-btn {
+  position: absolute;
+  top: 0;
+  right: 0;
+  margin: 0;
+}
+.popup-menu.card-menu {
+  position: fixed;
+  right: auto;
+  width: 280px;
+  z-index: 90;
+}
+.card-menu li {
+  gap: 16px;
+}
+.card-menu li.separated {
+  border-top: 1px solid var(--divider);
+  margin-top: 8px;
+  padding-top: 12px;
+}
+.thumb {
+  transition: border-radius 0.2s ease;
+}
+a:hover > .thumb:not(.stacked) {
+  border-radius: 0;
+}
+.thumb-actions {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+a:hover .thumb-actions {
+  opacity: 1;
+}
+.thumb-action {
+  width: 28px;
+  height: 28px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--overlay);
+  color: #fff;
+}
+@media (hover: none) {
+  .card-menu-btn {
+    opacity: 1;
+  }
+  .thumb-actions {
+    display: none;
+  }
+}
+.save-list {
+  list-style: none;
+  margin: 8px 0 16px;
+  padding: 0;
+}
+.save-list label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  cursor: pointer;
+}
+.share-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.share-row input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--search-border);
+  border-radius: 8px;
+  background: var(--search-bg);
+  color: var(--text);
+}
+.queue header {
+  position: relative;
+}
+.queue-clear {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+.hashtag-head {
+  padding: 24px 0;
+}
+.hashtag-head h1 {
+  margin: 0 0 8px;
+  font-size: 36px;
+  font-weight: 700;
+}
+.hashtag-head .meta {
+  font-size: 14px;
+}
+@media (max-width: 791px) {
+  .masthead-center {
+    flex: 1 1 auto;
+    margin-left: 0;
+  }
+  .voice-btn {
+    display: none;
+  }
+}

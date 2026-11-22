@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { ChannelCard, PlaylistCard, VideoCard } from '../../../server/src/types';
 import { Avatar } from './Avatar';
+import { CardMenu } from './cards/CardMenu';
 import { ChannelName } from './ChannelName';
 import { Thumb } from './Thumb';
 
@@ -23,6 +24,7 @@ export function VideoRow({ video, extra }: { video: VideoCard; extra?: string })
         )}
         {video.snippet && <p className="snippet">{video.snippet}</p>}
       </div>
+      <CardMenu video={video} />
     </Link>
   );
 }

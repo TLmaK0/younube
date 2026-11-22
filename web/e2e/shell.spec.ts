@@ -1,10 +1,12 @@
 import { expect, test } from '@playwright/test';
 
-test('the theme toggle switches between YouTube dark and light backgrounds', async ({ page }) => {
+test('the ⋮ menu switches between YouTube dark and light backgrounds', async ({ page }) => {
   await page.goto('/');
   const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   expect(await bg()).toBe('rgb(15, 15, 15)');
-  await page.getByTestId('theme-toggle').click();
+  await page.getByTestId('settings-button').click();
+  await page.getByRole('menuitem', { name: /^Aspecto/ }).click();
+  await page.getByRole('menuitemradio', { name: 'Tema claro' }).click();
   expect(await bg()).toBe('rgb(255, 255, 255)');
   await page.reload();
   expect(await bg()).toBe('rgb(255, 255, 255)');
@@ -28,6 +30,8 @@ test('the masthead carries our own logo and a search box', async ({ page }) => {
 
 test('the interface speaks English when asked', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Idioma: Español' }).click();
+  await page.getByTestId('settings-button').click();
+  await page.getByRole('menuitem', { name: /^Idioma de visualización/ }).click();
+  await page.getByRole('menuitemradio', { name: 'English' }).click();
   await expect(page.getByPlaceholder('Search')).toBeVisible();
 });

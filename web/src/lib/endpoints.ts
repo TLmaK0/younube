@@ -1,6 +1,7 @@
 import type {
   Card,
   ChannelPage,
+  HashtagPage,
   ChannelTab,
   CommentsPage,
   Page,
@@ -14,8 +15,11 @@ import { memo } from './memo';
 
 export type SearchKind = 'all' | 'video' | 'shorts' | 'channel' | 'playlist' | 'live';
 
-export const searchFirst = (q: string, type: SearchKind) =>
-  request<Page<Card>>(`/api/search${query({ q, type })}`);
+// Restricted Mode rides on the listings that honour it (search, home, hashtags) as restricted=1.
+const safe = (restricted?: boolean) => (restricted ? '1' : undefined);
+
+export const searchFirst = (q: string, type: SearchKind, restricted?: boolean) =>
+  request<Page<Card>>(`/api/search${query({ q, type, restricted: safe(restricted) })}`);
 export const searchMore = (cont: string) => request<Page<Card>>(`/api/search${query({ cont })}`);
 export const suggestions = (q: string) => request<string[]>(`/api/suggest${query({ q })}`);
 export const streamsOf = (id: string) => request<Streams>(`/api/streams/${encodeURIComponent(id)}`);
@@ -33,5 +37,9 @@ export const playlistOf = memo((id: string) =>
 );
 export const playlistMore = (cont: string) => request<Page<Card>>(`/api/playlist-more${query({ cont })}`);
 export type HomeChip = 'all' | 'music' | 'gaming' | 'news' | 'sports' | 'live' | 'learning';
-export const homeOf = (chip: HomeChip) => request<Page<Card>>(`/api/home${query({ chip })}`);
+export const homeOf = (chip: HomeChip, restricted?: boolean) =>
+  request<Page<Card>>(`/api/home${query({ chip, restricted: safe(restricted) })}`);
+export const hashtagFirst = (tag: string, restricted?: boolean) =>
+  request<HashtagPage>(`/api/hashtag/${encodeURIComponent(tag)}${query({ restricted: safe(restricted) })}`);
+export const hashtagMore = (cont: string) => request<Page<Card>>(`/api/hashtag-more${query({ cont })}`);
 export const shortsFeed = memo(() => request<Page<Card>>('/api/shorts'));

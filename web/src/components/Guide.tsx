@@ -2,6 +2,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useApp, useT } from '../app/context';
 import { exploreEntries, mainEntries, miniEntries, youEntries, type GuideEntry } from './guideEntries';
 import { Icon } from './Icon';
+import { filledOf } from './icons';
 import { GuideSubscriptions } from './library/GuideSubscriptions';
 import { Logo } from './Logo';
 
@@ -12,12 +13,10 @@ function isActive(entry: GuideEntry, path: string, search: string): boolean {
 function Entry({ entry, mini }: { entry: GuideEntry; mini?: boolean }) {
   const t = useT();
   const { pathname, search } = useLocation();
+  const active = isActive(entry, pathname, search);
   return (
-    <Link
-      to={entry.to}
-      className={`${mini ? 'mini-entry' : 'guide-entry'}${isActive(entry, pathname, search) ? ' active' : ''}`}
-    >
-      <Icon name={entry.icon} />
+    <Link to={entry.to} className={`${mini ? 'mini-entry' : 'guide-entry'}${active ? ' active' : ''}`}>
+      <Icon name={active ? filledOf(entry.icon) : entry.icon} />
       <span>{t(entry.label)}</span>
     </Link>
   );

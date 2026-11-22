@@ -37,10 +37,10 @@ export function interleave(lists: Card[][], live: boolean): VideoCard[] {
   return transpose(lists).filter(keep);
 }
 
-export function home(chip: Chip): Promise<Page<Card>> {
-  return cache.get(chip, async () => {
+export function home(chip: Chip, restricted = false): Promise<Page<Card>> {
+  return cache.get(`${chip}|${restricted}`, async () => {
     const kind = chip === 'live' ? 'live' : 'video';
-    const pages = await Promise.all(queries[chip].map((q) => search(q, kind)));
+    const pages = await Promise.all(queries[chip].map((q) => search(q, kind, restricted)));
     return {
       items: interleave(
         pages.map((p) => p.items),

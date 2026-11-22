@@ -1,6 +1,8 @@
 // Per-browser conveniences (theme, language, guide state). Storage can throw in private windows,
 // so every access is guarded and the app renders with defaults without it.
 export type Theme = 'dark' | 'light';
+// YouTube's "Aspecto": follow the device, or force dark or light.
+export type Appearance = 'device' | Theme;
 
 export interface Store {
   getItem(key: string): string | null;
@@ -23,7 +25,11 @@ export function write(store: Store | undefined, key: string, value: string): voi
   }
 }
 
-export function pickTheme(stored: string | null, prefersLight: boolean): Theme {
-  if (stored === 'dark' || stored === 'light') return stored;
+export function pickAppearance(stored: string | null): Appearance {
+  return stored === 'dark' || stored === 'light' ? stored : 'device';
+}
+
+export function resolveTheme(appearance: Appearance, prefersLight: boolean): Theme {
+  if (appearance !== 'device') return appearance;
   return prefersLight ? 'light' : 'dark';
 }

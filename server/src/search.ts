@@ -29,9 +29,9 @@ function filters(kind: SearchKind): Record<string, unknown> {
   return kind === 'all' ? {} : { type: kind };
 }
 
-export async function search(query: string, kind: SearchKind): Promise<Page<Card>> {
+export async function search(query: string, kind: SearchKind, restricted = false): Promise<Page<Card>> {
   if (!query.trim()) throw badRequest();
-  const yt = await youtube();
+  const yt = await youtube(restricted);
   return toPage((await yt.search(query, filters(kind))) as unknown as Continuable);
 }
 
@@ -40,6 +40,9 @@ export async function more(token: string): Promise<Page<Card>> {
   if (!previous) throw expired();
   return toPage(await previous.getContinuation());
 }
+
+// Restricted Mode travels as `restricted=1` on every listing that honours it.
+export const isRestricted = (raw: unknown): boolean => raw === '1';
 
 export async function suggest(query: string): Promise<string[]> {
   if (!query.trim()) return [];

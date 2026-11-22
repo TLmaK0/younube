@@ -23,3 +23,9 @@ Feature: Search
     Given a started Clearplay server
     When I ask for suggestions for "lofi"
     Then I get at least 3 suggestions starting with "lofi"
+
+  Scenario: Restricted Mode is YouTube's own filter
+    Given a started Clearplay server
+    When I search for "autopsia real" with and without Restricted Mode
+    Then Restricted Mode still answers videos
+    And most unrestricted videos are missing from the restricted results

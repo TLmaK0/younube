@@ -17,6 +17,11 @@ describe('endpoints', () => {
     await api.relatedMore('t');
     await api.channelOf('@NASA', 'videos');
     await api.channelMore('t');
+    await api.searchFirst('a', 'all', true);
+    await api.homeOf('music', true);
+    await api.hashtagFirst('música');
+    await api.hashtagFirst('x', true);
+    await api.hashtagMore('t');
     expect(urls).toEqual([
       '/api/search?q=a+b&type=channel',
       '/api/search?cont=t',
@@ -28,6 +33,11 @@ describe('endpoints', () => {
       '/api/related?cont=t',
       '/api/channel/@NASA?tab=videos',
       '/api/channel-more?cont=t',
+      '/api/search?q=a&type=all&restricted=1',
+      '/api/home?chip=music&restricted=1',
+      '/api/hashtag/m%C3%BAsica',
+      '/api/hashtag/x?restricted=1',
+      '/api/hashtag-more?cont=t',
     ]);
   });
 });

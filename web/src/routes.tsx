@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { useT } from './app/context';
 import { Channel } from './pages/Channel';
+import { Hashtag } from './pages/Hashtag';
 import { Home } from './pages/Home';
 import { Channels } from './pages/library/Channels';
 import { History } from './pages/library/History';
@@ -32,5 +33,6 @@ export const routes: [string, ReactElement][] = [
   ['/feed/channels', <Channels />],
   ['/feed/playlists', <Playlists />],
   ['/playlist', <PlaylistRoute />],
+  ['/hashtag/:tag', <Hashtag />],
   ['*', <NotFound />],
 ];

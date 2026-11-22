@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { Card } from '../../../server/src/types';
-import { useT } from '../app/context';
+import { useApp, useT } from '../app/context';
 import { useLibrary } from '../app/library';
 import { useAsync } from '../app/useAsync';
 import { usePaged } from '../app/usePaged';
@@ -42,8 +42,9 @@ function SubscriptionShelf() {
 
 function Feed({ chip }: { chip: HomeChip }) {
   const t = useT();
-  const first = useCallback(() => homeOf(chip), [chip]);
-  const paged = usePaged<Card>(first, searchMore, chip);
+  const { restricted } = useApp();
+  const first = useCallback(() => homeOf(chip, restricted), [chip, restricted]);
+  const paged = usePaged<Card>(first, searchMore, `${chip}|${restricted}`);
   const videos = paged.items.filter((c) => c.kind === 'video' && (chip === 'live' || c.duration));
   return (
     <PagedList paged={paged} empty={t('search.empty')}>

@@ -1,4 +1,7 @@
+import { esChrome } from './es-chrome';
+
 export const es = {
+  ...esChrome,
   'app.name': 'Clearplay',
   'app.tagline': 'Vídeos sin anuncios',
   'nav.menu': 'Menú',
@@ -23,9 +26,6 @@ export const es = {
   'search.button': 'Buscar',
   'search.clear': 'Borrar búsqueda',
   'search.back': 'Volver',
-  'theme.toDark': 'Tema oscuro',
-  'theme.toLight': 'Tema claro',
-  'lang.switch': 'Idioma: Español',
   'failure.title': 'Algo ha fallado',
   'failure.retry': 'Reintentar',
   'failure.bad_request': 'La petición no es válida.',

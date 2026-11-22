@@ -1,13 +1,19 @@
 import { createContext, useContext } from 'react';
 import { translate, type Lang, type TextKey } from '../lib/i18n';
-import type { Theme } from '../lib/prefs';
+import type { Appearance, Theme } from '../lib/prefs';
 
 export interface AppState {
   lang: Lang;
+  /** what the user chose in "Aspecto" */
+  appearance: Appearance;
+  /** the theme painted: the choice, or the device's for "device" */
   theme: Theme;
+  /** YouTube's Restricted Mode, sent as restricted=1 to the listings that honour it */
+  restricted: boolean;
   guideOpen: boolean;
   setLang(lang: Lang): void;
-  setTheme(theme: Theme): void;
+  setAppearance(appearance: Appearance): void;
+  setRestricted(on: boolean): void;
   toggleGuide(): void;
   closeGuide(): void;
 }

@@ -103,3 +103,4 @@ export interface CommentsPage extends Page<Comment> {
 
 export * from './types/channel.js';
 export * from './types/library.js';
+export * from './types/hashtag.js';
