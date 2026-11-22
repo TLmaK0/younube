@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { VideoDetails } from '../../../../server/src/types';
-import { useApp, useT } from '../../app/context';
-import { compact } from '../../lib/text';
+import { useT } from '../../app/context';
 import { Avatar } from '../Avatar';
 import { Icon } from '../Icon';
 import type { ReactNode } from 'react';
@@ -24,17 +23,12 @@ function Owner({ video, action }: { video: VideoDetails; action?: ReactNode }) {
   );
 }
 
-function Actions({ video, extra }: { video: VideoDetails; extra?: ReactNode }) {
+function Actions({ video, like, extra }: { video: VideoDetails; like?: ReactNode; extra?: ReactNode }) {
   const t = useT();
-  const { lang } = useApp();
   const share = () => void navigator.clipboard?.writeText(`https://www.youtube.com/watch?v=${video.id}`);
   return (
     <div className="actions">
-      <span className="pill like-pill">
-        <Icon name="like" /> {compact(video.likes, lang)}
-        <span className="pill-sep" />
-        <Icon name="dislike" />
-      </span>
+      {like}
       <button className="pill" onClick={share} title={t('watch.shareHint')}>
         <Icon name="share" /> {t('watch.share')}
       </button>
@@ -43,7 +37,12 @@ function Actions({ video, extra }: { video: VideoDetails; extra?: ReactNode }) {
   );
 }
 
-export function VideoMeta(props: { video: VideoDetails; subscribe?: ReactNode; extra?: ReactNode }) {
+export function VideoMeta(props: {
+  video: VideoDetails;
+  subscribe?: ReactNode;
+  like?: ReactNode;
+  extra?: ReactNode;
+}) {
   return (
     <>
       <h1 className="watch-title" data-testid="watch-title">
@@ -51,7 +50,7 @@ export function VideoMeta(props: { video: VideoDetails; subscribe?: ReactNode; e
       </h1>
       <div className="watch-meta-row">
         <Owner video={props.video} action={props.subscribe} />
-        <Actions video={props.video} extra={props.extra} />
+        <Actions video={props.video} like={props.like} extra={props.extra} />
       </div>
     </>
   );

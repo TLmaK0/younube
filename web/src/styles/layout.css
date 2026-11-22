@@ -223,18 +223,60 @@
     margin-left: 72px;
   }
 }
+/* Phone widths: no mini-guide, no wordmark, a search box that fits. The selectors repeat the
+   guide-open/closed classes so they outrank the desktop rules instead of losing to them. */
 @media (max-width: 791px) {
-  .guide-docked .mini-guide {
+  .guide-docked.guide-closed .mini-guide,
+  .guide-docked.guide-open .mini-guide {
     display: none;
   }
-  .guide-docked .page,
+  .guide-docked.guide-closed .page,
   .guide-docked.guide-open .page {
     margin-left: 0;
   }
+  .masthead {
+    padding: 0 8px;
+    gap: 4px;
+  }
   .search {
+    flex: 1 1 auto;
+    min-width: 0;
     margin-left: 0;
   }
-  .wordmark {
+  .search-field:focus-within {
+    margin-left: 0;
+    padding-left: 16px;
+  }
+  .search-field {
+    min-width: 0;
+  }
+  .search-btn {
+    width: 44px;
+    flex: none;
+  }
+  .wordmark,
+  .masthead-end [aria-label^='Idioma'],
+  .masthead-end [aria-label^='Language'] {
     display: none;
+  }
+  .home,
+  .feed,
+  .results,
+  .channel {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .watch {
+    padding: 0;
+  }
+  .watch-primary > :not(.player) {
+    margin-left: 12px;
+    margin-right: 12px;
+  }
+  .player {
+    border-radius: 0;
+  }
+  .grid {
+    grid-template-columns: 1fr;
   }
 }

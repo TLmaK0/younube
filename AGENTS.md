@@ -45,6 +45,7 @@ deployment. 🔴 **What is out of scope is NOT a gap and is never counted as one
 | `npm run gates` | **the real gate**: lint (complexity ≤ 5, files < 150 lines, functions < 20 lines), format, typecheck, unit tests with coverage ≥ 90 % |
 | `npm run test:integration` | Gherkin features (`server/features/*.feature`) against the **real** YouTube |
 | `npm run test:e2e` | Playwright against the built app |
+| `npm run capture -- <url> <dir>` | screenshots of every page (dark, light, 390px) for visual parity checks |
 
 ## Quality gates
 

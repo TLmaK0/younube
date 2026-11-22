@@ -1,24 +1,34 @@
 import { useEffect, useState } from 'react';
 import type { VideoDetails } from '../../../../server/src/types';
-import { useT } from '../../app/context';
+import { useApp, useT } from '../../app/context';
 import { useLibrary } from '../../app/library';
 import { cardOf, has } from '../../lib/library';
+import { compact } from '../../lib/text';
 import { Icon } from '../Icon';
 
-export function LikeButton({ video }: { video: VideoDetails }) {
-  const t = useT();
+// YouTube's like pill: the thumb toggles the local like, the count is YouTube's.
+function useLike(video: VideoDetails) {
   const { library, act } = useLibrary();
   const liked = has(library?.liked, video.id);
   const toggle = () => (liked ? act.remove('liked', video.id) : act.add('liked', cardOf(video)));
+  return { liked, toggle };
+}
+
+export function LikeButton({ video }: { video: VideoDetails }) {
+  const t = useT();
+  const { lang } = useApp();
+  const { liked, toggle } = useLike(video);
   return (
     <button
-      className={`pill${liked ? ' active' : ''}`}
+      className={`pill like-pill${liked ? ' active' : ''}`}
       data-testid="like"
       aria-pressed={liked}
       title={t('nav.liked')}
       onClick={toggle}
     >
-      <Icon name="like" />
+      <Icon name="like" /> {compact(video.likes, lang)}
+      <span className="pill-sep" />
+      <Icon name="dislike" />
     </button>
   );
 }

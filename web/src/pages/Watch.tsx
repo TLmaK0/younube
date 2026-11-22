@@ -57,15 +57,14 @@ function Details({ id }: { id: string }) {
 
 function DetailsView({ video, id }: { video: VideoDetails; id: string }) {
   useRecordHistory(video);
-  const extra = (
-    <>
-      <LikeButton video={video} />
-      <SaveButton video={video} />
-    </>
-  );
   return (
     <>
-      <VideoMeta video={video} subscribe={<SubscribeButton channel={video.channel} />} extra={extra} />
+      <VideoMeta
+        video={video}
+        subscribe={<SubscribeButton channel={video.channel} />}
+        like={<LikeButton video={video} />}
+        extra={<SaveButton video={video} />}
+      />
       <Description video={video} onSeek={seek} />
       <Comments id={id} onSeek={seek} />
     </>

@@ -22,6 +22,17 @@ npm run build
 npm start            # http://localhost:8091
 ```
 
+Optional settings, as environment variables of `npm start`:
+
+| Variable | What it does |
+|---|---|
+| `PORT` | port to serve on (default 8091) |
+| `STATE_FILE` | where subscriptions, history and lists are kept (default `~/.youtubenoadds/state.json`) |
+| `YT_COOKIES` | a cookies file from a Google account, passed to yt-dlp. YouTube asks datacenter connections to sign in before playing most videos; at home it is usually not needed |
+
+`npm run capture -- http://localhost:8091 captures` photographs every page in dark, light and phone
+width, to compare against YouTube.
+
 ## Quality gates
 
 `npm run gates` — see [AGENTS.md](AGENTS.md#quality-gates).
