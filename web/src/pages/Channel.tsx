@@ -8,6 +8,7 @@ import { ChannelHeader } from '../components/channel/ChannelHeader';
 import { ChannelTabs } from '../components/channel/ChannelTabs';
 import { Featured, Shelves } from '../components/channel/Shelves';
 import { Failure } from '../components/Failure';
+import { SubscribeButton } from '../components/library/SubscribeButton';
 import { Grid } from '../components/Grid';
 import { PagedList } from '../components/PagedList';
 import { channelMore, channelOf } from '../lib/endpoints';
@@ -46,7 +47,7 @@ export function Channel() {
   if (home.state === 'loading') return <div className="spinner" />;
   return (
     <div className="channel">
-      <ChannelHeader header={home.data.header} />
+      <ChannelHeader header={home.data.header} action={<SubscribeButton channel={home.data.header} />} />
       <ChannelTabs active={tab} onPick={(t) => setParams(t === 'home' ? {} : { tab: t })} />
       <div className="channel-content">
         {tab === 'home' ? <Home page={home.data} /> : <TabFeed refId={home.data.header.id} tab={tab} />}

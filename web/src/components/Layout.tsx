@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useApp } from '../app/context';
 import { Guide, MiniGuide } from './Guide';
+import { LibraryToast } from './library/LibraryToast';
 import { Masthead } from './Masthead';
 
 // The watch page, like YouTube's, never docks the guide: it only opens as a drawer, and any
@@ -24,6 +25,7 @@ export function Layout({ children }: { children: ReactNode }) {
       {guideOpen && <Guide />}
       {!watch && <MiniGuide />}
       <main className="page">{children}</main>
+      <LibraryToast />
     </div>
   );
 }

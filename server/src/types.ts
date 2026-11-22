@@ -125,3 +125,17 @@ export interface ChannelPage extends Page<Card> {
   shelves?: Shelf[];
   featured?: string;
 }
+
+export interface LocalPlaylist {
+  id: string;
+  title: string;
+  videos: VideoCard[];
+}
+
+export interface Library {
+  subscriptions: ChannelRef[];
+  history: (VideoCard & { watchedAt: number })[];
+  watchLater: VideoCard[];
+  liked: VideoCard[];
+  playlists: LocalPlaylist[];
+}

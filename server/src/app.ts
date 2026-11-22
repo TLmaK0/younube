@@ -5,7 +5,9 @@ import type { Config } from './config.js';
 import { toApiError } from './errors.js';
 import { MediaService } from './media/service.js';
 import { mediaRoutes } from './routes/media.js';
+import { LibraryStore } from './library/store.js';
 import { channelRoutes } from './routes/channel.js';
+import { libraryRoutes } from './routes/library.js';
 import { searchRoutes } from './routes/search.js';
 import { watchRoutes } from './routes/watch.js';
 
@@ -20,6 +22,7 @@ export async function buildApp(config: Config): Promise<FastifyInstance> {
   searchRoutes(app);
   watchRoutes(app);
   channelRoutes(app);
+  libraryRoutes(app, new LibraryStore(config.stateFile));
   mediaRoutes(app, new MediaService(config.ytDlp));
   await serveWeb(app, config.webDist);
   return app;

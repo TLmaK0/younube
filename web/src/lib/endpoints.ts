@@ -5,6 +5,7 @@ import type {
   CommentsPage,
   Page,
   Streams,
+  VideoCard,
   VideoDetails,
 } from '../../../server/src/types';
 import { query, request } from './api';
@@ -25,3 +26,4 @@ export const relatedMore = (cont: string) => request<Page<Card>>(`/api/related${
 export const channelOf = (ref: string, tab: ChannelTab) =>
   request<ChannelPage>(`/api/channel/${encodeURIComponent(ref).replace('%40', '@')}${query({ tab })}`);
 export const channelMore = (cont: string) => request<Page<Card>>(`/api/channel-more${query({ cont })}`);
+export const subscriptionFeed = () => request<VideoCard[]>('/api/feed/subscriptions');

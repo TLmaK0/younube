@@ -2,6 +2,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useApp, useT } from '../app/context';
 import { exploreEntries, mainEntries, miniEntries, youEntries, type GuideEntry } from './guideEntries';
 import { Icon } from './Icon';
+import { GuideSubscriptions } from './library/GuideSubscriptions';
 import { Logo } from './Logo';
 
 function isActive(entry: GuideEntry, path: string, search: string): boolean {
@@ -63,6 +64,7 @@ export function Guide() {
         <DrawerHead />
         <Section entries={mainEntries} />
         <Section title={t('nav.you')} to="/feed/you" entries={youEntries} />
+        <GuideSubscriptions />
         <Section title={t('nav.explore')} entries={exploreEntries} />
         <p className="guide-footer">{t('nav.footer')}</p>
       </nav>

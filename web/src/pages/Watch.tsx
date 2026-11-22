@@ -3,6 +3,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { VideoDetails } from '../../../server/src/types';
 import { useAsync } from '../app/useAsync';
 import { Failure } from '../components/Failure';
+import { SubscribeButton } from '../components/library/SubscribeButton';
+import { LikeButton, SaveButton, useRecordHistory } from '../components/library/WatchActions';
 import { Player } from '../components/player/Player';
 import { Comments } from '../components/watch/Comments';
 import { Description } from '../components/watch/Description';
@@ -49,10 +51,21 @@ function Details({ id }: { id: string }) {
   const video = useAsync(() => videoOf(id), id);
   if (video.state === 'failed') return <Failure reason={video.reason} retry={video.retry} />;
   if (video.state === 'loading') return <div className="spinner" />;
+  return <DetailsView video={video.data} id={id} />;
+}
+
+function DetailsView({ video, id }: { video: VideoDetails; id: string }) {
+  useRecordHistory(video);
+  const extra = (
+    <>
+      <LikeButton video={video} />
+      <SaveButton video={video} />
+    </>
+  );
   return (
     <>
-      <VideoMeta video={video.data} />
-      <Description video={video.data} onSeek={seek} />
+      <VideoMeta video={video} subscribe={<SubscribeButton channel={video.channel} />} extra={extra} />
+      <Description video={video} onSeek={seek} />
       <Comments id={id} onSeek={seek} />
     </>
   );

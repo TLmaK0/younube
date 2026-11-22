@@ -8,9 +8,9 @@ function Meta({ video }: { video: VideoCard }) {
   return <p className="meta">{[video.views, video.published].filter(Boolean).join(' • ')}</p>;
 }
 
-export function VideoRow({ video }: { video: VideoCard }) {
+export function VideoRow({ video, extra }: { video: VideoCard; extra?: string }) {
   return (
-    <Link to={`/watch?v=${video.id}`} className="row video-row" data-testid="result-video">
+    <Link to={`/watch?v=${video.id}${extra ?? ''}`} className="row video-row" data-testid="result-video">
       <Thumb video={video} />
       <div className="row-body">
         <h3 className="row-title">{video.title}</h3>
