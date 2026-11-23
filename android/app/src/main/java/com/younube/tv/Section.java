@@ -136,6 +136,15 @@ public class Section extends RowsSupportFragment {
     private List<Object> settingActions() {
         Context c = requireContext();
         List<Object> out = new ArrayList<>();
+        if (Auth.signedIn()) {
+            String who = Auth.name() == null ? "tu cuenta" : Auth.name();
+            out.add(new Action("Cuenta: " + who, (Auth.handle() == null ? "" : Auth.handle() + " · ") + "Pulsa para cerrar sesión",
+                    () -> Menus.show(c, "¿Cerrar sesión de " + who + "?", List.of("Cerrar sesión", "Cancelar"),
+                            List.of(() -> { Auth.signOut(); refreshLocal(); }, () -> { }))));
+        } else {
+            out.add(new Action("Iniciar sesión", "Con tu cuenta de Google: tus suscripciones, recomendaciones e historial",
+                    () -> startActivity(new android.content.Intent(c, LoginActivity.class))));
+        }
         int q = Store.maxQuality();
         out.add(new Action("Calidad de vídeo", q == 0 ? "Automática (según la pantalla)" : "Hasta " + q + "p",
                 () -> Quality.choose(c, Quality.COMMON, this::refreshLocal)));

@@ -13,5 +13,6 @@ public class App extends Application {
         super.onCreate();
         NewPipe.init(Http.downloader(), new Localization("es", "ES"), new ContentCountry("ES"));
         Store.init(this);
+        Auth.init(this);
     }
 }
