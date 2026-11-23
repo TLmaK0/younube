@@ -12,5 +12,7 @@ npm run setup
 UPSTREAM=record npx vitest run --config vitest.integration.config.ts --no-file-parallelism
 npm run build
 UPSTREAM=record npx playwright test --workers=1
+# The capture host's IP is in every googlevideo URL: it is replaced by a fake one (issue #51).
+npx tsx scripts/scrub-recordings.ts "$dir"
 bash scripts/fixtures-manifest.sh "$dir" > "$dir/MANIFEST.md"
 du -sh "$dir"

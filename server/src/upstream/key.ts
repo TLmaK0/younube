@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { scrubIp } from './scrub.js';
 
 /** One outbound request, as the seam sees it. */
 export interface Outbound {
@@ -61,8 +62,10 @@ export function keyOf(host: string, text: string): RequestKey {
   return { id: createHash('sha256').update(text).digest('hex').slice(0, 24), host, text };
 }
 
+// The key is computed on the scrubbed URL (issue #51): the same request names the same recording
+// whichever IP the capture was made from, and a replayed URL, which carries the fake one, finds it.
 export function requestKey(req: Outbound): RequestKey {
-  const url = new URL(req.url);
+  const url = new URL(scrubIp(req.url));
   const parts = [
     req.method.toUpperCase(),
     `${url.host}${url.pathname}`,

@@ -4,7 +4,7 @@ CI runs every integration feature and every e2e spec against these recordings, n
 live YouTube. Written by `npm run record`; do not edit by hand.
 
 - **Captured:** 2026-11-23T08:52Z, from git 6d17f59
-- **From:** the project's own server: a datacenter IPv6 (the one inside the recorded googlevideo URLs). InnerTube session lang `es`, location `ES`.
+- **From:** the project's own server: a datacenter IPv6, replaced in every recording by the documentation address 192.0.2.1 (issue #51). InnerTube session lang `es`, location `ES`.
 - **Tools:** yt-dlp 2026.10.26, youtubei.js 18.3.0
 - **Layout:** `recordings/<host>/<key id>.json.gz`, one answer each. `zcat` one to read its request
   key, status, headers and body. The key scheme is `server/src/upstream/key.ts`.

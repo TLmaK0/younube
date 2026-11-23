@@ -2,7 +2,7 @@
 # Writes the MANIFEST.md of a capture (scripts/record.sh): where and when it was made, and what it holds.
 set -euo pipefail
 dir=$1
-where=${CAPTURED_FROM:-"the project's own server: a datacenter IPv6 (the one inside the recorded googlevideo URLs)"}
+where=${CAPTURED_FROM:-"the project's own server: a datacenter IPv6, replaced in every recording by the documentation address 192.0.2.1 (issue #51)"}
 cat <<MD
 # Recorded upstream (issue #49)
 
