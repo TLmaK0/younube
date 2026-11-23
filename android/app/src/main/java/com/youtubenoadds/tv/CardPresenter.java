@@ -34,29 +34,29 @@ public class CardPresenter extends Presenter {
         card.setBadgeImage(null);
         if (item instanceof Video) {
             Video v = (Video) item;
-            size(card, 300, 169);
+            size(card, 240, 135);
             card.setTitleText(v.title);
             card.setContentText(Text.line(v));
             image(card, v.thumb, false);
             card.setOnLongClickListener(x -> { Menus.video(c, v, onLibraryChanged); return true; });
         } else if (item instanceof Channel) {
             Channel ch = (Channel) item;
-            size(card, 169, 169);
+            size(card, 135, 135);
             card.setTitleText(ch.name);
             card.setContentText(ch.subscribers >= 0 ? Text.count(ch.subscribers) + " suscriptores" : "Canal");
             image(card, ch.avatar, true);
             card.setOnLongClickListener(x -> { Menus.channel(c, ch, onLibraryChanged); return true; });
         } else if (item instanceof Action) {
             Action a = (Action) item;
-            size(card, 300, 120);
+            // As big as a video card, so grids keep their columns aligned.
+            size(card, 240, 135);
+            card.setMainImage(new ColorDrawable(0xFF272727));
             card.setTitleText(a.title);
             card.setContentText(a.detail);
-            card.setMainImage(new ColorDrawable(0xFF272727));
         } else {
-            size(card, 260, 60);
+            textOnly(card, 200);
             card.setTitleText(String.valueOf(item));
             card.setContentText("Buscar");
-            card.setMainImage(new ColorDrawable(0xFF272727));
         }
     }
 
@@ -68,7 +68,13 @@ public class CardPresenter extends Presenter {
         card.setOnLongClickListener(null);
     }
 
+    private static void textOnly(ImageCardView card, int wDp) {
+        size(card, wDp, 1);
+        card.getMainImageView().setVisibility(android.view.View.GONE);
+    }
+
     private static void size(ImageCardView card, int wDp, int hDp) {
+        card.getMainImageView().setVisibility(android.view.View.VISIBLE);
         float d = card.getResources().getDisplayMetrics().density;
         card.setMainImageDimensions(Math.round(wDp * d), Math.round(hDp * d));
     }

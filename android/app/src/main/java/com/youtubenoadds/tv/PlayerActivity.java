@@ -96,6 +96,8 @@ public class PlayerActivity extends FragmentActivity {
         view.setShowPreviousButton(false);
         view.setShowSubtitleButton(true);
         view.setControllerShowTimeoutMs(5000);
+        // The first OK shows the controls, as on YouTube; it never pauses by surprise.
+        view.setControllerAutoShow(false);
         view.setControllerVisibilityListener((PlayerView.ControllerVisibilityListener) visibility -> top.setVisibility(visibility));
         DefaultTimeBar bar = view.findViewById(androidx.media3.ui.R.id.exo_progress);
         if (bar != null) bar.setKeyTimeIncrement(10_000);
@@ -127,6 +129,7 @@ public class PlayerActivity extends FragmentActivity {
         player.stop();
         title.setText(v.title);
         meta.setText(Text.line(v));
+        refreshButtons();
         say("Cargando «" + v.title + "»…");
         int gen = ++generation;
         Bg.run(() -> Yt.stream(v.url), i -> {
@@ -324,10 +327,31 @@ public class PlayerActivity extends FragmentActivity {
                 return true;
             }
             if (k == KeyEvent.KEYCODE_MEDIA_NEXT) { playNext(); return true; }
+            // The buttons above and the controls below are one screen: UP and DOWN cross between them.
+            if (k == KeyEvent.KEYCODE_DPAD_UP && view.isControllerFullyVisible() && !top.hasFocus()
+                    && view.findFocus() != null && isOnBottomRow(view.findFocus())) {
+                view.showController();
+                findViewById(R.id.channel).requestFocus();
+                return true;
+            }
+            if (k == KeyEvent.KEYCODE_DPAD_DOWN && top.hasFocus()) {
+                view.showController();
+                View play = view.findViewById(androidx.media3.ui.R.id.exo_play_pause);
+                if (play != null) play.requestFocus();
+                return true;
+            }
             // Moving around the buttons keeps the controls on screen.
             if (view.isControllerFullyVisible() && top.hasFocus()) view.showController();
         }
         return super.dispatchKeyEvent(e);
+    }
+
+    /** The play/pause row is the top of the controls: one more UP leaves them for the buttons. */
+    private boolean isOnBottomRow(View focused) {
+        int id = focused.getId();
+        return id == androidx.media3.ui.R.id.exo_play_pause || id == androidx.media3.ui.R.id.exo_rew_with_amount
+                || id == androidx.media3.ui.R.id.exo_ffwd_with_amount || id == androidx.media3.ui.R.id.exo_prev
+                || id == androidx.media3.ui.R.id.exo_next;
     }
 
     // ---- lifecycle

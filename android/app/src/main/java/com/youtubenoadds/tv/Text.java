@@ -37,6 +37,22 @@ public final class Text {
         return (m < 10 ? String.format(new Locale("es", "ES"), "%.1f", m) : String.valueOf((long) m)) + " M";
     }
 
+    /** "hace 3 días" from an epoch-millis date; null when unknown. */
+    public static String ago(long millis) {
+        if (millis <= 0) return null;
+        long s = Math.max(0, (System.currentTimeMillis() - millis) / 1000);
+        if (s < 3600) return unit(Math.max(1, s / 60), "minuto", "minutos");
+        if (s < 86400) return unit(s / 3600, "hora", "horas");
+        if (s < 7 * 86400) return unit(s / 86400, "día", "días");
+        if (s < 30 * 86400) return unit(s / (7 * 86400), "semana", "semanas");
+        if (s < 365 * 86400) return unit(s / (30 * 86400), "mes", "meses");
+        return unit(s / (365 * 86400), "año", "años");
+    }
+
+    private static String unit(long n, String one, String many) {
+        return "hace " + n + " " + (n == 1 ? one : many);
+    }
+
     public static String views(long n) {
         return n < 0 ? "" : count(n) + " visualizaciones";
     }

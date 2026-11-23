@@ -55,6 +55,37 @@ public final class Yt {
         return out;
     }
 
+    /** A home row made from a search: only videos, kept for ten minutes. */
+    public static List<Object> topic(String q) throws Exception {
+        @SuppressWarnings("unchecked")
+        List<Object> hit = (List<Object>) cached("topic:" + q);
+        if (hit != null) return hit;
+        SearchInfo info = SearchInfo.getInfo(YT, YT.getSearchQHFactory().fromQuery(q, List.of("videos"), ""));
+        List<Object> out = cards(info.getRelatedItems());
+        remember("topic:" + q, out);
+        return out;
+    }
+
+    /** Related videos of the last ones watched, mixed, without anything already seen. */
+    public static List<Object> recommended(List<Video> history) throws Exception {
+        List<Future<StreamInfo>> jobs = new ArrayList<>();
+        for (Video v : history.subList(0, Math.min(4, history.size()))) jobs.add(FEED.submit(() -> stream(v.url)));
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (Video v : history) seen.add(v.url);
+        List<List<Video>> lists = new ArrayList<>();
+        for (Future<StreamInfo> j : jobs) {
+            try { lists.add(related(j.get())); } catch (Exception ignored) { }
+        }
+        if (lists.isEmpty()) throw new java.io.IOException("no se pudieron leer los vídeos vistos");
+        List<Object> out = new ArrayList<>();
+        for (int i = 0; out.size() < 40 && i < 25; i++) {
+            for (List<Video> l : lists) {
+                if (i < l.size() && seen.add(l.get(i).url)) out.add(l.get(i));
+            }
+        }
+        return out;
+    }
+
     // ---- search
 
     public static List<String> suggest(String q) throws Exception {

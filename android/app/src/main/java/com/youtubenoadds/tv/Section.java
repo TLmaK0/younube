@@ -64,24 +64,33 @@ public class Section extends RowsSupportFragment {
     }
 
     private void home() {
-        continueRow = Rows.now(rows, "Seguir viendo", cards, Store.continueWatching(), "Aquí aparecerá lo que dejes a medias");
+        List<Video> unfinished = Store.continueWatching();
+        if (!unfinished.isEmpty()) continueRow = Rows.now(rows, "Seguir viendo", cards, unfinished, "Nada a medias");
         List<Channel> subs = Store.subscriptions();
         if (!subs.isEmpty()) {
             Rows.async(rows, "Novedades de tus suscripciones", cards, () -> first(Yt.feed(subs), 30), "Sin vídeos nuevos");
         }
-        Rows.async(rows, "Tendencias", cards, () -> Yt.kiosk("Trending"), "Nada en tendencias");
-        Rows.async(rows, "Música", cards, () -> Yt.kiosk("trending_music"), "Nada");
-        Rows.async(rows, "Videojuegos", cards, () -> Yt.kiosk("trending_gaming"), "Nada");
-        Rows.async(rows, "Películas y series", cards, () -> Yt.kiosk("trending_movies_and_shows"), "Nada");
+        List<Video> seen = Store.history();
+        if (!seen.isEmpty()) {
+            Rows.async(rows, "Recomendado para ti", cards, () -> Yt.recommended(seen), "Nada que recomendar todavía");
+        }
         Rows.async(rows, "En directo", cards, () -> Yt.kiosk("live"), "Nada en directo");
+        Rows.async(rows, "Música", cards, () -> Yt.topic("música éxitos 2026"), "Nada");
+        Rows.async(rows, "Videojuegos", cards, () -> Yt.kiosk("trending_gaming"), "Nada");
+        Rows.async(rows, "Noticias", cards, () -> Yt.topic("noticias hoy"), "Nada");
+        Rows.async(rows, "Deportes", cards, () -> Yt.topic("resumen deportes"), "Nada");
+        Rows.async(rows, "Películas y series", cards, () -> Yt.topic("tráiler oficial español"), "Nada");
+        Rows.async(rows, "Podcasts", cards, () -> Yt.kiosk("trending_podcasts_episodes"), "Nada");
     }
 
     private void subscriptions() {
         List<Channel> subs = Store.subscriptions();
-        channelsRow = Rows.now(rows, "Canales", cards, subs,
-                "Sin suscripciones: abre un canal y pulsa «Suscribirse»");
-        if (subs.isEmpty()) return;
+        if (subs.isEmpty()) {
+            channelsRow = Rows.now(rows, "Canales", cards, subs, "Sin suscripciones: abre un canal y pulsa «Suscribirse»");
+            return;
+        }
         ArrayObjectAdapter newest = Rows.now(rows, "Lo más nuevo", cards, List.of(new Action("Cargando…", "", null)), "");
+        channelsRow = Rows.now(rows, "Canales", cards, subs, "Sin suscripciones");
         loadFeed(subs, newest);
     }
 
@@ -93,10 +102,23 @@ public class Section extends RowsSupportFragment {
             for (int i = 30; i < all.size(); i += 30) {
                 Rows.now(rows, i == 30 ? "Anteriores" : "", cards, all.subList(i, Math.min(all.size(), i + 30)), "");
             }
+            channelsLast();
         }, e -> {
             newest.clear();
             newest.add(new Action("No se pudo cargar", Text.error(e) + " — pulsa para reintentar", () -> loadFeed(subs, newest)));
         });
+    }
+
+    /** The channels row goes below the whole feed. */
+    private void channelsLast() {
+        for (int i = 0; i < rows.size(); i++) {
+            Object r = rows.get(i);
+            if (r instanceof androidx.leanback.widget.ListRow && ((androidx.leanback.widget.ListRow) r).getAdapter() == channelsRow) {
+                rows.removeItems(i, 1);
+                rows.add(r);
+                return;
+            }
+        }
     }
 
     private void library() {

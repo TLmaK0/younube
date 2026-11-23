@@ -24,7 +24,7 @@ public class ChannelGrid extends VerticalGridSupportFragment {
         super.onCreate(state);
         url = requireArguments().getString("url");
         VerticalGridPresenter grid = new VerticalGridPresenter(FocusHighlight.ZOOM_FACTOR_MEDIUM, false);
-        grid.setNumberOfColumns(4);
+        grid.setNumberOfColumns(3);
         grid.setShadowEnabled(false);
         setGridPresenter(grid);
         items = new ArrayObjectAdapter(new CardPresenter(null));

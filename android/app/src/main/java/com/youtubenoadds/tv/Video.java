@@ -35,6 +35,7 @@ public class Video implements Serializable {
         v.uploaded = it.getTextualUploadDate();
         v.live = it.getStreamType() == StreamType.LIVE_STREAM;
         if (it.getUploadDate() != null) v.date = it.getUploadDate().offsetDateTime().toInstant().toEpochMilli();
+        if (v.date > 0) v.uploaded = Text.ago(v.date);
         return v;
     }
 
@@ -49,13 +50,16 @@ public class Video implements Serializable {
         v.views = info.getViewCount();
         v.uploaded = info.getTextualUploadDate();
         v.live = info.getStreamType() == StreamType.LIVE_STREAM;
+        if (info.getUploadDate() != null) v.date = info.getUploadDate().offsetDateTime().toInstant().toEpochMilli();
+        if (v.date > 0) v.uploaded = Text.ago(v.date);
+        else if (v.uploaded != null && v.uploaded.matches("\\d{4}-.*")) v.uploaded = null;
         return v;
     }
 
     JSONObject json() throws JSONException {
         return new JSONObject().put("url", url).put("title", title).put("channel", channel)
                 .put("channelUrl", channelUrl).put("thumb", thumb).put("duration", duration)
-                .put("views", views).put("uploaded", uploaded).put("live", live);
+                .put("views", views).put("uploaded", uploaded).put("live", live).put("date", date);
     }
 
     static Video from(JSONObject o) {
@@ -69,6 +73,8 @@ public class Video implements Serializable {
         v.views = o.optLong("views", -1);
         v.uploaded = o.isNull("uploaded") ? null : o.optString("uploaded", null);
         v.live = o.optBoolean("live");
+        v.date = o.optLong("date");
+        if (v.date > 0) v.uploaded = Text.ago(v.date);
         return v;
     }
 
