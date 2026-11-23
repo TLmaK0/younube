@@ -43,7 +43,7 @@ public class CardPresenter extends Presenter {
             Channel ch = (Channel) item;
             size(card, 135, 135);
             card.setTitleText(ch.name);
-            card.setContentText(ch.subscribers >= 0 ? Text.count(ch.subscribers) + " suscriptores" : "Canal");
+            card.setContentText(ch.detail != null ? ch.detail : ch.subscribers >= 0 ? Text.count(ch.subscribers) + " suscriptores" : "Canal");
             image(card, ch.avatar, true);
             card.setOnLongClickListener(x -> { Menus.channel(c, ch, onLibraryChanged); return true; });
         } else if (item instanceof Action) {

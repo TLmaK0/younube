@@ -12,6 +12,7 @@ public class Channel implements Serializable {
     public String name;
     public String avatar;
     public long subscribers = -1;
+    public String detail; // "2,27 M de suscriptores" as YouTube writes it, when known
 
     static Channel of(ChannelInfoItem it) {
         Channel c = new Channel();

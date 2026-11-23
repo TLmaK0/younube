@@ -144,6 +144,7 @@ public class PlayerActivity extends FragmentActivity {
     private void start(StreamInfo i) {
         info = i;
         String thumb = video.thumb;
+        int accountPercent = video.watchedPercent;
         video = Video.of(i);
         if (video.thumb == null) video.thumb = thumb;
         related = Yt.related(i);
@@ -160,6 +161,10 @@ public class PlayerActivity extends FragmentActivity {
         }
         boolean live = i.getStreamType() == StreamType.LIVE_STREAM;
         long at = live ? C.TIME_UNSET : Store.position(video.url);
+        // Never watched here, but the account says where it was left (YouTube's own resume bar).
+        if (!live && at <= 0 && accountPercent > 0 && accountPercent < 95 && i.getDuration() > 0) {
+            at = i.getDuration() * 1000L * accountPercent / 100;
+        }
         player.setMediaSource(source, at > 0 ? at : 0);
         player.prepare();
         player.setPlayWhenReady(true);

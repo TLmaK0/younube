@@ -64,6 +64,7 @@ public class Section extends RowsSupportFragment {
     }
 
     private void home() {
+        if (Auth.signedIn()) { accountHome(); return; }
         List<Video> unfinished = Store.continueWatching();
         if (!unfinished.isEmpty()) continueRow = Rows.now(rows, "Seguir viendo", cards, unfinished, "Nada a medias");
         List<Channel> subs = Store.subscriptions();
@@ -81,6 +82,48 @@ public class Section extends RowsSupportFragment {
         Rows.async(rows, "Deportes", cards, () -> Yt.topic("resumen deportes"), "Nada");
         Rows.async(rows, "Películas y series", cards, () -> Yt.topic("tráiler oficial español"), "Nada");
         Rows.async(rows, "Podcasts", cards, () -> Yt.kiosk("trending_podcasts_episodes"), "Nada");
+    }
+
+    // ---- signed in: the account's own home, shelf by shelf, as YouTube orders it
+
+    private final java.util.Map<ArrayObjectAdapter, String> rowMore = new java.util.HashMap<>();
+    private final java.util.Set<ArrayObjectAdapter> rowLoading = new java.util.HashSet<>();
+
+    private void accountHome() {
+        ArrayObjectAdapter loading = Rows.now(rows, "Recomendados", cards, List.of(new Action("Cargando tu inicio…", "", null)), "");
+        setOnItemViewSelectedListener((vh, item, rvh, row) -> {
+            if (!(row instanceof androidx.leanback.widget.ListRow)) return;
+            ArrayObjectAdapter a = (ArrayObjectAdapter) ((androidx.leanback.widget.ListRow) row).getAdapter();
+            if (a.indexOf(item) >= a.size() - 3) moreOfRow(a);
+        });
+        Bg.run(() -> AccountFeed.browse("FEwhat_to_watch"), page -> {
+            if (!isAdded()) return;
+            rows.clear();
+            addShelves(page);
+        }, e -> {
+            loading.clear();
+            loading.add(new Action("No se pudo cargar tu inicio", Text.error(e) + " — pulsa para reintentar", () -> { rows.clear(); accountHome(); }));
+        });
+    }
+
+    private void addShelves(AccountFeed.Page page) {
+        for (AccountFeed.Shelf s : page.shelves) {
+            ArrayObjectAdapter a = Rows.now(rows, s.title, cards, s.items, "");
+            if (s.more != null) rowMore.put(a, s.more);
+        }
+        if (page.next == null) return;
+        Bg.run(() -> AccountFeed.nextPage(page.next), next -> { if (isAdded()) addShelves(next); }, e -> { });
+    }
+
+    private void moreOfRow(ArrayObjectAdapter a) {
+        String more = rowMore.get(a);
+        if (more == null || !rowLoading.add(a)) return;
+        Bg.run(() -> AccountFeed.moreOfShelf(more), s -> {
+            rowLoading.remove(a);
+            if (!isAdded()) return;
+            a.addAll(a.size(), s.items);
+            if (s.more == null) rowMore.remove(a); else rowMore.put(a, s.more);
+        }, e -> rowLoading.remove(a));
     }
 
     private void subscriptions() {

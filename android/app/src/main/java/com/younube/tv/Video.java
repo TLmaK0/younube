@@ -22,6 +22,7 @@ public class Video implements Serializable {
     public String uploaded; // "hace 2 días", may be null
     public boolean live;
     public long date;       // epoch millis of the upload, 0 when unknown (feed sorting)
+    public int watchedPercent; // from the account (0 when unknown)
 
     static Video of(StreamInfoItem it) {
         Video v = new Video();
