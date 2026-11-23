@@ -135,7 +135,10 @@ public class PlayerActivity extends FragmentActivity {
             @Override public void onScrubStart(@NonNull TimeBar b, long p) { keepOverlay(); showScrub(p); }
             @Override public void onScrubMove(@NonNull TimeBar b, long p) { position.setText(Text.duration(p / 1000)); keepOverlay(); showScrub(p); }
             @Override public void onScrubStop(@NonNull TimeBar b, long p, boolean canceled) {
-                if (!canceled && player != null) player.seekTo(p);
+                if (!canceled && player != null) {
+                    player.seekTo(p);
+                    bar.setPosition(p); // the next press starts here, not where the last tick left the bar
+                }
                 main.removeCallbacks(hideScrub);
                 main.postDelayed(hideScrub, 1200);
             }
@@ -692,8 +695,8 @@ public class PlayerActivity extends FragmentActivity {
             case KeyEvent.KEYCODE_MEDIA_PAUSE: if (player != null) player.pause(); showOverlay(false); return true;
             case KeyEvent.KEYCODE_MEDIA_NEXT: playNext(); return true;
             case KeyEvent.KEYCODE_MEDIA_PREVIOUS: playPrevious(); return true;
-            case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD: seek(10_000); return true;
-            case KeyEvent.KEYCODE_MEDIA_REWIND: seek(-10_000); return true;
+            case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD: seek(step(e)); return true;
+            case KeyEvent.KEYCODE_MEDIA_REWIND: seek(-step(e)); return true;
             default: break;
         }
         if (message.getVisibility() == View.VISIBLE && info != null
@@ -709,7 +712,7 @@ public class PlayerActivity extends FragmentActivity {
         }
         if (!visible) {
             if (k == KeyEvent.KEYCODE_DPAD_LEFT || k == KeyEvent.KEYCODE_DPAD_RIGHT) {
-                seek(k == KeyEvent.KEYCODE_DPAD_RIGHT ? 10_000 : -10_000);
+                seek(k == KeyEvent.KEYCODE_DPAD_RIGHT ? step(e) : -step(e));
                 return true;
             }
             if (k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER || k == KeyEvent.KEYCODE_DPAD_UP
@@ -726,8 +729,37 @@ public class PlayerActivity extends FragmentActivity {
             showOverlay(true);
             return true;
         }
+        if (getCurrentFocus() == bar && (k == KeyEvent.KEYCODE_DPAD_LEFT || k == KeyEvent.KEYCODE_DPAD_RIGHT)) {
+            bar.setKeyTimeIncrement(step(e));
+        }
         scheduleHide();
         return super.dispatchKeyEvent(e);
+    }
+
+    /** When the previous LEFT/RIGHT (or rewind/fast-forward) event of a held key arrived. */
+    private long lastSeekKey;
+
+    /**
+     * How far one LEFT/RIGHT moves: the longer the key is held, the faster it goes (issue #70).
+     * A tap moves 10 s. Held, the bar runs at 2 min per second of holding after 1 s, 5 min after 2 s,
+     * 10 min after 3 s and, from 4 s on, an eighth of the video (or of the live window) per second.
+     * The speed is per second, not per step, so it is the same whatever the remote's key repeat rate;
+     * a step is never under 10 s. Releasing the key starts again at 10 s.
+     */
+    private long step(KeyEvent e) {
+        long now = e.getEventTime();
+        long dt = e.getRepeatCount() == 0 ? 0 : Math.min(500, now - lastSeekKey);
+        lastSeekKey = now;
+        long held = now - e.getDownTime();
+        long perSecond;
+        if (e.getRepeatCount() == 0 || held < 1000) perSecond = 0;
+        else if (held < 2000) perSecond = 120_000;
+        else if (held < 3000) perSecond = 300_000;
+        else {
+            long d = player == null ? C.TIME_UNSET : player.getDuration();
+            perSecond = held < 4000 || d == C.TIME_UNSET ? 600_000 : Math.max(600_000, d / 8);
+        }
+        return Math.max(10_000, perSecond * dt / 1000);
     }
 
     private void seek(long by) {
@@ -736,6 +768,7 @@ public class PlayerActivity extends FragmentActivity {
         long to = Math.max(0, player.getCurrentPosition() + by);
         if (d != C.TIME_UNSET) to = Math.min(to, d - 1000);
         player.seekTo(to);
+        bar.setPosition(to);
         showOverlay(false);
         bar.requestFocus();
         showScrub(to);

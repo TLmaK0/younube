@@ -48,7 +48,7 @@ CI (`.github/workflows/checks.yml`) builds the APK and verifies it on every pull
 screen is checked by a screenshot of it next to the same screen of YouTube's own TV app**, never by
 what was expected (issue #59). The living-room TV (`adb connect <ip>:5555`) is used by the
 household: **look at what is in the foreground before touching it, and never interrupt someone
-watching**; the emulator (issue #60, `scripts/tv-walkthrough.sh <out-dir> [apk] [--reference]`, AVD `younube_tv`: Google TV API 30, 720p, like the TV) is the place to walk the app.
+watching**; the emulator (issue #60, `scripts/tv-walkthrough.sh <out-dir> [apk] [--reference]`, AVD `younube_tv`: Google TV API 30, 720p, like the TV) is the place to walk the app; `input keyevent` only taps, so `scripts/tv-holdkey.sh <serial> LEFT <ms>` holds a key with real repeats (issue #70).
 
 ## Hard rule: the OWNER opens the issues, and the OWNER labels them
 
