@@ -36,7 +36,7 @@ public final class Preview {
     /** The card got the focus: after a moment, its video plays in it. */
     static void focus(View cardView, Video v) {
         stop();
-        if (v == null || v.url == null) return;
+        if (v == null || v.url == null || !Store.previews()) return;
         int gen = ++generation;
         card = cardView;
         pending = () -> Bg.run(() -> Yt.stream(v.url), info -> {

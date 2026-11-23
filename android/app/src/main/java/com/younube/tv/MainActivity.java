@@ -72,7 +72,7 @@ public class MainActivity extends FragmentActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        // Signing in or out from Ajustes changes what every section shows.
+        // Signing in or out from Configuración changes what every section shows.
         String now = Auth.signedIn() + "/" + Auth.name();
         if (signature != null && !signature.equals(now)) {
             buildRail();
@@ -106,7 +106,7 @@ public class MainActivity extends FragmentActivity {
         add(items, new Entry("Música", R.drawable.ic_music, PageFragment.Kind.TOPIC, "FEtopics_music"));
         add(items, new Entry("Noticias", R.drawable.ic_news, PageFragment.Kind.TOPIC, "FEtopics_news"));
         add(items, new Entry("Deportes", R.drawable.ic_sports, PageFragment.Kind.TOPIC, "FEtopics_sports"));
-        add(bottom, new Entry("Ajustes", R.drawable.ic_settings, PageFragment.Kind.SETTINGS, null));
+        add(bottom, new Entry("Configuración", R.drawable.ic_settings, PageFragment.Kind.SETTINGS, null));
         // entries.get(0) is Buscar, get(1) Inicio
         setOpen(false);
     }
@@ -126,7 +126,7 @@ public class MainActivity extends FragmentActivity {
             v.setOnClickListener(x -> Menus.show(this, label.getText().toString(), List.of("Cerrar sesión", "Cancelar"),
                     List.of(() -> { Auth.signOut(); onResume(); }, () -> { })));
         } else {
-            icon.setImageResource(R.drawable.ic_library);
+            icon.setImageResource(R.drawable.ic_account);
             label.setText("Iniciar sesión");
             v.setOnClickListener(x -> startActivity(new Intent(this, LoginActivity.class)));
         }
@@ -157,7 +157,9 @@ public class MainActivity extends FragmentActivity {
         if (e.kind == null) return;
         current = e;
         for (Entry x : entries) x.view.setSelected(x == e);
-        Fragment page = e.kind == PageFragment.Kind.SEARCH ? SearchPage.of(false) : PageFragment.of(e.kind, e.browseId, e.label);
+        Fragment page = e.kind == PageFragment.Kind.SEARCH ? SearchPage.of(false)
+                : e.kind == PageFragment.Kind.SETTINGS ? new SettingsPage()
+                : PageFragment.of(e.kind, e.browseId, e.label);
         getSupportFragmentManager().beginTransaction().replace(R.id.content, page).commitAllowingStateLoss();
     }
 
@@ -174,6 +176,7 @@ public class MainActivity extends FragmentActivity {
         Fragment f = getSupportFragmentManager().findFragmentById(R.id.content);
         if (f instanceof PageFragment) ((PageFragment) f).focusContent();
         else if (f instanceof SearchPage) ((SearchPage) f).focusContent();
+        else if (f instanceof SettingsPage) ((SettingsPage) f).focusContent();
     }
 
     private void setOpen(boolean on) {
@@ -183,6 +186,9 @@ public class MainActivity extends FragmentActivity {
         setLabels(findViewById(R.id.rail_items), on);
         setLabels(findViewById(R.id.rail_bottom), on);
         rail.setElevation(on ? dp(8) : 0);
+        // The official rail pushes the page aside when it opens instead of covering it.
+        View content = findViewById(R.id.content);
+        rail.post(() -> content.animate().translationX(on ? Math.max(0, rail.getWidth() - dp(66)) : 0).setDuration(150).start());
     }
 
     private static void setLabels(LinearLayout group, boolean on) {

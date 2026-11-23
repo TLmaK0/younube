@@ -126,6 +126,10 @@ public final class Store {
 
     public static void maxQuality(int height) { prefs.edit().putInt("quality", height).apply(); }
 
+    public static boolean previews() { return prefs.getBoolean("previews", true); }
+
+    public static void previews(boolean on) { prefs.edit().putBoolean("previews", on).apply(); }
+
     public static boolean autoplay() { return prefs.getBoolean("autoplay", true); }
 
     public static void autoplay(boolean on) { prefs.edit().putBoolean("autoplay", on).apply(); }
