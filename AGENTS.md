@@ -2,101 +2,53 @@
 
 ## Objective
 
-**An ad-free, YouTube-style web client for one household.** It searches, plays, browses channels,
-reads comments and keeps local subscriptions, history and playlists — with the look and colours of
-YouTube (dark and light) and **no adverts, no sponsored results, no promoted shelves, ever**.
+**YouTube on the household's Android TV, without adverts.** An Android TV app, **YouTube NoAds**
+(`com.youtubenoadds.tv`), that talks to YouTube itself from the TV (the owner, 2026-11-23: *«la app
+tiene que funcionar en la tele»*): home, search, channels, the player, subscriptions, history and
+watch later — **no adverts, no sponsored results, no promoted shelves, ever** — and it has to look
+and behave like YouTube's own Android TV app, **checked against reference screenshots of that app**
+(the owner, 2026-11-23, issue #59).
 
-The product is called **Clearplay** on screen. It copies YouTube's layout, palette and typography,
-but **never YouTube's name, logo or icons as brand marks**: the logo is our own and the icons are
-Material Symbols (Apache-2.0). A page that could be mistaken for YouTube itself is a defect.
+The owner never asked for the name «Clearplay»: it is not used.
 
 ## Scope
 
-**In:** home feed, search with suggestions and filters, the watch page (player with quality
-selection, description, comments, related videos, autoplay), channel pages with tabs, shorts,
-playlists, and local-only subscriptions, history, watch-later and liked videos. Dark and light
-theme. Spanish and English UI. **Android TV** (the owner, 2026-11-22: *«asegúrate que está para
-android tv»*): a 10-foot interface at `/tv` driven only by the D-pad, OK, Back and the media keys
-(left rail, rows of big cards, spatial focus, an on-screen keyboard), which `/` opens on a TV user
-agent; and an installable **Android TV app that works on its own** (`android/`, issue #54; the owner,
-2026-11-23: *«la app tiene que funcionar en la tele»*), no server involved.
+**In:** everything YouTube's Android TV app offers to watch: home, search with suggestions and
+voice, the player (quality, subtitles, speed, resume, autoplay), channels, subscriptions, history,
+watch later, playlists, previews of the focused video, and **signing in with a Google account**
+(issue #56). **Out on purpose:** uploading, live chat, monetisation of any kind.
+🔴 **What is out of scope is NOT a gap and is never counted as one.**
 
-**Out on purpose:** Google sign-in, uploading, live chat, monetisation of any kind, a public
-deployment. 🔴 **What is out of scope is NOT a gap and is never counted as one.**
+The web client and its Node server were removed (issue #61, the owner: *«bórralo todo»*); their
+history is in git.
 
 ## Stack
 
-- **Node 22 + TypeScript (strict)**, npm workspaces: `server/` and `web/`.
-- **server/** — Fastify. Metadata (search, channels, comments, suggestions, related) through
-  `youtubei.js` (InnerTube). **Stream URLs through `yt-dlp`**, because InnerTube's own adaptive
-  URLs answer 403 without a PO token (measured) while yt-dlp's HLS master manifest plays with
-  audio and every quality. googlevideo URLs are locked to the server's IP, so **every media byte is
-  proxied** by `/api/proxy` and HLS manifests are rewritten to point at it.
-- **yt-dlp is installed by the app, into the app**: `npm run setup` creates `server/.venv`. Never
-  the host: no `sudo`, nothing under `/usr`, `/etc` or `/opt`, no symlink (skill `host-tools`).
-- **Local state** (subscriptions, history, playlists, likes) is one JSON file in
-  `~/.youtubenoadds/state.json`, written atomically.
-- **web/** — React 18 + Vite + react-router, `hls.js` for playback. All visible text comes from
-  `web/src/i18n/` (skill `ui-texts-and-failures`); failures render a reason code, never nothing.
-- **android/** — the Android TV app, **YouTube NoAds** (`com.youtubenoadds.tv`), standalone: Java,
-  Leanback, NewPipeExtractor (JitPack) for metadata and stream URLs, Media3 ExoPlayer playing the
-  stream's HLS master (fallback: video-only + audio merged), library in SharedPreferences on the TV.
-  `./gradlew assembleDebug` builds it. The owner never asked for the name «Clearplay»: the app does
-  not use it.
-- **web/src/tv/** — the TV interface under `/tv`: its own layout and CSS (`styles/tv*.css`, 1rem =
-  16px of a 1920px screen). Focus moves by geometry (`web/src/lib/spatial.ts`, pure and
-  unit-tested); the Android TV app injects `window.Clearplay` and may call `window.clearplayBack()`,
-  which answers `false` at the TV home so the app can close.
+- **android/** — Java 17, Gradle wrapper (`./gradlew assembleDebug`), AGP 8.5.
+- **Leanback** UI driven by the D-pad, OK, Back and the media keys.
+- **NewPipeExtractor** (JitPack, pinned tag) for kiosks, search, suggestions, channels, related
+  videos, stream URLs and each channel's RSS feed. YouTube changes break it: bump the tag first
+  when something stops loading.
+- **Media3 ExoPlayer** plays the stream's HLS master (every quality, adaptive); fallback: the best
+  video-only stream merged with the best audio.
+- **Library** (subscriptions, history, positions, watch later, settings) in SharedPreferences on
+  the TV. Nothing leaves the TV.
 
 ## Entry points and commands
 
 | Command | What it is |
 |---|---|
-| `npm ci && npm run setup` | install dependencies and the project-local yt-dlp |
-| `npm run dev` | API on :8091 and Vite on :5173 (proxied to the API) |
-| `npm run build && npm start` | production build served by the API on **:8091** |
-| `npm run gates` | **the real gate**: lint (complexity ≤ 5, files < 150 lines, functions < 20 lines), format, typecheck, unit tests with coverage ≥ 90 % |
-| `npm run test:integration` | Gherkin features (`server/features/*.feature`): the real app against **recorded** YouTube (`UPSTREAM=replay`) |
-| `npm run test:e2e` | Playwright against the built app, which answers from **recorded** YouTube (`UPSTREAM=replay`) |
-| `npm run test:live` | the Gherkin features against the **live** YouTube. By hand only, never in CI |
-| `npm run record` | re-records `server/fixtures/upstream` by running integration and e2e with `UPSTREAM=record` against the live YouTube. By hand only, never in CI |
-| `npm run capture -- <url> <dir>` | screenshots of every page (dark, light, 390px) for visual parity checks |
-| `npm run tv:apk -- <TV IP>` | downloads the Android TV app (built by CI, release `tv-latest`) to `TV_APK` and installs it on the TV over ADB |
+| `cd android && ./gradlew assembleDebug` | builds the APK |
+| `scripts/tv-apk.sh <TV IP>` | downloads the APK CI published (release `tv-latest`) and installs it on the TV over ADB |
+| `scripts/verify-tv-apk.sh <apk>` | checks the APK lists on an Android TV home row (leanback launcher, banner) |
 
-## Quality gates
+## Checking a change
 
-All in CI (`.github/workflows/checks.yml`) on every pull request. `defaults.run.shell: bash` so a
-pipe never eats a verdict.
-
-| Gate | Tool | Limit |
-|---|---|---|
-| Cyclomatic complexity | eslint `complexity` | ≤ 5 |
-| Lines per file | eslint `max-lines` | < 150 |
-| Lines per function | eslint `max-lines-per-function` | < 20 |
-| Types | `tsc --noEmit`, `strict` | 0 errors |
-| Format | prettier `--check` | clean |
-| Coverage | vitest v8 `thresholds` | ≥ 90 % (lines, functions, branches, statements) |
-
-📌 **Coverage scope, said out loud:** it measures every `.ts` module of `server/src` and
-`web/src/lib`. React components (`.tsx`) are measured by the Playwright suite instead of by line
-coverage, because their behaviour is what a browser sees.
-
-🔴 **Integration means the real app against RECORDED YouTube** (the owner, 2026-11-23: *«las
-pruebas de ci, no se hacen contra real, se hace contra servicios mockeados para que no haya fallos
-intermitentes»*, issue #49). `server/features/` and `web/e2e/` run the real app (Fastify routes,
-youtubei.js parsing, our mappers, the HLS rewrite and the proxy); only the network edge is
-replayed, by the app's own seam `server/src/upstream/`, which every outbound request goes through
-(youtubei.js's `fetch`, the media `fetcher`, yt-dlp). `UPSTREAM=live` (the default, production),
-`record` or `replay`; the recordings and their `MANIFEST.md` (where and when captured) live in
-`server/fixtures/upstream/`. Replay never falls through to the network: an unrecorded request
-**fails, naming its key**, and in CI YouTube's hosts are blocked in `/etc/hosts`. A recorded video
-**plays**; `jNQXAC9IVRw` is the recorded walled one (`bot_check`). `vi.mock`, `vi.spyOn` and fakes
-injected by a test stay banned under `server/features` by eslint: the replay is the app's seam, not
-a test double. A step never skips. Unit tests run on recorded fixtures whose header says where and
-when they were captured.
-
-🔑 **The gate is the exit code, not the summary.** Load `quality-gates` before saying anything
-passes.
+CI (`.github/workflows/checks.yml`) builds the APK and verifies it on every pull request. **A
+screen is checked by a screenshot of it next to the same screen of YouTube's own TV app**, never by
+what was expected (issue #59). The living-room TV (`adb connect <ip>:5555`) is used by the
+household: **look at what is in the foreground before touching it, and never interrupt someone
+watching**; the emulator (issue #60) is the place to walk the app.
 
 ## Hard rule: the OWNER opens the issues, and the OWNER labels them
 
@@ -148,7 +100,6 @@ They live in `~/.claude/skills` and **superpowers** is active at user level. Loa
 | decide where to record something, open an issue, pick up work after a restart | `github-is-the-state` |
 | turn an idea or a bug into work, draft a closing criterion | `designing-into-issues` |
 | run or interpret a gate, or claim something passes | `quality-gates` |
-| write tests or fixtures | `bdd-integration-first` |
 | write an assertion, or interpret a green, a zero or a "does not reproduce" | `rules-of-evidence` |
 | open a PR, merge | `delivering-a-branch` |
 | create, archive or **delete** a repo, a package or an image | `managing-repos` |

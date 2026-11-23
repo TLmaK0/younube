@@ -1,7 +1,7 @@
 name: TV APK
 
 # Publishes the Android TV app built from main to the release `tv-latest` (issue #26), where
-# `npm run tv:apk` downloads it. The pull request already built and verified the same sources.
+# `scripts/tv-apk.sh` downloads it. The pull request already built and verified the same sources.
 on:
   push:
     branches: [main]
@@ -31,11 +31,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 17 }
-      - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: '8.7' }
       # versionCode grows with every publish, so Android installs each one over the previous.
       - run: >-
-          gradle -p android assembleDebug -PappVersionName="$VERSION"
+          android/gradlew -p android assembleDebug -PappVersionName="$VERSION"
           -PappVersionCode=$(( ${{ github.run_number }} + 1 ))
       - run: cp android/app/build/outputs/apk/debug/app-debug.apk youtubenoadds-tv.apk
       - name: leanback launcher and banner in the APK (aapt2 dump badging)

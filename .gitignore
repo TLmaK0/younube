@@ -1,12 +1,5 @@
-node_modules
-dist/
-coverage/
-.venv/
 .claude/worktrees/
-test-results/
-playwright-report/
 *.log
-captures/
 android/.gradle/
 android/build/
 android/app/build/
