@@ -1,4 +1,4 @@
-package com.clearplay.tv;
+package com.youtubenoadds.tv;
 
 import android.annotation.SuppressLint;
 import android.webkit.WebSettings;

@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace 'com.clearplay.tv'
+    namespace 'com.youtubenoadds.tv'
     compileSdk 34
 
     defaultConfig {
-        applicationId 'com.clearplay.tv'
+        applicationId 'com.youtubenoadds.tv'
         minSdk 21
         targetSdk 34
         versionCode Integer.parseInt(project.property('clearplayVersionCode').toString())
