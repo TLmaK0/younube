@@ -13,8 +13,8 @@ fail=0
 check() {
   if grep -qE "$2" <<<"$badging"; then echo "ok: $1"; else echo "MISSING: $1" >&2; fail=1; fi
 }
-check 'leanback-launcher activity' "^leanback-launchable-activity: name='com\.youtubenoadds\.tv\.MainActivity'"
-check 'phone launcher activity' "^launchable-activity: name='com\.youtubenoadds\.tv\.MainActivity'"
+check 'leanback-launcher activity' "^leanback-launchable-activity: name='com\.younube\.tv\.MainActivity'"
+check 'phone launcher activity' "^launchable-activity: name='com\.younube\.tv\.MainActivity'"
 check 'banner' "^application: .*banner='[^']+banner\.png'"
 check 'INTERNET permission' "^uses-permission: name='android\.permission\.INTERNET'"
 check 'leanback not required' "^ *uses-feature-not-required: name='android\.software\.leanback'"

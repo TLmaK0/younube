@@ -22,8 +22,8 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 17 }
       - run: android/gradlew -p android assembleDebug
-      - run: cp android/app/build/outputs/apk/debug/app-debug.apk youtubenoadds-tv.apk
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk younube-tv.apk
       - name: leanback launcher and banner in the APK (aapt2 dump badging)
-        run: scripts/verify-tv-apk.sh youtubenoadds-tv.apk
+        run: scripts/verify-tv-apk.sh younube-tv.apk
       - uses: actions/upload-artifact@v4
-        with: { name: youtubenoadds-tv.apk, path: youtubenoadds-tv.apk, retention-days: 14 }
+        with: { name: younube-tv.apk, path: younube-tv.apk, retention-days: 14 }

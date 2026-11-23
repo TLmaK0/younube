@@ -35,14 +35,14 @@ jobs:
       - run: >-
           android/gradlew -p android assembleDebug -PappVersionName="$VERSION"
           -PappVersionCode=$(( ${{ github.run_number }} + 1 ))
-      - run: cp android/app/build/outputs/apk/debug/app-debug.apk youtubenoadds-tv.apk
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk younube-tv.apk
       - name: leanback launcher and banner in the APK (aapt2 dump badging)
-        run: scripts/verify-tv-apk.sh youtubenoadds-tv.apk
+        run: scripts/verify-tv-apk.sh younube-tv.apk
       - name: publish to the release tv-latest
         run: |
-          notes="YouTube NoAds for Android TV $VERSION, built from $GITHUB_SHA. Install: see README (Android TV)."
+          notes="YouNube for Android TV $VERSION, built from $GITHUB_SHA. Install: see README (Android TV)."
           if ! gh release view tv-latest > /dev/null; then
-            gh release create tv-latest --target "$GITHUB_SHA" --title 'YouTube NoAds TV (latest)' --notes "$notes"
+            gh release create tv-latest --target "$GITHUB_SHA" --title 'YouNube TV (latest)' --notes "$notes"
           fi
-          gh release upload tv-latest youtubenoadds-tv.apk --clobber
+          gh release upload tv-latest younube-tv.apk --clobber
           gh release edit tv-latest --notes "$notes"

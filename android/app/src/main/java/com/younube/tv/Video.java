@@ -1,4 +1,4 @@
-package com.youtubenoadds.tv;
+package com.younube.tv;
 
 import org.json.JSONException;
 import org.json.JSONObject;

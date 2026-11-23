@@ -1,4 +1,4 @@
-package com.youtubenoadds.tv;
+package com.younube.tv;
 
 import android.content.Context;
 import android.content.Intent;

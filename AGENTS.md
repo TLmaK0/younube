@@ -2,8 +2,8 @@
 
 ## Objective
 
-**YouTube on the household's Android TV, without adverts.** An Android TV app, **YouTube NoAds**
-(`com.youtubenoadds.tv`), that talks to YouTube itself from the TV (the owner, 2026-11-23: *«la app
+**YouTube on the household's Android TV, without adverts.** An Android TV app, **YouNube**
+(`com.younube.tv`), that talks to YouTube itself from the TV (the owner, 2026-11-23: *«la app
 tiene que funcionar en la tele»*): home, search, channels, the player, subscriptions, history and
 watch later — **no adverts, no sponsored results, no promoted shelves, ever** — and it has to look
 and behave like YouTube's own Android TV app, **checked against reference screenshots of that app**

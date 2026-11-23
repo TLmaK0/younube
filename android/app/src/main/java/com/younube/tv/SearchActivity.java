@@ -1,4 +1,4 @@
-package com.youtubenoadds.tv;
+package com.younube.tv;
 
 import android.content.ActivityNotFoundException;
 import android.content.Intent;

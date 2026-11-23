@@ -1,4 +1,4 @@
-# youtubenoadds — YouTube NoAds for Android TV
+# youtubenoadds — YouNube for Android TV
 
 **Watch YouTube on the TV without a single advert.** An Android TV app that talks to YouTube
 directly from the TV: no computer, no server, no Google account needed.
@@ -22,7 +22,7 @@ The real status is the open issues: `gh issue list --state open`.
    veces) y luego *Opciones para desarrolladores → Depuración por USB/red*: activada.
 2. En un ordenador con `gh` y `adb`: `scripts/tv-apk.sh <IP-de-la-tele>` descarga la última app que
    publicó CI y la instala. La primera vez la tele pregunta si permite la depuración: **Permitir**.
-3. Abre **YouTube NoAds** desde la fila de apps. Para actualizar, repite el paso 2.
+3. Abre **YouNube** desde la fila de apps. Para actualizar, repite el paso 2.
 
 ## Build
 

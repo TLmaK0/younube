@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace 'com.youtubenoadds.tv'
+    namespace 'com.younube.tv'
     compileSdk 34
 
     defaultConfig {
-        applicationId 'com.youtubenoadds.tv'
+        applicationId 'com.younube.tv'
         minSdk 21
         targetSdk 34
         versionCode Integer.parseInt(project.property('appVersionCode').toString())

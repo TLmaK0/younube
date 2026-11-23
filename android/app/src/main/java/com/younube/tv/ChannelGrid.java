@@ -1,4 +1,4 @@
-package com.youtubenoadds.tv;
+package com.younube.tv;
 
 import android.os.Bundle;
 import android.widget.Toast;

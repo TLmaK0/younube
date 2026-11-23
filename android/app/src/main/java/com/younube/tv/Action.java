@@ -1,4 +1,4 @@
-package com.youtubenoadds.tv;
+package com.younube.tv;
 
 /** A card that does something when pressed instead of opening a video or a channel. */
 public class Action {

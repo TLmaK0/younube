@@ -30,7 +30,7 @@
             android:layout_marginStart="16dp"
             android:layout_weight="1"
             android:background="@drawable/search_box"
-            android:hint="Buscar en YouTube"
+            android:hint="Buscar"
             android:imeOptions="actionSearch|flagNoExtractUi"
             android:inputType="text"
             android:maxLines="1"

@@ -4,13 +4,13 @@
 # Usage: scripts/tv-apk.sh [TV_IP]
 set -euo pipefail
 
-dest="${TV_APK:-$HOME/.youtubenoadds/youtubenoadds-tv.apk}"
+dest="${TV_APK:-$HOME/.younube/younube-tv.apk}"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
-gh release download tv-latest --pattern youtubenoadds-tv.apk --dir "$tmp"
+gh release download tv-latest --pattern younube-tv.apk --dir "$tmp"
 mkdir -p "$(dirname "$dest")"
-mv "$tmp/youtubenoadds-tv.apk" "$dest"
+mv "$tmp/younube-tv.apk" "$dest"
 echo "$dest ($(wc -c < "$dest") bytes)"
 
 if [ -n "${1:-}" ]; then
