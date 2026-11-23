@@ -90,7 +90,7 @@ public class MainActivity extends FragmentActivity {
         items.removeAllViews();
         bottom.removeAllViews();
         account = accountItem(items);
-        add(items, new Entry("Buscar", R.drawable.ic_search, null, null));
+        add(items, new Entry("Buscar", R.drawable.ic_search, PageFragment.Kind.SEARCH, null));
         add(items, new Entry("Inicio", R.drawable.ic_home, PageFragment.Kind.HOME, "FEwhat_to_watch"));
         add(items, new Entry("Shorts", R.drawable.ic_shorts, PageFragment.Kind.SHORTS, null));
         add(items, new Entry("Suscripciones", R.drawable.ic_subscriptions, PageFragment.Kind.SUBSCRIPTIONS, "FEsubscriptions"));
@@ -146,7 +146,6 @@ public class MainActivity extends FragmentActivity {
             main.postDelayed(pending, 350);
         });
         v.setOnClickListener(x -> {
-            if (e.kind == null) { startActivity(new Intent(this, SearchActivity.class)); return; }
             if (e != current) show(e);
             focusContent();
         });
@@ -158,13 +157,23 @@ public class MainActivity extends FragmentActivity {
         if (e.kind == null) return;
         current = e;
         for (Entry x : entries) x.view.setSelected(x == e);
-        Fragment page = PageFragment.of(e.kind, e.browseId, e.label);
+        Fragment page = e.kind == PageFragment.Kind.SEARCH ? SearchPage.of(false) : PageFragment.of(e.kind, e.browseId, e.label);
         getSupportFragmentManager().beginTransaction().replace(R.id.content, page).commitAllowingStateLoss();
+    }
+
+    /** The search bar of Inicio opens the Buscar section, as in the official app. */
+    void openSearch(boolean voice) {
+        Entry search = entries.get(0);
+        current = search;
+        for (Entry x : entries) x.view.setSelected(x == search);
+        getSupportFragmentManager().beginTransaction().replace(R.id.content, SearchPage.of(voice)).commitNow();
+        focusContent();
     }
 
     private void focusContent() {
         Fragment f = getSupportFragmentManager().findFragmentById(R.id.content);
         if (f instanceof PageFragment) ((PageFragment) f).focusContent();
+        else if (f instanceof SearchPage) ((SearchPage) f).focusContent();
     }
 
     private void setOpen(boolean on) {

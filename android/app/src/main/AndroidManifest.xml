@@ -28,11 +28,6 @@
             </intent-filter>
         </activity>
 
-        <activity
-            android:name=".SearchActivity"
-            android:exported="false"
-            android:windowSoftInputMode="stateVisible|adjustNothing" />
-
         <activity android:name=".ChannelActivity" android:exported="false" />
 
         <activity android:name=".LoginActivity" android:exported="false" />

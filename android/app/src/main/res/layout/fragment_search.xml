@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Search as YouTube's TV app shows it (reference: art/reference/youtube-tv-5.30/search.png). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingTop="32dp">
+
+        <ImageButton
+            android:id="@+id/mic"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="@drawable/circle_button"
+            android:contentDescription="Búsqueda por voz"
+            android:focusable="true"
+            android:padding="7dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_mic"
+            android:tint="@color/on_focus" />
+
+        <TextView
+            android:id="@+id/query"
+            android:layout_width="492dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="9dp"
+            android:background="@drawable/pill"
+            android:ellipsize="start"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:hint="Buscar"
+            android:maxLines="1"
+            android:paddingStart="17dp"
+            android:paddingEnd="17dp"
+            android:textColor="@color/chip_text"
+            android:textColorHint="#AAAAAA"
+            android:textSize="19sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:id="@+id/suggestions"
+            android:layout_width="285dp"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="4dp" />
+
+        <LinearLayout
+            android:id="@+id/keyboard"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:id="@+id/rows"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="4dp"
+        android:layout_weight="1" />
+</LinearLayout>

@@ -26,7 +26,7 @@ import java.util.List;
  * biblioteca are the TV's local library, and the topics are YouTube's pages read anonymously.
  */
 public class PageFragment extends Fragment {
-    public enum Kind { HOME, SHORTS, SUBSCRIPTIONS, LIBRARY, TOPIC, SETTINGS }
+    public enum Kind { SEARCH, HOME, SHORTS, SUBSCRIPTIONS, LIBRARY, TOPIC, SETTINGS }
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private Kind kind;
@@ -54,8 +54,8 @@ public class PageFragment extends Fragment {
         boolean signedIn = Auth.signedIn();
         if (kind == Kind.HOME) {
             view.findViewById(R.id.searchbar).setVisibility(View.VISIBLE);
-            view.findViewById(R.id.search).setOnClickListener(v -> startActivity(new Intent(requireContext(), SearchActivity.class)));
-            view.findViewById(R.id.mic).setOnClickListener(v -> startActivity(new Intent(requireContext(), SearchActivity.class).putExtra("voice", true)));
+            view.findViewById(R.id.search).setOnClickListener(v -> ((MainActivity) requireActivity()).openSearch(false));
+            view.findViewById(R.id.mic).setOnClickListener(v -> ((MainActivity) requireActivity()).openSearch(true));
         } else {
             TextView title = view.findViewById(R.id.title);
             title.setVisibility(View.VISIBLE);
