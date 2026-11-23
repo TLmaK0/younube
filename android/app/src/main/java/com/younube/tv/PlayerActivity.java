@@ -76,6 +76,8 @@ public class PlayerActivity extends FragmentActivity {
     private Button subscribe;
     private OkHttpDataSource.Factory http;
     private SurfaceRows relatedRows;
+    private Storyboard storyboard;
+    private View scrub;
 
     private Video video;
     private StreamInfo info;
@@ -87,6 +89,7 @@ public class PlayerActivity extends FragmentActivity {
     private int generation;
 
     private final Runnable hide = this::hideOverlay;
+    private final Runnable hideScrub = () -> scrub.setVisibility(View.GONE);
     private final Runnable tick = new Runnable() {
         @Override public void run() {
             updateProgress();
@@ -126,11 +129,16 @@ public class PlayerActivity extends FragmentActivity {
         http = new OkHttpDataSource.Factory(Http.CLIENT).setUserAgent(Http.USER_AGENT);
         view.setKeepScreenOn(true);
 
+        scrub = findViewById(R.id.scrub);
         bar.setKeyTimeIncrement(10_000);
         bar.addListener(new TimeBar.OnScrubListener() {
-            @Override public void onScrubStart(@NonNull TimeBar b, long p) { keepOverlay(); }
-            @Override public void onScrubMove(@NonNull TimeBar b, long p) { position.setText(Text.duration(p / 1000)); keepOverlay(); }
-            @Override public void onScrubStop(@NonNull TimeBar b, long p, boolean canceled) { if (!canceled && player != null) player.seekTo(p); }
+            @Override public void onScrubStart(@NonNull TimeBar b, long p) { keepOverlay(); showScrub(p); }
+            @Override public void onScrubMove(@NonNull TimeBar b, long p) { position.setText(Text.duration(p / 1000)); keepOverlay(); showScrub(p); }
+            @Override public void onScrubStop(@NonNull TimeBar b, long p, boolean canceled) {
+                if (!canceled && player != null) player.seekTo(p);
+                main.removeCallbacks(hideScrub);
+                main.postDelayed(hideScrub, 1200);
+            }
         });
         play.setOnClickListener(v -> togglePlay());
         findViewById(R.id.next).setOnClickListener(v -> playNext());
@@ -203,6 +211,7 @@ public class PlayerActivity extends FragmentActivity {
         save();
         video = v;
         info = null;
+        storyboard = null;
         watch = null;
         tracking = null;
         relatedVideos = new ArrayList<>();
@@ -237,6 +246,8 @@ public class PlayerActivity extends FragmentActivity {
 
     private void start(StreamInfo i) {
         info = i;
+        storyboard = Storyboard.of(i);
+        if (storyboard == null && i.getStreamType() == StreamType.LIVE_STREAM && video.id() != null) loadLiveStoryboard(video.id());
         String thumb = video.thumb;
         int accountPercent = video.watchedPercent;
         video = Video.of(i);
@@ -379,6 +390,52 @@ public class PlayerActivity extends FragmentActivity {
         findViewById(R.id.top).setVisibility(View.GONE);
         related.setVisibility(View.VISIBLE);
         related.requestFocus();
+    }
+
+    /** A live stream's storyboard comes from YouTube's player response; NewPipe does not read it. */
+    private void loadLiveStoryboard(String id) {
+        int gen = generation;
+        Bg.run(() -> {
+            org.json.JSONObject r = Innertube.call("player", Innertube.context().put("videoId", id));
+            org.json.JSONObject live = Innertube.find(r.optJSONObject("storyboards"), "playerLiveStoryboardSpecRenderer");
+            return live == null ? "" : live.optString("spec", "");
+        }, spec -> {
+            if (gen != generation || spec.isEmpty()) return;
+            storyboard = Storyboard.live(spec, this::segmentAt);
+        }, e -> { });
+    }
+
+    /** The HLS media sequence number of the segment that plays at {@code ms} of the live window. */
+    private long segmentAt(long ms) {
+        if (player == null || !(player.getCurrentManifest() instanceof androidx.media3.exoplayer.hls.HlsManifest)) return -1;
+        androidx.media3.exoplayer.hls.playlist.HlsMediaPlaylist p =
+                ((androidx.media3.exoplayer.hls.HlsManifest) player.getCurrentManifest()).mediaPlaylist;
+        if (p.segments.isEmpty()) return -1;
+        long us = ms * 1000;
+        int i = 0;
+        while (i + 1 < p.segments.size() && p.segments.get(i + 1).relativeStartTimeUs <= us) i++;
+        return p.mediaSequence + i;
+    }
+
+    /** The frame at {@code ms} above the bar, where the scrubber is (issue #68). */
+    private void showScrub(long ms) {
+        main.removeCallbacks(hideScrub);
+        if (storyboard == null || player == null || player.getDuration() <= 0) return;
+        storyboard.show(findViewById(R.id.scrub_frame), ms);
+        boolean live = info != null && info.getStreamType() == StreamType.LIVE_STREAM;
+        ((TextView) findViewById(R.id.scrub_time)).setText(live
+                ? "-" + Text.duration(Math.max(1, (player.getDuration() - ms) / 1000)) : Text.duration(ms / 1000));
+        scrub.setVisibility(View.VISIBLE);
+        int[] barAt = new int[2], overlayAt = new int[2];
+        bar.getLocationInWindow(barAt);
+        overlay.getLocationInWindow(overlayAt);
+        int w = scrub.getWidth() > 0 ? scrub.getWidth() : Math.round(224 * getResources().getDisplayMetrics().density);
+        float x = barAt[0] - overlayAt[0] + bar.getWidth() * (ms / (float) player.getDuration()) - w / 2f;
+        scrub.setTranslationX(Math.max(0, Math.min(overlay.getWidth() - w, x)));
+        int h = scrub.getHeight() > 0 ? scrub.getHeight() : Math.round(160 * getResources().getDisplayMetrics().density);
+        int[] rowAt = new int[2];
+        position.getLocationInWindow(rowAt); // above the times row, so it never covers them
+        scrub.setY(rowAt[1] - overlayAt[1] - h - Math.round(6 * getResources().getDisplayMetrics().density));
     }
 
     private void updateProgress() {
@@ -681,6 +738,9 @@ public class PlayerActivity extends FragmentActivity {
         player.seekTo(to);
         showOverlay(false);
         bar.requestFocus();
+        showScrub(to);
+        main.removeCallbacks(hideScrub);
+        main.postDelayed(hideScrub, 1500);
     }
 
     @Override

@@ -172,6 +172,36 @@
             </LinearLayout>
         </LinearLayout>
 
+        <!-- The frame at the scrub position (issue #68), moved along above the bar. -->
+        <LinearLayout
+            android:id="@+id/scrub"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|start"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/scrub_frame"
+                android:layout_width="224dp"
+                android:layout_height="126dp"
+                android:background="@drawable/scrub_frame"
+                android:padding="2dp"
+                android:scaleType="fitXY" />
+
+            <TextView
+                android:id="@+id/scrub_time"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:shadowColor="#CC000000"
+                android:shadowRadius="6"
+                android:textColor="#F1F1F1"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
         <FrameLayout
             android:id="@+id/related"
             android:layout_width="match_parent"
