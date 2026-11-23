@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { playsOrBotWall, videoTime } from './support/playback';
+import { plays, videoTime } from './support/playback';
 
 test('a real video plays through our proxy with every quality in the menu', async ({ page }) => {
   const external: string[] = [];
@@ -8,7 +8,7 @@ test('a real video plays through our proxy with every quality in the menu', asyn
     if (/googlevideo|doubleclick|googlesyndication|googleads/.test(host)) external.push(host);
   });
   await page.goto('/watch?v=dQw4w9WgXcQ');
-  if ((await playsOrBotWall(page)) === 'bot_check') return;
+  await plays(page);
   await page.getByTestId('player').hover();
   await page.getByTestId('settings').click();
   await page.getByTestId('quality-entry').click();
@@ -18,7 +18,7 @@ test('a real video plays through our proxy with every quality in the menu', asyn
 
 test('keyboard shortcuts drive the player', async ({ page }) => {
   await page.goto('/watch?v=dQw4w9WgXcQ');
-  if ((await playsOrBotWall(page)) === 'bot_check') return;
+  await plays(page);
   const video = page.locator('.player video');
   await page.keyboard.press('k');
   await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
@@ -34,11 +34,10 @@ test('an id YouTube does not know renders a reason, not a black box', async ({ p
   });
 });
 
+// jNQXAC9IVRw is recorded behind YouTube's wall (server/fixtures/upstream/MANIFEST.md): the real
+// answer of yt-dlp, mapped by the real server, rendered by the real player.
 test("YouTube's sign-in wall is named inside the player box", async ({ page }) => {
-  await page.route('**/api/streams/**', (route) =>
-    route.fulfill({ status: 403, body: '{"error":"bot_check"}' }),
-  );
-  await page.goto('/watch?v=dQw4w9WgXcQ');
+  await page.goto('/watch?v=jNQXAC9IVRw');
   await expect(page.locator('.player [role=alert]')).toHaveAttribute('data-reason', 'bot_check');
 });
 
@@ -51,5 +50,5 @@ test('a stream that keeps failing is named `playback`, never "unavailable"', asy
   });
   await page.goto('/watch?v=dQw4w9WgXcQ');
   const alert = page.locator('.player [role=alert]');
-  await expect(alert).toHaveAttribute('data-reason', /^(playback|bot_check)$/, { timeout: 60_000 });
+  await expect(alert).toHaveAttribute('data-reason', 'playback', { timeout: 60_000 });
 });

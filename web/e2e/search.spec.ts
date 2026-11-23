@@ -18,12 +18,12 @@ test('Filtros -> Tipo -> Canales lists channels', async ({ page }) => {
   await page.goto('/results?search_query=NASA');
   await page.getByRole('button', { name: 'Filtros de búsqueda' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Canales' }).click();
-  // What we prove is the filter (only channel rows), not YouTube's ranking of NASA's channels.
+  // Only channel rows; and with YouTube's answer recorded (issue #49) its ranking is fixed too: the
+  // first row is NASA's own channel, as server/features/search.feature asserts on the same answer.
   const channels = page.getByTestId('result-channel');
   await expect.poll(() => channels.count()).toBeGreaterThanOrEqual(3);
   await expect(page.getByTestId('result-video')).toHaveCount(0);
-  const names = (await channels.locator('.row-title').allInnerTexts()).slice(0, 5);
-  expect(names.some((n) => /nasa/i.test(n))).toBe(true);
+  await expect(channels.first().locator('.row-title')).toHaveText('NASA');
 });
 
 test('a server failure renders its reason, not an empty page', async ({ page }) => {

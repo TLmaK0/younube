@@ -4,19 +4,13 @@ import { expect, test, type Page } from '@playwright/test';
 // masthead, the transcript; and two leftovers of #35 on the channel page.
 const RICK = '/watch?v=dQw4w9WgXcQ';
 const NASA = '/channel/UCLA_DiR1FfKNvjuUpBHmylQ';
-const PLAYED = '[data-testid="player"], .player-failure [data-reason]';
 
-// The datacenter IP may meet YouTube's bot wall: the player then names it, and there is no <video>.
-async function playerOrWall(page: Page): Promise<boolean> {
-  await expect(page.locator(PLAYED).first()).toBeVisible({ timeout: 45_000 });
-  if (await page.getByTestId('player').count()) return true;
-  await expect(page.locator('.player-failure [data-reason]')).toHaveAttribute('data-reason', 'bot_check');
-  return false;
-}
+// RICK's media is recorded (issue #49), so its player is always there: never YouTube's wall.
+const player = (page: Page) => expect(page.getByTestId('player')).toBeVisible({ timeout: 45_000 });
 
 test('the player shows the video thumbnail as poster until the first frame', async ({ page }) => {
   await page.goto(RICK);
-  if (!(await playerOrWall(page))) return;
+  await player(page);
   await expect(page.locator('.player video')).toHaveAttribute(
     'poster',
     /^https:\/\/i\.ytimg\.com\/vi(_webp)?\/dQw4w9WgXcQ\/(maxresdefault|hqdefault)\.(jpg|webp)/,
@@ -28,10 +22,9 @@ test.describe('at phone width', () => {
 
   test('the player is edge to edge and every visible control fits the screen', async ({ page }) => {
     await page.goto(RICK);
-    const played = await playerOrWall(page);
+    await player(page);
     const box = await page.locator('.player').first().boundingBox();
     expect(box).toMatchObject({ x: 0, width: 390 });
-    if (!played) return;
     const outside = await page.locator('.player .controls button').evaluateAll((buttons) =>
       buttons
         .map((b) => ({ label: b.getAttribute('aria-label'), r: b.getBoundingClientRect() }))
@@ -73,15 +66,11 @@ test('"Mostrar transcripción" lists timestamped lines that seek the video', asy
   await page.getByTestId('transcript-open').click();
   const panel = page.getByTestId('transcript-panel');
   await expect(panel).toBeVisible();
-  await expect(panel.locator('.transcript-line, [data-reason]').first()).toBeVisible({ timeout: 45_000 });
-  if (await panel.locator('[data-reason]').count()) {
-    await expect(panel.locator('[data-reason]')).toHaveAttribute('data-reason', 'bot_check');
-    return;
-  }
   const lines = panel.locator('.transcript-line');
+  await expect(lines.first()).toBeVisible({ timeout: 45_000 });
   expect(await lines.count()).toBeGreaterThanOrEqual(10);
   await expect(lines.nth(0).locator('.transcript-time')).toHaveText(/^\d+:\d{2}$/);
-  if (!(await playerOrWall(page))) return;
+  await player(page);
   const line = lines.nth(6);
   const start = Number(await line.getAttribute('data-start'));
   await line.click();

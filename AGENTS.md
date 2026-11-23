@@ -50,8 +50,10 @@ deployment. 🔴 **What is out of scope is NOT a gap and is never counted as one
 | `npm run dev` | API on :8091 and Vite on :5173 (proxied to the API) |
 | `npm run build && npm start` | production build served by the API on **:8091** |
 | `npm run gates` | **the real gate**: lint (complexity ≤ 5, files < 150 lines, functions < 20 lines), format, typecheck, unit tests with coverage ≥ 90 % |
-| `npm run test:integration` | Gherkin features (`server/features/*.feature`) against the **real** YouTube |
-| `npm run test:e2e` | Playwright against the built app |
+| `npm run test:integration` | Gherkin features (`server/features/*.feature`): the real app against **recorded** YouTube (`UPSTREAM=replay`) |
+| `npm run test:e2e` | Playwright against the built app, which answers from **recorded** YouTube (`UPSTREAM=replay`) |
+| `npm run test:live` | the Gherkin features against the **live** YouTube. By hand only, never in CI |
+| `npm run record` | re-records `server/fixtures/upstream` by running integration and e2e with `UPSTREAM=record` against the live YouTube. By hand only, never in CI |
 | `npm run capture -- <url> <dir>` | screenshots of every page (dark, light, 390px) for visual parity checks |
 | `npm run tv:apk` | downloads the Android TV app (`android/`, built by CI, release `tv-latest`) to `TV_APK`, served at `/clearplay-tv.apk` |
 
@@ -73,10 +75,19 @@ pipe never eats a verdict.
 `web/src/lib`. React components (`.tsx`) are measured by the Playwright suite instead of by line
 coverage, because their behaviour is what a browser sees.
 
-🔴 **Integration means the real stack.** `server/features/` drives real YouTube; `vi.mock`,
-`vi.spyOn` and fake transports are banned there by eslint. A step that cannot reach YouTube
-**fails**, it never skips. Unit tests run on recorded fixtures whose header says where and when
-they were captured.
+🔴 **Integration means the real app against RECORDED YouTube** (the owner, 2026-11-23: *«las
+pruebas de ci, no se hacen contra real, se hace contra servicios mockeados para que no haya fallos
+intermitentes»*, issue #49). `server/features/` and `web/e2e/` run the real app (Fastify routes,
+youtubei.js parsing, our mappers, the HLS rewrite and the proxy); only the network edge is
+replayed, by the app's own seam `server/src/upstream/`, which every outbound request goes through
+(youtubei.js's `fetch`, the media `fetcher`, yt-dlp). `UPSTREAM=live` (the default, production),
+`record` or `replay`; the recordings and their `MANIFEST.md` (where and when captured) live in
+`server/fixtures/upstream/`. Replay never falls through to the network: an unrecorded request
+**fails, naming its key**, and in CI YouTube's hosts are blocked in `/etc/hosts`. A recorded video
+**plays**; `jNQXAC9IVRw` is the recorded walled one (`bot_check`). `vi.mock`, `vi.spyOn` and fakes
+injected by a test stay banned under `server/features` by eslint: the replay is the app's seam, not
+a test double. A step never skips. Unit tests run on recorded fixtures whose header says where and
+when they were captured.
 
 🔑 **The gate is the exit code, not the summary.** Load `quality-gates` before saying anything
 passes.

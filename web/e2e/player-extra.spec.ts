@@ -1,15 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
-import { playsOrBotWall, videoTime } from './support/playback';
+import { feedRick, plays, RICK, videoTime } from './support/playback';
 
-const RICK = 'dQw4w9WgXcQ';
 // A real video whose description lists chapters (0:00, 1:15, 2:34, 3:19…). Its own streams hit
-// YouTube's bot wall from datacenter IPs (measured), so its player is fed RICK's real streams:
+// YouTube's bot wall from datacenter IPs (measured), so its player is fed RICK's recorded streams:
 // what is under test is the chapters parsed from ITS real description.
 const CHAPTERED = 'O0srjKOOR4g';
 
 async function watch(page: Page, id = RICK) {
   await page.goto(`/watch?v=${id}`);
-  return playsOrBotWall(page);
+  await plays(page);
 }
 
 const seekTo = (page: Page, t: number) =>
@@ -19,7 +18,7 @@ const seekTo = (page: Page, t: number) =>
   );
 
 test('the CC button toggles a visible caption cue', async ({ page }) => {
-  if ((await watch(page)) === 'bot_check') return;
+  await watch(page);
   await seekTo(page, 20);
   await page.getByTestId('player').hover();
   await page.getByTestId('cc').click();
@@ -35,10 +34,8 @@ test('the CC button toggles a visible caption cue', async ({ page }) => {
 });
 
 test('chapters cut the progress bar and name the current one', async ({ page }) => {
-  await page.route(`**/api/streams/${CHAPTERED}`, (route) =>
-    route.continue({ url: route.request().url().replace(CHAPTERED, RICK) }),
-  );
-  if ((await watch(page, CHAPTERED)) === 'bot_check') return;
+  await feedRick(page);
+  await watch(page, CHAPTERED);
   await expect
     .poll(() => page.getByTestId('chapter-segment').count(), { timeout: 30_000 })
     .toBeGreaterThanOrEqual(2);
@@ -46,7 +43,7 @@ test('chapters cut the progress bar and name the current one', async ({ page }) 
 });
 
 test('hovering the bar previews the storyboard frame and the time', async ({ page }) => {
-  if ((await watch(page)) === 'bot_check') return;
+  await watch(page);
   const bar = page.getByTestId('progress');
   await page.getByTestId('player').hover();
   const box = { x: 0, y: 0, width: 0, height: 0, ...(await bar.boundingBox()) };
@@ -57,7 +54,7 @@ test('hovering the bar previews the storyboard frame and the time', async ({ pag
 });
 
 test('i opens the miniplayer, which keeps playing while browsing and expands back', async ({ page }) => {
-  if ((await watch(page)) === 'bot_check') return;
+  await watch(page);
   await page.keyboard.press('i');
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByTestId('miniplayer')).toHaveClass(/open/);
@@ -75,13 +72,13 @@ test('i opens the miniplayer, which keeps playing while browsing and expands bac
 });
 
 test('the autoplay switch persists across a reload, and off it ends on the end screen', async ({ page }) => {
-  if ((await watch(page)) === 'bot_check') return;
+  await watch(page);
   await page.getByTestId('player').hover();
   const toggle = page.getByTestId('autoplay');
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
   await toggle.click();
   await page.reload();
-  if ((await playsOrBotWall(page)) === 'bot_check') return;
+  await plays(page);
   await expect(page.getByTestId('autoplay')).toHaveAttribute('aria-pressed', 'false');
   await page.evaluate(() => {
     const v = document.querySelector('.player video') as HTMLVideoElement;

@@ -32,15 +32,33 @@ export default tseslint.config(
     rules: reactHooks.configs.recommended.rules,
   },
   {
-    // Integration means the real stack: no mocks, spies or fakes here (bdd-integration-first).
+    // Integration is the real app against RECORDED YouTube (issue #49): the replay is the app's own
+    // upstream seam (server/src/upstream, UPSTREAM=replay), so nothing is injected by a test here:
+    // no mocks, spies or fakes (bdd-integration-first).
     files: ['server/features/**'],
     rules: {
       'no-restricted-properties': [
         'error',
-        { object: 'vi', property: 'mock', message: 'Integration drives the real stack.' },
-        { object: 'vi', property: 'spyOn', message: 'Integration drives the real stack.' },
-        { object: 'vi', property: 'fn', message: 'Integration drives the real stack.' },
-        { object: 'vi', property: 'stubGlobal', message: 'Integration drives the real stack.' },
+        {
+          object: 'vi',
+          property: 'mock',
+          message: 'Integration drives the real app; only the upstream seam replays.',
+        },
+        {
+          object: 'vi',
+          property: 'spyOn',
+          message: 'Integration drives the real app; only the upstream seam replays.',
+        },
+        {
+          object: 'vi',
+          property: 'fn',
+          message: 'Integration drives the real app; only the upstream seam replays.',
+        },
+        {
+          object: 'vi',
+          property: 'stubGlobal',
+          message: 'Integration drives the real app; only the upstream seam replays.',
+        },
       ],
     },
   },

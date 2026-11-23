@@ -1,4 +1,5 @@
 import { Innertube } from 'youtubei.js';
+import { upstreamFetch } from '../upstream/index.js';
 
 // One InnerTube session per mode and process, created on first use. Spanish metadata from Spain,
 // as the owner's reference captures were taken. The restricted session is YouTube's own
@@ -14,6 +15,7 @@ function create(restricted: boolean): Promise<Innertube> {
     location: 'ES',
     retrieve_player: false,
     enable_safety_mode: restricted,
+    fetch: upstreamFetch,
   }).catch((err: unknown) => {
     sessions.delete(restricted);
     throw err;
@@ -28,8 +30,8 @@ export function youtube(restricted = false): Promise<Innertube> {
   return provider(restricted);
 }
 
-// The seam for UNIT tests only (server/test): integration features always talk to real YouTube,
-// and eslint bans fakes under server/features.
+// The seam for UNIT tests only (server/test). Integration features run the real InnerTube client;
+// its network edge is the upstream seam (live, record or replay), and eslint bans fakes there.
 export function useYoutubeForTests(fake: unknown): () => void {
   provider = () => Promise.resolve(fake as Innertube);
   return () => (provider = create);

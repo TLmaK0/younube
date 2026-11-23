@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { feedRick } from './support/playback';
 import { dpadTo, focusedId, typeOnScreen } from './tvDpad';
 
 // Issue #25: the 10-foot interface, driven ONLY by the keyboard a TV remote turns into. Typing on
@@ -8,8 +9,11 @@ test.describe.configure({ timeout: 150_000 });
 
 const focusedCard = (page: Page) => page.locator('[data-testid=tv-video]:focus');
 
-// What the player ended in: playing, or the reason it names (YouTube's sign-in wall is expected from
-// this server's datacenter IP).
+// Which home or search video YouTube lets this IP play changes with each recording; the TV player is
+// fed RICK's recorded streams, so what is under test (the D-pad, the player keys) always PLAYS.
+test.beforeEach(({ page }) => feedRick(page));
+
+// What the player ended in: playing, or the reason it names.
 async function playbackOutcome(page: Page): Promise<string> {
   const alert = page.locator('.tv-watch [role=alert]');
   if (await alert.count()) return (await alert.getAttribute('data-reason')) ?? 'alert';
@@ -21,16 +25,10 @@ async function playbackOutcome(page: Page): Promise<string> {
 const currentTime = (page: Page) =>
   page.locator('video.tv-video').evaluate((v: HTMLVideoElement) => v.currentTime);
 
-// Waits for the player's outcome; when it plays, ArrowRight must jump 10 s ahead and ArrowDown
-// must open the up-next row, which Back closes without leaving the player.
+// The video plays; ArrowRight must jump 10 s ahead and ArrowDown must open the up-next row, which
+// Back closes without leaving the player.
 async function playAndSeek(page: Page): Promise<void> {
-  await expect.poll(() => playbackOutcome(page), { timeout: 60_000 }).not.toBe('waiting');
-  const outcome = await playbackOutcome(page);
-  test.info().annotations.push({ type: 'playback', description: outcome });
-  expect(['plays', 'bot_check'], `the player plays or names the bot wall, not "${outcome}"`).toContain(
-    outcome,
-  );
-  if (outcome !== 'plays') return;
+  await expect.poll(() => playbackOutcome(page), { timeout: 60_000 }).toBe('plays');
   const before = await currentTime(page);
   await page.keyboard.press('ArrowRight');
   await expect.poll(() => currentTime(page)).toBeGreaterThan(before + 8);

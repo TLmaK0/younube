@@ -58,4 +58,18 @@ describeFeature(feature, ({ Scenario, AfterEachScenario }) => {
       expect((await res.arrayBuffer()).byteLength).toBe(1024);
     });
   });
+
+  Scenario(
+    'A video behind YouTube\'s sign-in wall is named, never "unavailable"',
+    ({ Given, When, Then }) => {
+      let res: Response;
+      given(Given);
+      When('I ask for the streams of the walled video "jNQXAC9IVRw"', async () => {
+        res = await fetch(`${server.url}/api/streams/jNQXAC9IVRw`);
+      });
+      Then('the answer is 403 with the reason "bot_check"', async () => {
+        expect([res.status, await res.json()]).toEqual([403, { error: 'bot_check' }]);
+      });
+    },
+  );
 });

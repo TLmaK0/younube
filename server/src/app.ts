@@ -14,6 +14,7 @@ import { playlistRoutes } from './routes/playlist.js';
 import { searchRoutes } from './routes/search.js';
 import { tvApkRoutes } from './routes/tv-apk.js';
 import { watchRoutes } from './routes/watch.js';
+import { useUpstream } from './upstream/index.js';
 
 // Everything read from YouTube through InnerTube: listings, pages and suggestions.
 function youtubeRoutes(app: FastifyInstance): void {
@@ -23,6 +24,13 @@ function youtubeRoutes(app: FastifyInstance): void {
   channelRoutes(app);
   playlistRoutes(app);
   hashtagRoutes(app);
+}
+
+// Media (yt-dlp, the HLS master, captions, the proxy) goes out through the upstream seam (#49).
+function mediaFromUpstream(app: FastifyInstance, config: Config): void {
+  const upstream = useUpstream(config.upstream);
+  const media = new MediaService(config.ytDlp, upstream.ytDlp, upstream.fetch, config.ytCookies);
+  mediaRoutes(app, media, upstream.fetch);
 }
 
 export async function buildApp(config: Config): Promise<FastifyInstance> {
@@ -35,7 +43,7 @@ export async function buildApp(config: Config): Promise<FastifyInstance> {
   app.get('/api/health', async () => ({ ok: true }));
   youtubeRoutes(app);
   libraryRoutes(app, new LibraryStore(config.stateFile));
-  mediaRoutes(app, new MediaService(config.ytDlp, undefined, undefined, config.ytCookies));
+  mediaFromUpstream(app, config);
   tvApkRoutes(app, config.tvApk);
   await serveWeb(app, config.webDist);
   return app;

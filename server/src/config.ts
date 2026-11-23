@@ -1,6 +1,7 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { upstreamSettings, type UpstreamSettings } from './upstream/settings.js';
 
 const serverRoot = fileURLToPath(new URL('..', import.meta.url));
 
@@ -11,6 +12,7 @@ export interface Config {
   stateFile: string;
   tvApk: string;
   ytCookies?: string;
+  upstream: UpstreamSettings;
 }
 
 const defaults = {
@@ -30,5 +32,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     stateFile: value.STATE_FILE,
     tvApk: value.TV_APK,
     ytCookies: env.YT_COOKIES || undefined,
+    upstream: upstreamSettings(env, serverRoot),
   };
 }

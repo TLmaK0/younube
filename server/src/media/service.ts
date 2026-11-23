@@ -64,6 +64,7 @@ export class MediaService {
 const BOT_WALL = /confirm you.?re not a bot|sign in to confirm|LOGIN_REQUIRED/i;
 
 export function refused(err: unknown): never {
+  if (err instanceof ApiError) throw err;
   const text = err instanceof YtDlpError ? err.stderr : String(err);
   console.error(text.trim().split('\n').pop());
   throw BOT_WALL.test(text) ? new ApiError('bot_check', 403) : new ApiError('unavailable', 404);
