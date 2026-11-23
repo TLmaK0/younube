@@ -41,7 +41,7 @@ describe('GET /clearplay-tv.apk', () => {
     expect(res.json()).toEqual({ error: 'not_found' });
   });
 
-  it('defaults TV_APK to ~/.youtubenoadds/clearplay-tv.apk', () => {
-    expect(loadConfig({}).tvApk).toBe(join(homedir(), '.youtubenoadds', 'clearplay-tv.apk'));
+  it('defaults TV_APK to ~/.youtubenoadds/youtubenoadds-tv.apk', () => {
+    expect(loadConfig({}).tvApk).toBe(join(homedir(), '.youtubenoadds', 'youtubenoadds-tv.apk'));
   });
 });

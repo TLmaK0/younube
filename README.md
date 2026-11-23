@@ -36,35 +36,34 @@ width, to compare against YouTube.
 
 ## Android TV
 
-A TV cannot run Clearplay's server, so **the server runs on a computer of the same home network**
-(left on while you watch) and the TV runs a small app, `android/`, that opens the server's TV
-interface (`/tv`). The same APK also installs on Android phones.
+The TV app (`android/`, **YouTube NoAds**, `com.youtubenoadds.tv`) **works on its own: it talks to
+YouTube directly from the TV, no computer or server needed** (issue #54). Metadata through
+[NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor), playback with Media3 ExoPlayer
+from the video's HLS master (every quality, adaptive), the Leanback interface driven by the D-pad.
+Subscriptions, history, positions and watch later are kept on the TV itself.
 
-**En español, paso a paso:**
+What it has: **Inicio** (seguir viendo, novedades de tus suscripciones, tendencias, música,
+videojuegos, películas y series, en directo), **Suscripciones**, **Biblioteca** (ver más tarde,
+historial), **Ajustes** (calidad, reproducción automática, borrar historial), **búsqueda** con
+teclado o voz y sugerencias, **canales** con suscribirse, y el **reproductor** (calidad, subtítulos,
+velocidad, continúa donde lo dejaste, sigue con el siguiente vídeo relacionado). Mantén pulsado OK
+sobre un vídeo o canal para más opciones.
 
-1. En el ordenador: `npm run build && npm start` (deja la terminal abierta) y, en otra terminal,
-   `npm run tv:apk` — descarga la última app de TV que publicó CI (necesita `gh` con sesión
-   iniciada) y el servidor la sirve en `http://<IP-del-ordenador>:8091/clearplay-tv.apk`.
-   La IP del ordenador la da `hostname -I` (Linux) o `ipconfig` (Windows), p. ej. `192.168.1.20`.
-2. En la tele: instala **Downloader** (de AFTVnews) desde Google Play, ábrelo y escribe
-   `http://192.168.1.20:8091/clearplay-tv.apk` (con la IP de tu ordenador). Acepta "instalar
-   aplicaciones desconocidas" para Downloader cuando lo pida y pulsa **Instalar**.
-   - Alternativa con cable de datos o depuración ADB activada en la tele:
-     `adb connect 192.168.1.20` (IP de la tele) y `adb install -r clearplay-tv.apk`.
-3. Abre **Clearplay** desde la fila de apps de la tele. La primera vez pide la dirección del
-   servidor: escribe `http://192.168.1.20:8091` y pulsa **Conectar**. Se guarda; para cambiarla,
-   usa los ajustes de la interfaz de TV.
-4. Para actualizar: `npm run tv:apk` otra vez y repite el paso 2 (se instala encima, sin perder
-   la dirección guardada).
+**Instalar, en español:**
 
-Si la tele dice `unreachable`, el ordenador está apagado, el servidor no está arrancado o no
-están en la misma red.
+1. En la tele: *Ajustes → Preferencias del dispositivo → Información → Compilación* (pulsa OK 7
+   veces) y luego *Opciones para desarrolladores → Depuración por USB/red*: activada.
+2. En un ordenador con `gh` y `adb`: `npm run tv:apk -- <IP-de-la-tele>` descarga la última app que
+   publicó CI y la instala. La primera vez la tele pregunta si permite la depuración: **Permitir**.
+3. Abre **YouTube NoAds** desde la fila de apps. Para actualizar, repite el paso 2.
+
+To build it locally: `cd android && ./gradlew assembleDebug` (JDK 17 and the Android SDK).
 
 How it is built: the CI job `android` builds `assembleDebug` on every pull request and checks the
 APK with `aapt2 dump badging` (leanback launcher and banner present); every push to `main` that
 touches `android/` publishes it to the release `tv-latest`. The launcher icon and the banner are
 rendered from our logo with `npm run tv:icons`. All APKs are signed with the same committed debug
-key (`android/debug.keystore`), so each one installs over the previous.
+key (`android/debug.keystore`), so each one installs over the previous and keeps the library.
 
 ## Quality gates
 

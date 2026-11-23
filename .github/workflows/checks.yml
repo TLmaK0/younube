@@ -78,8 +78,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
       - run: gradle -p android assembleDebug
-      - run: cp android/app/build/outputs/apk/debug/app-debug.apk clearplay-tv.apk
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk youtubenoadds-tv.apk
       - name: leanback launcher and banner in the APK (aapt2 dump badging)
-        run: scripts/verify-tv-apk.sh clearplay-tv.apk
+        run: scripts/verify-tv-apk.sh youtubenoadds-tv.apk
       - uses: actions/upload-artifact@v4
-        with: { name: clearplay-tv.apk, path: clearplay-tv.apk, retention-days: 14 }
+        with: { name: youtubenoadds-tv.apk, path: youtubenoadds-tv.apk, retention-days: 14 }

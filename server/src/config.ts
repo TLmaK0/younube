@@ -20,7 +20,7 @@ const defaults = {
   WEB_DIST: join(serverRoot, '..', 'web', 'dist'),
   YT_DLP: join(serverRoot, '.venv', 'bin', 'yt-dlp'),
   STATE_FILE: join(homedir(), '.youtubenoadds', 'state.json'),
-  TV_APK: join(homedir(), '.youtubenoadds', 'clearplay-tv.apk'),
+  TV_APK: join(homedir(), '.youtubenoadds', 'youtubenoadds-tv.apk'),
 };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {

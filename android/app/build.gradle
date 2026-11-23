@@ -10,12 +10,28 @@ android {
         applicationId 'com.youtubenoadds.tv'
         minSdk 21
         targetSdk 34
-        versionCode Integer.parseInt(project.property('clearplayVersionCode').toString())
-        versionName project.property('clearplayVersionName').toString()
+        versionCode Integer.parseInt(project.property('appVersionCode').toString())
+        versionName project.property('appVersionName').toString()
+        multiDexEnabled true
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    compileOptions {
+        // NewPipeExtractor uses java.nio and java.time: desugared for TVs older than Android 8.
+        coreLibraryDesugaringEnabled true
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    packaging {
+        resources.excludes += ['META-INF/*.md', 'META-INF/DEPENDENCIES', 'META-INF/LICENSE*', 'META-INF/NOTICE*']
     }
 
     // One fixed debug key, committed on purpose: every APK CI publishes is signed by the same key,
-    // so a new release installs OVER the old one and the TV keeps its saved server address.
+    // so a new release installs OVER the old one and the TV keeps its subscriptions and history.
     signingConfigs {
         debug {
             storeFile rootProject.file('debug.keystore')
@@ -24,4 +40,17 @@ android {
             keyPassword 'android'
         }
     }
+}
+
+dependencies {
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs_nio:2.0.4'
+    implementation 'com.github.TeamNewPipe:NewPipeExtractor:v0.27.1'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    implementation 'androidx.leanback:leanback:1.0.0'
+    implementation 'androidx.fragment:fragment:1.6.2'
+    implementation 'androidx.media3:media3-exoplayer:1.4.1'
+    implementation 'androidx.media3:media3-exoplayer-hls:1.4.1'
+    implementation 'androidx.media3:media3-datasource-okhttp:1.4.1'
+    implementation 'androidx.media3:media3-ui:1.4.1'
+    implementation 'com.github.bumptech.glide:glide:4.16.0'
 }

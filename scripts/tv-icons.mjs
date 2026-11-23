@@ -21,8 +21,8 @@ function iconHtml(size) {
 function bannerHtml() {
   return `<body style="margin:0;background:#0f0f0f">
     <div style="width:320px;height:180px;display:flex;align-items:center;justify-content:center;gap:10px">
-      ${mark.replace('<svg', '<svg width="64" height="64"')}
-      <span style="color:#fff;font:700 40px Roboto,Arial,sans-serif;letter-spacing:-1.6px">Clearplay</span>
+      ${mark.replace('<svg', '<svg width="52" height="52"')}
+      <span style="color:#fff;font:700 30px Roboto,Arial,sans-serif;letter-spacing:-1px">YouTube NoAds</span>
     </div>`;
 }
 

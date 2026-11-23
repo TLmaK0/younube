@@ -18,7 +18,8 @@ playlists, and local-only subscriptions, history, watch-later and liked videos. 
 theme. Spanish and English UI. **Android TV** (the owner, 2026-11-22: *«asegúrate que está para
 android tv»*): a 10-foot interface at `/tv` driven only by the D-pad, OK, Back and the media keys
 (left rail, rows of big cards, spatial focus, an on-screen keyboard), which `/` opens on a TV user
-agent; and an installable Android TV app that wraps it.
+agent; and an installable **Android TV app that works on its own** (`android/`, issue #54; the owner,
+2026-11-23: *«la app tiene que funcionar en la tele»*), no server involved.
 
 **Out on purpose:** Google sign-in, uploading, live chat, monetisation of any kind, a public
 deployment. 🔴 **What is out of scope is NOT a gap and is never counted as one.**
@@ -37,6 +38,11 @@ deployment. 🔴 **What is out of scope is NOT a gap and is never counted as one
   `~/.youtubenoadds/state.json`, written atomically.
 - **web/** — React 18 + Vite + react-router, `hls.js` for playback. All visible text comes from
   `web/src/i18n/` (skill `ui-texts-and-failures`); failures render a reason code, never nothing.
+- **android/** — the Android TV app, **YouTube NoAds** (`com.youtubenoadds.tv`), standalone: Java,
+  Leanback, NewPipeExtractor (JitPack) for metadata and stream URLs, Media3 ExoPlayer playing the
+  stream's HLS master (fallback: video-only + audio merged), library in SharedPreferences on the TV.
+  `./gradlew assembleDebug` builds it. The owner never asked for the name «Clearplay»: the app does
+  not use it.
 - **web/src/tv/** — the TV interface under `/tv`: its own layout and CSS (`styles/tv*.css`, 1rem =
   16px of a 1920px screen). Focus moves by geometry (`web/src/lib/spatial.ts`, pure and
   unit-tested); the Android TV app injects `window.Clearplay` and may call `window.clearplayBack()`,
@@ -55,7 +61,7 @@ deployment. 🔴 **What is out of scope is NOT a gap and is never counted as one
 | `npm run test:live` | the Gherkin features against the **live** YouTube. By hand only, never in CI |
 | `npm run record` | re-records `server/fixtures/upstream` by running integration and e2e with `UPSTREAM=record` against the live YouTube. By hand only, never in CI |
 | `npm run capture -- <url> <dir>` | screenshots of every page (dark, light, 390px) for visual parity checks |
-| `npm run tv:apk` | downloads the Android TV app (`android/`, built by CI, release `tv-latest`) to `TV_APK`, served at `/clearplay-tv.apk` |
+| `npm run tv:apk -- <TV IP>` | downloads the Android TV app (built by CI, release `tv-latest`) to `TV_APK` and installs it on the TV over ADB |
 
 ## Quality gates
 

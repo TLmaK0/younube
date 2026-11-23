@@ -10,7 +10,9 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // NewPipeExtractor is published only through JitPack.
+        maven { url 'https://jitpack.io' }
     }
 }
-rootProject.name = 'clearplay-tv'
+rootProject.name = 'youtubenoadds-tv'
 include ':app'

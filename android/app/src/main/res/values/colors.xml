@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="background">#0F0F0F</color>
+    <color name="rail">#181818</color>
+    <color name="accent">#FF0033</color>
+    <color name="text">#F1F1F1</color>
+    <color name="text_secondary">#AAAAAA</color>
+    <color name="button">#33FFFFFF</color>
+</resources>
