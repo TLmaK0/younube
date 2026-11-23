@@ -1,89 +1,163 @@
 package com.younube.tv;
 
 import android.content.Context;
-import android.graphics.drawable.ColorDrawable;
+import android.view.LayoutInflater;
+import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
-import androidx.leanback.widget.ImageCardView;
 import androidx.leanback.widget.Presenter;
 
 import com.bumptech.glide.Glide;
 
-/** One presenter for every card: videos, channels, actions and search suggestions. */
+/** Every card, drawn as YouTube's TV app draws it: videos, pages, channels, actions, suggestions. */
 public class CardPresenter extends Presenter {
+    private static final int VIDEO = 0, CHANNEL = 1;
     private final Runnable onLibraryChanged;
+    private final int kind;
 
     public CardPresenter(Runnable onLibraryChanged) {
+        this(onLibraryChanged, VIDEO);
+    }
+
+    private CardPresenter(Runnable onLibraryChanged, int kind) {
         this.onLibraryChanged = onLibraryChanged;
+        this.kind = kind;
+    }
+
+    /** A selector so channels get round cards and everything else the 16:9 card. */
+    public static androidx.leanback.widget.PresenterSelector selector(Runnable onLibraryChanged) {
+        CardPresenter video = new CardPresenter(onLibraryChanged, VIDEO);
+        CardPresenter channel = new CardPresenter(onLibraryChanged, CHANNEL);
+        return new androidx.leanback.widget.PresenterSelector() {
+            @Override
+            public Presenter getPresenter(Object item) {
+                return item instanceof Channel ? channel : video;
+            }
+
+            @Override
+            public Presenter[] getPresenters() {
+                return new Presenter[]{video, channel};
+            }
+        };
     }
 
     @Override
     public ViewHolder onCreateViewHolder(ViewGroup parent) {
-        ImageCardView card = new ImageCardView(parent.getContext());
-        card.setFocusable(true);
-        card.setFocusableInTouchMode(true);
-        card.setInfoVisibility(ImageCardView.CARD_REGION_VISIBLE_ALWAYS);
-        return new ViewHolder(card);
+        int layout = kind == CHANNEL ? R.layout.card_channel : R.layout.card_video;
+        return new ViewHolder(LayoutInflater.from(parent.getContext()).inflate(layout, parent, false));
     }
 
     @Override
     public void onBindViewHolder(ViewHolder vh, Object item) {
-        ImageCardView card = (ImageCardView) vh.view;
-        Context c = card.getContext();
-        card.setOnLongClickListener(null);
-        card.setBadgeImage(null);
-        if (item instanceof Video) {
-            Video v = (Video) item;
-            size(card, 240, 135);
-            card.setTitleText(v.title);
-            card.setContentText(Text.line(v));
-            image(card, v.thumb, false);
-            card.setOnLongClickListener(x -> { Menus.video(c, v, onLibraryChanged); return true; });
-        } else if (item instanceof Channel) {
+        View v = vh.view;
+        Context c = v.getContext();
+        ImageView thumb = v.findViewById(R.id.thumb);
+        TextView title = v.findViewById(R.id.title);
+        TextView channel = v.findViewById(R.id.channel);
+        v.setOnLongClickListener(null);
+        if (item instanceof Channel) {
             Channel ch = (Channel) item;
-            size(card, 135, 135);
-            card.setTitleText(ch.name);
-            card.setContentText(ch.detail != null ? ch.detail : ch.subscribers >= 0 ? Text.count(ch.subscribers) + " suscriptores" : "Canal");
-            image(card, ch.avatar, true);
-            card.setOnLongClickListener(x -> { Menus.channel(c, ch, onLibraryChanged); return true; });
+            title.setText(ch.name);
+            channel.setText(ch.detail != null ? ch.detail : ch.subscribers >= 0 ? Text.count(ch.subscribers) + " suscriptores" : "");
+            Glide.with(c.getApplicationContext()).load(ch.avatar).circleCrop().into(thumb);
+            v.setOnLongClickListener(x -> { Menus.channel(c, ch, onLibraryChanged); return true; });
+            return;
+        }
+        TextView duration = v.findViewById(R.id.duration);
+        TextView meta = v.findViewById(R.id.meta);
+        TextView center = v.findViewById(R.id.center);
+        View progress = v.findViewById(R.id.progress);
+        LinearLayout badges = v.findViewById(R.id.badges);
+        badges.removeAllViews();
+        center.setVisibility(View.GONE);
+        duration.setVisibility(View.GONE);
+        progress.getLayoutParams().width = 0;
+        progress.requestLayout();
+        thumb.setImageDrawable(null);
+        if (item instanceof Video) {
+            Video video = (Video) item;
+            title.setText(video.title);
+            channel.setText(video.channel);
+            meta.setText(metaLine(video));
+            if (video.live) show(duration, "EN DIRECTO", 0xFFCC0000);
+            else if (video.duration > 0) show(duration, Text.duration(video.duration), 0xCC000000);
+            int pct = video.watchedPercent > 0 ? video.watchedPercent : Math.round(Store.progress(video.url) * 100);
+            if (pct > 0) {
+                v.findViewById(R.id.frame).post(() -> {
+                    progress.getLayoutParams().width = (v.findViewById(R.id.frame).getWidth() - 4) * Math.min(pct, 100) / 100;
+                    progress.requestLayout();
+                });
+            }
+            if (video.badges != null) for (String b : video.badges.split("\u0000")) badges.addView(badge(c, b));
+            load(c, video.thumb, thumb);
+            v.setOnLongClickListener(x -> { Menus.video(c, video, onLibraryChanged); return true; });
+        } else if (item instanceof Playlist) {
+            Playlist p = (Playlist) item;
+            title.setText(p.title);
+            channel.setText(p.detail);
+            meta.setText("");
+            if (p.thumb == null) { center.setVisibility(View.VISIBLE); center.setText(p.title); }
+            load(c, p.thumb, thumb);
         } else if (item instanceof Action) {
             Action a = (Action) item;
-            // As big as a video card, so grids keep their columns aligned.
-            size(card, 240, 135);
-            card.setMainImage(new ColorDrawable(0xFF272727));
-            card.setTitleText(a.title);
-            card.setContentText(a.detail);
+            title.setText(a.title);
+            channel.setText(a.detail);
+            meta.setText("");
+            center.setVisibility(View.VISIBLE);
+            center.setText(a.title);
         } else {
-            textOnly(card, 200);
-            card.setTitleText(String.valueOf(item));
-            card.setContentText("Buscar");
+            title.setText(String.valueOf(item));
+            channel.setText("Buscar");
+            meta.setText("");
+            center.setVisibility(View.VISIBLE);
+            center.setText(String.valueOf(item));
         }
     }
 
     @Override
     public void onUnbindViewHolder(ViewHolder vh) {
-        ImageCardView card = (ImageCardView) vh.view;
-        Glide.with(card.getContext().getApplicationContext()).clear(card.getMainImageView());
-        card.setMainImage(null);
-        card.setOnLongClickListener(null);
+        ImageView thumb = vh.view.findViewById(R.id.thumb);
+        Glide.with(vh.view.getContext().getApplicationContext()).clear(thumb);
+        vh.view.setOnLongClickListener(null);
     }
 
-    private static void textOnly(ImageCardView card, int wDp) {
-        size(card, wDp, 1);
-        card.getMainImageView().setVisibility(android.view.View.GONE);
+    private static String metaLine(Video v) {
+        if (v.uploaded != null && v.views < 0) return v.uploaded;
+        StringBuilder b = new StringBuilder();
+        if (v.views >= 0) b.append(Text.views(v.views));
+        if (v.uploaded != null) b.append(b.length() > 0 ? " • " : "").append(v.uploaded);
+        return b.toString();
     }
 
-    private static void size(ImageCardView card, int wDp, int hDp) {
-        card.getMainImageView().setVisibility(android.view.View.VISIBLE);
-        float d = card.getResources().getDisplayMetrics().density;
-        card.setMainImageDimensions(Math.round(wDp * d), Math.round(hDp * d));
+    private static void show(TextView t, String text, int color) {
+        t.setVisibility(View.VISIBLE);
+        t.setText(text);
+        t.getBackground().mutate().setTint(color);
     }
 
-    private static void image(ImageCardView card, String url, boolean round) {
-        card.setMainImage(new ColorDrawable(0xFF272727));
+    private static TextView badge(Context c, String text) {
+        TextView t = new TextView(c);
+        t.setText(text);
+        t.setTextColor(0xFFF1F1F1);
+        t.setTextSize(13);
+        t.setBackgroundResource(R.drawable.meta_badge_bg);
+        int p = Math.round(4 * c.getResources().getDisplayMetrics().density);
+        t.setPadding(p, 0, p, 0);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMarginEnd(p + 2);
+        t.setLayoutParams(lp);
+        return t;
+    }
+
+    private static void load(Context c, String url, ImageView into) {
         if (url == null || url.isEmpty()) return;
-        var req = Glide.with(card.getContext().getApplicationContext()).load(url).centerCrop();
-        if (round) req = req.circleCrop();
-        req.into(card.getMainImageView());
+        int r = Math.round(12 * c.getResources().getDisplayMetrics().density);
+        Glide.with(c.getApplicationContext()).load(url)
+                .transform(new com.bumptech.glide.load.resource.bitmap.CenterCrop(),
+                        new com.bumptech.glide.load.resource.bitmap.RoundedCorners(r))
+                .into(into);
     }
 }

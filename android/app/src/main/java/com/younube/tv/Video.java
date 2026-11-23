@@ -23,6 +23,13 @@ public class Video implements Serializable {
     public boolean live;
     public long date;       // epoch millis of the upload, 0 when unknown (feed sorting)
     public int watchedPercent; // from the account (0 when unknown)
+    public String badges;      // "Nuevo", "4K"… as YouTube shows them on the card
+    public java.util.ArrayList<MenuItem> menu = new java.util.ArrayList<>(); // YouTube's own options, when signed in
+
+    public String id() {
+        int i = url == null ? -1 : url.indexOf("v=");
+        return i < 0 ? null : url.substring(i + 2, Math.min(url.length(), i + 13));
+    }
 
     static Video of(StreamInfoItem it) {
         Video v = new Video();

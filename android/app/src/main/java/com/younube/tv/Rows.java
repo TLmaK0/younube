@@ -15,7 +15,7 @@ public final class Rows {
     private Rows() {}
 
     /** Adds a row that shows "Cargando…" until {@code load} answers, then its cards or the failure. */
-    public static ArrayObjectAdapter async(ArrayObjectAdapter rows, String title, CardPresenter p,
+    public static ArrayObjectAdapter async(ArrayObjectAdapter rows, String title, androidx.leanback.widget.PresenterSelector p,
                                            Callable<List<?>> load, String empty) {
         ArrayObjectAdapter cards = new ArrayObjectAdapter(p);
         rows.add(new ListRow(new HeaderItem(title), cards));
@@ -40,7 +40,7 @@ public final class Rows {
         else cards.addAll(0, items);
     }
 
-    public static ArrayObjectAdapter now(ArrayObjectAdapter rows, String title, CardPresenter p, List<?> items, String empty) {
+    public static ArrayObjectAdapter now(ArrayObjectAdapter rows, String title, androidx.leanback.widget.PresenterSelector p, List<?> items, String empty) {
         ArrayObjectAdapter cards = new ArrayObjectAdapter(p);
         set(cards, items, empty);
         rows.add(new ListRow(new HeaderItem(title), cards));
@@ -55,6 +55,10 @@ public final class Rows {
     public static void open(Context c, Object item) {
         if (item instanceof Video) PlayerActivity.start(c, (Video) item);
         else if (item instanceof Channel) ChannelActivity.start(c, ((Channel) item).url);
+        else if (item instanceof Playlist) {
+            Playlist p = (Playlist) item;
+            BrowseActivity.start(c, p.browseId, p.params, p.title);
+        }
         else if (item instanceof Action && ((Action) item).run != null) ((Action) item).run.run();
     }
 }

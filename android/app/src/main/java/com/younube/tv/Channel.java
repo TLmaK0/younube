@@ -14,6 +14,12 @@ public class Channel implements Serializable {
     public long subscribers = -1;
     public String detail; // "2,27 M de suscriptores" as YouTube writes it, when known
 
+    /** The channel id (UC…) inside its url. */
+    public String id() {
+        int i = url == null ? -1 : url.indexOf("/channel/");
+        return i < 0 ? null : url.substring(i + 9).replaceAll("[/?].*", "");
+    }
+
     static Channel of(ChannelInfoItem it) {
         Channel c = new Channel();
         c.url = it.getUrl();

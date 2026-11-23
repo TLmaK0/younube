@@ -5,9 +5,11 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.Html;
 import android.view.KeyEvent;
 import android.view.View;
 import android.widget.Button;
+import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -17,7 +19,9 @@ import androidx.fragment.app.FragmentActivity;
 import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
+import androidx.media3.common.PlaybackParameters;
 import androidx.media3.common.Player;
+import androidx.media3.common.TrackSelectionOverride;
 import androidx.media3.common.TrackSelectionParameters;
 import androidx.media3.common.Tracks;
 import androidx.media3.common.util.UnstableApi;
@@ -29,6 +33,9 @@ import androidx.media3.exoplayer.source.MergingMediaSource;
 import androidx.media3.exoplayer.source.ProgressiveMediaSource;
 import androidx.media3.ui.DefaultTimeBar;
 import androidx.media3.ui.PlayerView;
+import androidx.media3.ui.TimeBar;
+
+import com.bumptech.glide.Glide;
 
 import org.schabi.newpipe.extractor.MediaFormat;
 import org.schabi.newpipe.extractor.stream.AudioStream;
@@ -43,35 +50,55 @@ import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * Plays one video straight from YouTube: the HLS master (every quality, adaptive) and, if that
- * fails, the best video-only stream merged with the best audio. Resumes where it was left, and at
- * the end goes on with the first related video not yet played.
+ * Plays one video straight from YouTube with YouTube's TV controls: title on top, progress and a
+ * row of buttons below (channel, description, subscribe | previous, play, next | like, dislike,
+ * save, subtitles, settings), related videos under them. One instance only, and it gives the TV's
+ * single hardware decoder back whenever it leaves the screen (issue #65).
  */
 @OptIn(markerClass = UnstableApi.class)
 public class PlayerActivity extends FragmentActivity {
     public static void start(Context c, Video v) {
-        c.startActivity(new Intent(c, PlayerActivity.class).putExtra("video", v));
+        c.startActivity(new Intent(c, PlayerActivity.class).putExtra("video", v)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
     }
 
+    private static final long HIDE_AFTER = 5000;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Set<String> played = new HashSet<>();
+    private final List<Video> back = new ArrayList<>();
     private ExoPlayer player;
     private PlayerView view;
-    private View top;
-    private TextView title, meta, message;
-    private Button subscribe, later;
+    private View overlay, bottom, related;
+    private TextView title, meta, message, position, durationText;
+    private DefaultTimeBar bar;
+    private ImageButton play, avatar, like, dislike, save;
+    private Button subscribe;
     private OkHttpDataSource.Factory http;
+    private SurfaceRows relatedRows;
 
     private Video video;
     private StreamInfo info;
-    private List<Video> related = new ArrayList<>();
-    private boolean progressive;
+    private Watch watch;
+    private Tracking tracking;
+    private List<Video> relatedVideos = new ArrayList<>();
+    private boolean progressive, savedLater;
+    private long resumeAt = -1;
     private int generation;
 
-    private final Runnable savePosition = new Runnable() {
+    private final Runnable hide = this::hideOverlay;
+    private final Runnable tick = new Runnable() {
+        @Override public void run() {
+            updateProgress();
+            main.postDelayed(this, 500);
+        }
+    };
+    private final Runnable report = new Runnable() {
         @Override public void run() {
             save();
-            main.postDelayed(this, 10_000);
+            if (tracking != null && player != null && player.isPlaying()) {
+                tracking.watched(player.getCurrentPosition() / 1000.0, Math.max(0, player.getDuration()) / 1000.0, true);
+            }
+            main.postDelayed(this, 20_000);
         }
     };
 
@@ -80,57 +107,114 @@ public class PlayerActivity extends FragmentActivity {
         super.onCreate(state);
         setContentView(R.layout.activity_player);
         view = findViewById(R.id.player);
-        top = findViewById(R.id.top);
+        overlay = findViewById(R.id.overlay);
+        bottom = findViewById(R.id.bottom);
+        related = findViewById(R.id.related);
         title = findViewById(R.id.title);
         meta = findViewById(R.id.meta);
         message = findViewById(R.id.message);
+        position = findViewById(R.id.position);
+        durationText = findViewById(R.id.duration);
+        bar = findViewById(R.id.bar);
+        play = findViewById(R.id.play);
+        avatar = findViewById(R.id.avatar);
+        like = findViewById(R.id.like);
+        dislike = findViewById(R.id.dislike);
+        save = findViewById(R.id.save);
         subscribe = findViewById(R.id.subscribe);
-        later = findViewById(R.id.later);
-
         http = new OkHttpDataSource.Factory(Http.CLIENT).setUserAgent(Http.USER_AGENT);
-        player = new ExoPlayer.Builder(this).build();
-        player.addListener(listener);
-        view.setPlayer(player);
         view.setKeepScreenOn(true);
-        view.setShowNextButton(false);
-        view.setShowPreviousButton(false);
-        view.setShowSubtitleButton(true);
-        view.setControllerShowTimeoutMs(5000);
-        // The first OK shows the controls, as on YouTube; it never pauses by surprise.
-        view.setControllerAutoShow(false);
-        view.setControllerVisibilityListener((PlayerView.ControllerVisibilityListener) visibility -> top.setVisibility(visibility));
-        DefaultTimeBar bar = view.findViewById(androidx.media3.ui.R.id.exo_progress);
-        if (bar != null) bar.setKeyTimeIncrement(10_000);
 
-        findViewById(R.id.quality).setOnClickListener(v -> chooseQuality());
-        findViewById(R.id.channel).setOnClickListener(v -> {
-            if (video != null && video.channelUrl != null) ChannelActivity.start(this, video.channelUrl);
+        bar.setKeyTimeIncrement(10_000);
+        bar.addListener(new TimeBar.OnScrubListener() {
+            @Override public void onScrubStart(@NonNull TimeBar b, long p) { keepOverlay(); }
+            @Override public void onScrubMove(@NonNull TimeBar b, long p) { position.setText(Text.duration(p / 1000)); keepOverlay(); }
+            @Override public void onScrubStop(@NonNull TimeBar b, long p, boolean canceled) { if (!canceled && player != null) player.seekTo(p); }
         });
+        play.setOnClickListener(v -> togglePlay());
         findViewById(R.id.next).setOnClickListener(v -> playNext());
+        findViewById(R.id.prev).setOnClickListener(v -> playPrevious());
+        avatar.setOnClickListener(v -> openChannel());
+        findViewById(R.id.description).setOnClickListener(v -> description());
         subscribe.setOnClickListener(v -> toggleSubscription());
-        later.setOnClickListener(v -> {
-            if (video == null) return;
-            Store.toggleWatchLater(video);
-            refreshButtons();
-        });
+        like.setOnClickListener(v -> rate("LIKE"));
+        dislike.setOnClickListener(v -> rate("DISLIKE"));
+        save.setOnClickListener(v -> toggleSave());
+        findViewById(R.id.cc).setOnClickListener(v -> subtitles());
+        findViewById(R.id.settings).setOnClickListener(v -> settings());
+
+        relatedRows = SurfaceRows.of(null, null, null);
+        getSupportFragmentManager().beginTransaction().replace(R.id.related, relatedRows).commitNow();
 
         open((Video) getIntent().getSerializableExtra("video"));
     }
 
-    // ---- loading
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        Video v = (Video) intent.getSerializableExtra("video");
+        if (v != null) {
+            if (video != null) back.add(video);
+            open(v);
+        }
+    }
+
+    // ---- the player: created on screen, released off screen (the TV has one hardware decoder)
+
+    private void createPlayer() {
+        if (player != null) return;
+        player = new ExoPlayer.Builder(this).build();
+        player.addListener(listener);
+        view.setPlayer(player);
+        applyQuality();
+    }
+
+    private void releasePlayer() {
+        if (player == null) return;
+        resumeAt = player.getCurrentPosition();
+        player.release();
+        player = null;
+        view.setPlayer(null);
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        createPlayer();
+        if (info != null && player.getPlaybackState() == Player.STATE_IDLE) prepare(resumeAt);
+        main.post(tick);
+    }
+
+    @Override
+    protected void onStop() {
+        save();
+        if (tracking != null && player != null) tracking.watched(player.getCurrentPosition() / 1000.0, Math.max(0, player.getDuration()) / 1000.0, false);
+        releasePlayer();
+        main.removeCallbacks(tick);
+        main.removeCallbacks(report);
+        super.onStop();
+    }
+
+    // ---- loading a video
 
     private void open(Video v) {
         save();
         video = v;
         info = null;
-        related = new ArrayList<>();
+        watch = null;
+        tracking = null;
+        relatedVideos = new ArrayList<>();
         progressive = false;
+        savedLater = false;
+        resumeAt = -1;
         played.add(v.url);
+        createPlayer();
         player.stop();
         title.setText(v.title);
-        meta.setText(Text.line(v));
+        meta.setText(metaLine());
         refreshButtons();
-        say("Cargando «" + v.title + "»…");
+        related.setVisibility(View.GONE);
+        say("Cargando…");
         int gen = ++generation;
         Bg.run(() -> Yt.stream(v.url), i -> {
             if (gen != generation || isFinishing()) return;
@@ -139,6 +223,14 @@ public class PlayerActivity extends FragmentActivity {
             if (gen != generation) return;
             say("No se pudo abrir el vídeo.\n" + Text.error(e) + "\n\nPulsa ATRÁS para volver.");
         });
+        if (Auth.signedIn() && v.id() != null) {
+            Bg.run(() -> Watch.of(v.id()), w -> {
+                if (gen != generation) return;
+                watch = w;
+                refreshButtons();
+                showRelated();
+            }, e -> { });
+        }
     }
 
     private void start(StreamInfo i) {
@@ -147,30 +239,43 @@ public class PlayerActivity extends FragmentActivity {
         int accountPercent = video.watchedPercent;
         video = Video.of(i);
         if (video.thumb == null) video.thumb = thumb;
-        related = Yt.related(i);
+        if (!Auth.signedIn()) relatedVideos = Yt.related(i);
         Store.watched(video);
         title.setText(video.title);
-        meta.setText(Text.line(video));
+        meta.setText(metaLine());
         refreshButtons();
-        applyQuality();
+        if (!Auth.signedIn()) showRelated();
 
-        MediaSource source = !i.getHlsUrl().isEmpty() ? hls(i) : merged(i);
+        boolean live = i.getStreamType() == StreamType.LIVE_STREAM;
+        long at = live ? C.TIME_UNSET : Store.position(video.url);
+        if (!live && at <= 0 && accountPercent > 0 && accountPercent < 95 && i.getDuration() > 0) {
+            at = i.getDuration() * 1000L * accountPercent / 100;
+        }
+        prepare(at);
+        say(null);
+        showOverlay(false);
+        main.removeCallbacks(report);
+        main.postDelayed(report, 20_000);
+        String id = video.id();
+        long startedAt = Math.max(0, at);
+        int gen = generation;
+        if (id != null) Bg.run(() -> Tracking.start(id), t -> {
+            if (gen != generation || t == null) return;
+            tracking = t;
+            t.started(startedAt / 1000.0);
+        }, e -> { });
+    }
+
+    private void prepare(long at) {
+        if (info == null || player == null) return;
+        MediaSource source = !progressive && !info.getHlsUrl().isEmpty() ? hls(info) : merged(info);
         if (source == null) {
             say("Este vídeo no tiene ninguna versión que se pueda reproducir.");
             return;
         }
-        boolean live = i.getStreamType() == StreamType.LIVE_STREAM;
-        long at = live ? C.TIME_UNSET : Store.position(video.url);
-        // Never watched here, but the account says where it was left (YouTube's own resume bar).
-        if (!live && at <= 0 && accountPercent > 0 && accountPercent < 95 && i.getDuration() > 0) {
-            at = i.getDuration() * 1000L * accountPercent / 100;
-        }
-        player.setMediaSource(source, at > 0 ? at : 0);
+        if (at > 0) player.setMediaSource(source, at); else player.setMediaSource(source);
         player.prepare();
         player.setPlayWhenReady(true);
-        say(null);
-        main.removeCallbacks(savePosition);
-        main.postDelayed(savePosition, 10_000);
     }
 
     private MediaSource hls(StreamInfo i) {
@@ -211,15 +316,19 @@ public class PlayerActivity extends FragmentActivity {
         public void onPlaybackStateChanged(int state) {
             if (state == Player.STATE_ENDED) {
                 save();
-                if (Store.autoplay()) playNext();
-                else view.showController();
+                if (Store.autoplay()) playNext(); else showOverlay(true);
             }
+        }
+
+        @Override
+        public void onIsPlayingChanged(boolean playing) {
+            play.setImageResource(playing ? R.drawable.ic_pause : R.drawable.ic_play);
+            if (playing) scheduleHide();
         }
 
         @Override
         public void onPlayerError(@NonNull PlaybackException error) {
             if (info != null && !progressive) {
-                // The HLS master failed: try the separate streams from the same point.
                 long at = player.getCurrentPosition();
                 MediaSource m = merged(info);
                 if (m != null) {
@@ -233,10 +342,90 @@ public class PlayerActivity extends FragmentActivity {
         }
     };
 
-    // ---- next video
+    // ---- overlay
+
+    private void showOverlay(boolean focusPlay) {
+        boolean wasVisible = overlay.getVisibility() == View.VISIBLE;
+        overlay.setVisibility(View.VISIBLE);
+        bottom.setVisibility(View.VISIBLE);
+        related.setVisibility(View.GONE);
+        findViewById(R.id.top).setVisibility(View.VISIBLE);
+        if (focusPlay || !wasVisible) play.requestFocus();
+        updateProgress();
+        scheduleHide();
+    }
+
+    private void hideOverlay() {
+        if (player == null || !player.isPlaying()) return;
+        overlay.setVisibility(View.GONE);
+        view.requestFocus();
+    }
+
+    private void keepOverlay() {
+        scheduleHide();
+    }
+
+    private void scheduleHide() {
+        main.removeCallbacks(hide);
+        if (related.getVisibility() != View.VISIBLE) main.postDelayed(hide, HIDE_AFTER);
+    }
+
+    private void showRelatedRows() {
+        if (relatedRows.getAdapter() == null || relatedRows.getAdapter().size() == 0) return;
+        main.removeCallbacks(hide);
+        bottom.setVisibility(View.GONE);
+        findViewById(R.id.top).setVisibility(View.GONE);
+        related.setVisibility(View.VISIBLE);
+        related.requestFocus();
+    }
+
+    private void updateProgress() {
+        if (player == null) return;
+        long d = player.getDuration();
+        boolean live = info != null && info.getStreamType() == StreamType.LIVE_STREAM;
+        bar.setDuration(d == C.TIME_UNSET ? 0 : d);
+        bar.setPosition(player.getCurrentPosition());
+        bar.setBufferedPosition(player.getBufferedPosition());
+        position.setText(Text.duration(player.getCurrentPosition() / 1000));
+        durationText.setText(live ? "EN DIRECTO" : d == C.TIME_UNSET ? "" : Text.duration(d / 1000));
+    }
+
+    private void togglePlay() {
+        if (player == null) return;
+        if (player.getPlaybackState() == Player.STATE_ENDED) player.seekTo(0);
+        player.setPlayWhenReady(!player.getPlayWhenReady());
+        scheduleHide();
+    }
+
+    private String metaLine() {
+        StringBuilder b = new StringBuilder();
+        if (video.channel != null) b.append(video.channel);
+        String views = video.views >= 0 ? Text.views(video.views) : null;
+        if (views != null && !views.isEmpty()) b.append(" • ").append(views);
+        if (video.uploaded != null && video.views >= 0) b.append(" • ").append(video.uploaded);
+        else if (video.uploaded != null && b.length() > 0) b.append(" • ").append(video.uploaded);
+        return b.toString();
+    }
+
+    // ---- related and next
+
+    private void showRelated() {
+        Surface s = new Surface();
+        if (watch != null && !watch.related.isEmpty()) {
+            s.shelves.addAll(watch.related);
+            relatedVideos = new ArrayList<>();
+            for (Surface.Shelf shelf : watch.related) for (Object o : shelf.items) if (o instanceof Video) relatedVideos.add((Video) o);
+        } else if (!relatedVideos.isEmpty()) {
+            Surface.Shelf shelf = new Surface.Shelf();
+            shelf.title = "Vídeos relacionados";
+            shelf.items.addAll(relatedVideos);
+            s.shelves.add(shelf);
+        }
+        if (!s.shelves.isEmpty()) relatedRows.show(s);
+    }
 
     private Video nextVideo() {
-        for (Video v : related) if (!played.contains(v.url)) return v;
+        for (Video v : relatedVideos) if (!played.contains(v.url)) return v;
         return null;
     }
 
@@ -246,13 +435,137 @@ public class PlayerActivity extends FragmentActivity {
             Toast.makeText(this, "No hay más vídeos relacionados", Toast.LENGTH_SHORT).show();
             return;
         }
-        Toast.makeText(this, "Siguiente: " + next.title, Toast.LENGTH_SHORT).show();
+        back.add(video);
         open(next);
     }
 
-    // ---- quality
+    private void playPrevious() {
+        if (player != null && player.getCurrentPosition() > 5000) { player.seekTo(0); return; }
+        if (back.isEmpty()) return;
+        open(back.remove(back.size() - 1));
+    }
+
+    // ---- buttons
+
+    private void refreshButtons() {
+        boolean signedIn = Auth.signedIn();
+        like.setVisibility(signedIn ? View.VISIBLE : View.GONE);
+        dislike.setVisibility(signedIn ? View.VISIBLE : View.GONE);
+        String status = watch == null ? "INDIFFERENT" : watch.likeStatus;
+        like.setActivated(status.equals("LIKE"));
+        dislike.setActivated(status.equals("DISLIKE"));
+        save.setActivated(signedIn ? savedLater : video != null && Store.inWatchLater(video.url));
+        boolean subscribed = watch != null && watch.subscription != null ? watch.subscription.subscribed
+                : video != null && video.channelUrl != null && Store.subscribed(video.channelUrl);
+        subscribe.setText(subscribed ? "Suscrito" : "Suscribirse");
+        subscribe.setActivated(subscribed);
+        String picture = watch != null && watch.avatar != null ? watch.avatar
+                : info != null ? Text.thumb(info.getUploaderAvatars()) : null;
+        if (picture != null) Glide.with(this).load(picture).circleCrop().into(avatar);
+        else avatar.setImageResource(R.drawable.ic_subscriptions);
+    }
+
+    private String channelUrl() {
+        if (watch != null && watch.channelUrl != null) return watch.channelUrl;
+        return video == null ? null : video.channelUrl;
+    }
+
+    private void openChannel() {
+        String url = channelUrl();
+        if (url != null) ChannelActivity.start(this, url);
+    }
+
+    private void toggleSubscription() {
+        if (watch != null && watch.subscription != null) {
+            Subscription s = watch.subscription;
+            String ep = s.subscribed ? s.unsubscribe : s.subscribe;
+            if (ep == null) return;
+            Actions.run(this, s.subscribed ? "Suscripción cancelada" : "Te has suscrito", ep, ok -> {
+                if (ok) { s.subscribed = !s.subscribed; refreshButtons(); }
+            });
+            return;
+        }
+        String url = channelUrl();
+        if (url == null) return;
+        String picture = info != null ? Text.thumb(info.getUploaderAvatars()) : null;
+        boolean now = Store.toggleSubscription(Channel.of(url, video.channel, picture));
+        Toast.makeText(this, now ? "Suscrito a " + video.channel : "Suscripción cancelada", Toast.LENGTH_SHORT).show();
+        refreshButtons();
+    }
+
+    private void rate(String status) {
+        if (watch == null || video.id() == null) return;
+        String target = watch.likeStatus.equals(status) ? "INDIFFERENT" : status;
+        Actions.run(this, target.equals("LIKE") ? "Te gusta este vídeo" : target.equals("DISLIKE") ? "No te gusta este vídeo" : "Valoración quitada",
+                Actions.like(video.id(), target), ok -> {
+                    if (ok) { watch.likeStatus = target; refreshButtons(); }
+                });
+    }
+
+    private void toggleSave() {
+        if (video == null) return;
+        if (Auth.signedIn() && video.id() != null) {
+            boolean add = !savedLater;
+            Actions.run(this, add ? "Guardado en Ver más tarde" : "Quitado de Ver más tarde", Actions.watchLater(video.id(), add), ok -> {
+                if (ok) { savedLater = add; refreshButtons(); }
+            });
+        } else {
+            boolean now = Store.toggleWatchLater(video);
+            Toast.makeText(this, now ? "Guardado en Ver más tarde" : "Quitado de Ver más tarde", Toast.LENGTH_SHORT).show();
+            refreshButtons();
+        }
+    }
+
+    private void description() {
+        if (info == null) return;
+        String text = info.getDescription() == null ? "" : Html.fromHtml(info.getDescription().content(), Html.FROM_HTML_MODE_LEGACY).toString();
+        new android.app.AlertDialog.Builder(this).setTitle(video.title)
+                .setMessage(metaLine() + "\n\n" + (text.isEmpty() ? "Sin descripción" : text))
+                .setPositiveButton("Cerrar", null).show();
+    }
+
+    private void subtitles() {
+        if (player == null) return;
+        List<String> labels = new ArrayList<>();
+        List<Runnable> runs = new ArrayList<>();
+        labels.add("Desactivados");
+        runs.add(() -> player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon()
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).build()));
+        for (Tracks.Group g : player.getCurrentTracks().getGroups()) {
+            if (g.getType() != C.TRACK_TYPE_TEXT) continue;
+            for (int t = 0; t < g.length; t++) {
+                String label = g.getTrackFormat(t).label != null ? g.getTrackFormat(t).label
+                        : new java.util.Locale(String.valueOf(g.getTrackFormat(t).language)).getDisplayLanguage(new java.util.Locale("es"));
+                int index = t;
+                labels.add((g.isTrackSelected(t) ? "✓ " : "") + label);
+                runs.add(() -> player.setTrackSelectionParameters(player.getTrackSelectionParameters().buildUpon()
+                        .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                        .setOverrideForType(new TrackSelectionOverride(g.getMediaTrackGroup(), index)).build()));
+            }
+        }
+        if (labels.size() == 1) { Toast.makeText(this, "Este vídeo no tiene subtítulos", Toast.LENGTH_SHORT).show(); return; }
+        Menus.show(this, "Subtítulos", labels, runs);
+    }
+
+    private void settings() {
+        float speed = player == null ? 1f : player.getPlaybackParameters().speed;
+        Menus.show(this, "Ajustes", List.of("Calidad: " + (Store.maxQuality() == 0 ? "automática" : Store.maxQuality() + "p"),
+                "Velocidad: " + (speed == 1f ? "normal" : speed + "x")), List.of(this::chooseQuality, this::chooseSpeed));
+    }
+
+    private void chooseSpeed() {
+        float[] speeds = {0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f};
+        List<String> labels = new ArrayList<>();
+        List<Runnable> runs = new ArrayList<>();
+        for (float s : speeds) {
+            labels.add(s == 1f ? "Normal" : s + "x");
+            runs.add(() -> { if (player != null) player.setPlaybackParameters(new PlaybackParameters(s)); });
+        }
+        Menus.show(this, "Velocidad", labels, runs);
+    }
 
     private void chooseQuality() {
+        if (player == null) return;
         TreeSet<Integer> heights = new TreeSet<>();
         for (Tracks.Group g : player.getCurrentTracks().getGroups()) {
             if (g.getType() != C.TRACK_TYPE_VIDEO) continue;
@@ -261,11 +574,10 @@ public class PlayerActivity extends FragmentActivity {
                 if (g.isTrackSupported(t) && h > 0) heights.add(h);
             }
         }
-        int[] offer = heights.isEmpty() ? Quality.COMMON
-                : heights.descendingSet().stream().mapToInt(Integer::intValue).toArray();
+        int[] offer = heights.isEmpty() ? Quality.COMMON : heights.descendingSet().stream().mapToInt(Integer::intValue).toArray();
         Quality.choose(this, offer, () -> {
             applyQuality();
-            if (progressive && info != null) {
+            if (progressive && info != null && player != null) {
                 long at = player.getCurrentPosition();
                 MediaSource m = merged(info);
                 if (m != null) { player.setMediaSource(m, at); player.prepare(); }
@@ -274,31 +586,12 @@ public class PlayerActivity extends FragmentActivity {
     }
 
     private void applyQuality() {
+        if (player == null) return;
         int q = Store.maxQuality();
         TrackSelectionParameters.Builder b = player.getTrackSelectionParameters().buildUpon();
-        if (q == 0) {
-            b.clearVideoSizeConstraints().setViewportSizeToPhysicalDisplaySize(this, true);
-        } else {
-            // "Up to q": adaptive below it, above the screen's own size if asked.
-            b.clearViewportSizeConstraints().setMinVideoSize(0, 0).setMaxVideoSize(Integer.MAX_VALUE, q);
-        }
+        if (q == 0) b.clearVideoSizeConstraints().setViewportSizeToPhysicalDisplaySize(this, true);
+        else b.clearViewportSizeConstraints().setMinVideoSize(0, 0).setMaxVideoSize(Integer.MAX_VALUE, q);
         player.setTrackSelectionParameters(b.build());
-    }
-
-    // ---- buttons and messages
-
-    private void refreshButtons() {
-        if (video == null) return;
-        subscribe.setText(video.channelUrl != null && Store.subscribed(video.channelUrl) ? "✓ Suscrito" : "Suscribirse");
-        later.setText(Store.inWatchLater(video.url) ? "✓ Ver más tarde" : "Ver más tarde");
-    }
-
-    private void toggleSubscription() {
-        if (video == null || video.channelUrl == null) return;
-        String avatar = info != null ? Text.thumb(info.getUploaderAvatars()) : null;
-        boolean now = Store.toggleSubscription(Channel.of(video.channelUrl, video.channel, avatar));
-        Toast.makeText(this, now ? "Suscrito a " + video.channel : "Suscripción cancelada", Toast.LENGTH_SHORT).show();
-        refreshButtons();
     }
 
     private void say(String text) {
@@ -312,73 +605,73 @@ public class PlayerActivity extends FragmentActivity {
         Store.position(video.url, player.getCurrentPosition(), d == C.TIME_UNSET ? video.duration * 1000 : d);
     }
 
-    // ---- keys
+    // ---- keys, as on YouTube's TV app
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent e) {
-        if (e.getAction() == KeyEvent.ACTION_DOWN) {
-            int k = e.getKeyCode();
-            if (message.getVisibility() == View.VISIBLE && info != null
-                    && (k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER)) {
-                long at = player.getCurrentPosition();
-                say(null);
-                player.setMediaSource(progressive ? merged(info) : hls(info), at);
-                player.prepare();
-                player.setPlayWhenReady(true);
-                return true;
-            }
-            if (k == KeyEvent.KEYCODE_BACK && view.isControllerFullyVisible()) {
-                view.hideController();
-                return true;
-            }
-            if (k == KeyEvent.KEYCODE_MEDIA_NEXT) { playNext(); return true; }
-            // The buttons above and the controls below are one screen: UP and DOWN cross between them.
-            if (k == KeyEvent.KEYCODE_DPAD_UP && view.isControllerFullyVisible() && !top.hasFocus()
-                    && view.findFocus() != null && isOnBottomRow(view.findFocus())) {
-                view.showController();
-                findViewById(R.id.channel).requestFocus();
-                return true;
-            }
-            if (k == KeyEvent.KEYCODE_DPAD_DOWN && top.hasFocus()) {
-                view.showController();
-                View play = view.findViewById(androidx.media3.ui.R.id.exo_play_pause);
-                if (play != null) play.requestFocus();
-                return true;
-            }
-            // Moving around the buttons keeps the controls on screen.
-            if (view.isControllerFullyVisible() && top.hasFocus()) view.showController();
+        if (e.getAction() != KeyEvent.ACTION_DOWN) return super.dispatchKeyEvent(e);
+        int k = e.getKeyCode();
+        boolean visible = overlay.getVisibility() == View.VISIBLE;
+        boolean relatedOn = related.getVisibility() == View.VISIBLE;
+        switch (k) {
+            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE: togglePlay(); showOverlay(false); return true;
+            case KeyEvent.KEYCODE_MEDIA_PLAY: if (player != null) player.play(); return true;
+            case KeyEvent.KEYCODE_MEDIA_PAUSE: if (player != null) player.pause(); showOverlay(false); return true;
+            case KeyEvent.KEYCODE_MEDIA_NEXT: playNext(); return true;
+            case KeyEvent.KEYCODE_MEDIA_PREVIOUS: playPrevious(); return true;
+            case KeyEvent.KEYCODE_MEDIA_FAST_FORWARD: seek(10_000); return true;
+            case KeyEvent.KEYCODE_MEDIA_REWIND: seek(-10_000); return true;
+            default: break;
         }
+        if (message.getVisibility() == View.VISIBLE && info != null
+                && (k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER)) {
+            say(null);
+            prepare(player == null ? 0 : player.getCurrentPosition());
+            return true;
+        }
+        if (k == KeyEvent.KEYCODE_BACK) {
+            if (relatedOn) { showOverlay(true); return true; }
+            if (visible && player != null && player.isPlaying()) { overlay.setVisibility(View.GONE); return true; }
+            return super.dispatchKeyEvent(e);
+        }
+        if (!visible) {
+            if (k == KeyEvent.KEYCODE_DPAD_LEFT || k == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                seek(k == KeyEvent.KEYCODE_DPAD_RIGHT ? 10_000 : -10_000);
+                return true;
+            }
+            if (k == KeyEvent.KEYCODE_DPAD_CENTER || k == KeyEvent.KEYCODE_ENTER || k == KeyEvent.KEYCODE_DPAD_UP
+                    || k == KeyEvent.KEYCODE_DPAD_DOWN) {
+                showOverlay(true);
+                return true;
+            }
+        }
+        if (visible && !relatedOn && k == KeyEvent.KEYCODE_DPAD_DOWN) {
+            View f = getCurrentFocus();
+            if (f != null && f.getParent() == findViewById(R.id.controls)) { showRelatedRows(); return true; }
+        }
+        if (relatedOn && k == KeyEvent.KEYCODE_DPAD_UP && relatedRows.getSelectedPosition() <= 0) {
+            showOverlay(true);
+            return true;
+        }
+        scheduleHide();
         return super.dispatchKeyEvent(e);
     }
 
-    /** The play/pause row is the top of the controls: one more UP leaves them for the buttons. */
-    private boolean isOnBottomRow(View focused) {
-        int id = focused.getId();
-        return id == androidx.media3.ui.R.id.exo_play_pause || id == androidx.media3.ui.R.id.exo_rew_with_amount
-                || id == androidx.media3.ui.R.id.exo_ffwd_with_amount || id == androidx.media3.ui.R.id.exo_prev
-                || id == androidx.media3.ui.R.id.exo_next;
-    }
-
-    // ---- lifecycle
-
-    @Override
-    protected void onPause() {
-        super.onPause();
-        save();
-        player.pause();
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        refreshButtons();
+    private void seek(long by) {
+        if (player == null) return;
+        long d = player.getDuration();
+        long to = Math.max(0, player.getCurrentPosition() + by);
+        if (d != C.TIME_UNSET) to = Math.min(to, d - 1000);
+        player.seekTo(to);
+        showOverlay(false);
+        bar.requestFocus();
     }
 
     @Override
     protected void onDestroy() {
         main.removeCallbacksAndMessages(null);
         generation++;
-        player.release();
+        releasePlayer();
         super.onDestroy();
     }
 }

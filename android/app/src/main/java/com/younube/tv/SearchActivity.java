@@ -19,7 +19,6 @@ import androidx.leanback.app.RowsSupportFragment;
 import androidx.leanback.widget.ArrayObjectAdapter;
 import androidx.leanback.widget.HeaderItem;
 import androidx.leanback.widget.ListRow;
-import androidx.leanback.widget.ListRowPresenter;
 
 import org.schabi.newpipe.extractor.Page;
 
@@ -35,7 +34,7 @@ public class SearchActivity extends FragmentActivity {
     private EditText box;
     private RowsSupportFragment results;
     private ArrayObjectAdapter rows;
-    private CardPresenter cards;
+    private androidx.leanback.widget.PresenterSelector cards;
     private String query = "";
     private Page next;
     private boolean loadingMore;
@@ -47,10 +46,8 @@ public class SearchActivity extends FragmentActivity {
         super.onCreate(state);
         setContentView(R.layout.activity_search);
         box = findViewById(R.id.query);
-        cards = new CardPresenter(null);
-        ListRowPresenter rp = new ListRowPresenter();
-        rp.setShadowEnabled(false);
-        rows = new ArrayObjectAdapter(rp);
+        cards = CardPresenter.selector(null);
+        rows = new ArrayObjectAdapter(RowsUi.presenter());
         results = (RowsSupportFragment) getSupportFragmentManager().findFragmentById(R.id.results);
         results.setAdapter(rows);
         results.setOnItemViewClickedListener((vh, item, rvh, row) -> {
@@ -80,6 +77,7 @@ public class SearchActivity extends FragmentActivity {
         });
         findViewById(R.id.voice).setOnClickListener(v -> voice());
         box.requestFocus();
+        if (getIntent().getBooleanExtra("voice", false)) main.postDelayed(this::voice, 200);
         main.postDelayed(() -> {
             InputMethodManager im = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
             if (im != null) im.showSoftInput(box, InputMethodManager.SHOW_IMPLICIT);

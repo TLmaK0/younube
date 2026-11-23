@@ -12,6 +12,7 @@ public final class Menus {
     private Menus() {}
 
     public static void video(Context c, Video v, Runnable changed) {
+        if (!v.menu.isEmpty()) { youtube(c, v, changed); return; }
         List<String> labels = new ArrayList<>();
         List<Runnable> runs = new ArrayList<>();
         labels.add("Reproducir");
@@ -33,6 +34,20 @@ public final class Menus {
                 Store.forget(v);
                 Store.position(v.url, 0, 0);
                 if (changed != null) changed.run();
+            });
+        }
+        show(c, v.title, labels, runs);
+    }
+
+    /** Signed in: YouTube's own options for the card, run on the account. */
+    static void youtube(Context c, Video v, Runnable changed) {
+        List<String> labels = new ArrayList<>();
+        List<Runnable> runs = new ArrayList<>();
+        for (MenuItem m : v.menu) {
+            labels.add(m.label);
+            runs.add(() -> {
+                if (m.label.equals("Reproducir")) { PlayerActivity.start(c, v); return; }
+                Actions.run(c, m.label, m.endpoint, ok -> { if (ok && changed != null && m.label.startsWith("Quitar")) changed.run(); });
             });
         }
         show(c, v.title, labels, runs);
