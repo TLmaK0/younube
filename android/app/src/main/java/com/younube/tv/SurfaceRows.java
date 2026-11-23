@@ -2,6 +2,8 @@ package com.younube.tv;
 
 import android.os.Bundle;
 
+import android.view.View;
+
 import androidx.leanback.app.RowsSupportFragment;
 import androidx.leanback.widget.ArrayObjectAdapter;
 import androidx.leanback.widget.HeaderItem;
@@ -45,6 +47,32 @@ public class SurfaceRows extends RowsSupportFragment {
     }
 
     public void onLoaded(Loaded l) { loaded = l; }
+
+    private androidx.leanback.widget.BaseGridView.OnKeyInterceptListener keyIntercept;
+
+    /** A key listener that sees the D-pad before the rows do. */
+    public void setOnKeyIntercept(androidx.leanback.widget.BaseGridView.OnKeyInterceptListener l) {
+        keyIntercept = l;
+        if (getVerticalGridView() != null) getVerticalGridView().setOnKeyInterceptListener(l);
+    }
+
+    /** Whether the focus is on the first card of its row. */
+    public boolean atRowStart() {
+        View f = getView() == null ? null : getView().findFocus();
+        for (View p = f; p != null; p = p.getParent() instanceof View ? (View) p.getParent() : null) {
+            if (p instanceof androidx.leanback.widget.HorizontalGridView) {
+                return ((androidx.leanback.widget.HorizontalGridView) p).getSelectedPosition() <= 0;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public void onViewCreated(@androidx.annotation.NonNull android.view.View view, Bundle state) {
+        super.onViewCreated(view, state);
+        RowsUi.align(this);
+        if (keyIntercept != null) getVerticalGridView().setOnKeyInterceptListener(keyIntercept);
+    }
 
     @Override
     public void onCreate(Bundle state) {
@@ -105,7 +133,9 @@ public class SurfaceRows extends RowsSupportFragment {
         generation++;
         clear();
         add(s);
-        if (rows.size() == 0) Rows.now(rows, "", cards, List.of(new Action("Aquí no hay nada todavía", "", null)), "");
+        // A filtered page (Shorts) reads on until it finds its rows: they come later in the feed.
+        if (filter != null && pageMore != null) { morePage(); }
+        else if (rows.size() == 0) Rows.now(rows, "", cards, List.of(new Action("Aquí no hay nada todavía", "", null)), "");
         if (loaded != null) loaded.on(s);
     }
 
@@ -183,6 +213,8 @@ public class SurfaceRows extends RowsSupportFragment {
             loading.remove("page");
             if (gen != generation || !isAdded()) return;
             add(s);
+            if (filter != null && pageMore != null) morePage();
+            else if (filter != null && rows.size() == 0) Rows.now(rows, "", cards, List.of(new Action("No hay Shorts ahora mismo", "", null)), "");
         }, e -> loading.remove("page"));
     }
 }

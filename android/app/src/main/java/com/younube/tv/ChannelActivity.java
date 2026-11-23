@@ -52,16 +52,32 @@ public class ChannelActivity extends FragmentActivity {
         ((TextView) findViewById(R.id.detail)).setText(header.detail);
         Glide.with(this).load(header.avatar).circleCrop().into((ImageView) findViewById(R.id.avatar));
         Button live = findViewById(R.id.live);
-        if (header.liveVideoId != null) {
+        if (header.playVideoId != null) {
             live.setVisibility(android.view.View.VISIBLE);
+            if (header.playLabel != null) live.setText(header.playLabel);
             live.setOnClickListener(v -> {
                 Video video = new Video();
-                video.url = "https://www.youtube.com/watch?v=" + header.liveVideoId;
+                video.url = "https://www.youtube.com/watch?v=" + header.playVideoId;
                 video.title = header.title;
                 PlayerActivity.start(this, video);
             });
         }
         refreshSubscribe();
+    }
+
+    /** Subscribed: the bell's choices and unsubscribing, as the official button offers them. */
+    private void subscribedMenu(Subscription s) {
+        java.util.List<String> labels = new java.util.ArrayList<>();
+        java.util.List<Runnable> runs = new java.util.ArrayList<>();
+        for (MenuItem m : s.bell) {
+            labels.add("Notificaciones: " + m.label);
+            runs.add(() -> Actions.run(this, "Notificaciones: " + m.label, m.endpoint, null));
+        }
+        labels.add("Anular suscripción");
+        runs.add(() -> Actions.run(this, "Suscripción cancelada", s.unsubscribe, ok -> {
+            if (ok) { s.subscribed = false; refreshSubscribe(); }
+        }));
+        Menus.show(this, header.title, labels, runs);
     }
 
     private boolean subscribed() {
@@ -74,11 +90,14 @@ public class ChannelActivity extends FragmentActivity {
         subscribe.setText(on ? "Suscrito" : "Suscribirse");
         subscribe.setActivated(on);
         subscribe.setCompoundDrawablesRelativeWithIntrinsicBounds(on ? R.drawable.ic_bell_small : 0, 0, 0, 0);
+        subscribe.setCompoundDrawableTintList(subscribe.getTextColors());
+        subscribe.setCompoundDrawablePadding(on ? Math.round(6 * getResources().getDisplayMetrics().density) : 0);
     }
 
     private void toggle() {
         if (Auth.signedIn() && header != null && header.subscription != null) {
             Subscription s = header.subscription;
+            if (s.subscribed) { subscribedMenu(s); return; }
             String ep = s.subscribed ? s.unsubscribe : s.subscribe;
             if (ep == null) return;
             Actions.run(this, s.subscribed ? "Suscripción cancelada" : "Te has suscrito", ep, ok -> {
@@ -89,5 +108,11 @@ public class ChannelActivity extends FragmentActivity {
             Toast.makeText(this, now ? "Suscrito a " + channel.name : "Suscripción cancelada", Toast.LENGTH_SHORT).show();
             refreshSubscribe();
         }
+    }
+
+    @Override
+    protected void onStop() {
+        Preview.stop();
+        super.onStop();
     }
 }

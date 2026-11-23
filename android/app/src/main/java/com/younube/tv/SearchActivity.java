@@ -174,4 +174,10 @@ public class SearchActivity extends FragmentActivity {
         InputMethodManager im = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
         if (im != null) im.hideSoftInputFromWindow(box.getWindowToken(), 0);
     }
+
+    @Override
+    protected void onStop() {
+        Preview.stop();
+        super.onStop();
+    }
 }

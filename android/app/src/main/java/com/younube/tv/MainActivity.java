@@ -55,9 +55,18 @@ public class MainActivity extends FragmentActivity {
         setContentView(R.layout.activity_main);
         rail = findViewById(R.id.rail);
         buildRail();
-        getWindow().getDecorView().getViewTreeObserver().addOnGlobalFocusChangeListener((old, now) -> setOpen(now != null && isInRail(now)));
+        getWindow().getDecorView().getViewTreeObserver().addOnGlobalFocusChangeListener((old, now) -> {
+            boolean inRail = now != null && isInRail(now);
+            // Coming from the content, the rail opens on the current section, as the official one.
+            if (inRail && old != null && !isInRail(old) && current != null && now != current.view) {
+                current.view.requestFocus();
+                return;
+            }
+            setOpen(inRail);
+        });
         show(entries.get(1)); // Inicio
-        entries.get(1).view.requestFocus();
+        // As the official app: the focus starts on the first card, the rail stays closed.
+        rail.post(() -> rail.postDelayed(this::focusContent, 600));
     }
 
     @Override
@@ -200,5 +209,11 @@ public class MainActivity extends FragmentActivity {
 
     private int dp(int v) {
         return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
+    @Override
+    protected void onStop() {
+        Preview.stop();
+        super.onStop();
     }
 }

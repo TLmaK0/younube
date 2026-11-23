@@ -14,7 +14,7 @@ import com.bumptech.glide.Glide;
 
 /** Every card, drawn as YouTube's TV app draws it: videos, pages, channels, actions, suggestions. */
 public class CardPresenter extends Presenter {
-    private static final int VIDEO = 0, CHANNEL = 1;
+    private static final int VIDEO = 0, CHANNEL = 1, SHORT = 2;
     private final Runnable onLibraryChanged;
     private final int kind;
 
@@ -31,15 +31,17 @@ public class CardPresenter extends Presenter {
     public static androidx.leanback.widget.PresenterSelector selector(Runnable onLibraryChanged) {
         CardPresenter video = new CardPresenter(onLibraryChanged, VIDEO);
         CardPresenter channel = new CardPresenter(onLibraryChanged, CHANNEL);
+        CardPresenter shortCard = new CardPresenter(onLibraryChanged, SHORT);
         return new androidx.leanback.widget.PresenterSelector() {
             @Override
             public Presenter getPresenter(Object item) {
-                return item instanceof Channel ? channel : video;
+                if (item instanceof Channel) return channel;
+                return item instanceof Video && ((Video) item).isShort ? shortCard : video;
             }
 
             @Override
             public Presenter[] getPresenters() {
-                return new Presenter[]{video, channel};
+                return new Presenter[]{video, channel, shortCard};
             }
         };
     }
@@ -47,7 +49,14 @@ public class CardPresenter extends Presenter {
     @Override
     public ViewHolder onCreateViewHolder(ViewGroup parent) {
         int layout = kind == CHANNEL ? R.layout.card_channel : R.layout.card_video;
-        return new ViewHolder(LayoutInflater.from(parent.getContext()).inflate(layout, parent, false));
+        View v = LayoutInflater.from(parent.getContext()).inflate(layout, parent, false);
+        if (kind == SHORT) {
+            // Shorts are vertical cards, as in the official Shorts rows.
+            float d = parent.getResources().getDisplayMetrics().density;
+            v.getLayoutParams().width = Math.round(153 * d);
+            v.findViewById(R.id.frame).getLayoutParams().height = Math.round(272 * d);
+        }
+        return new ViewHolder(v);
     }
 
     @Override
@@ -58,6 +67,7 @@ public class CardPresenter extends Presenter {
         TextView title = v.findViewById(R.id.title);
         TextView channel = v.findViewById(R.id.channel);
         v.setOnLongClickListener(null);
+        v.setOnFocusChangeListener(null);
         if (item instanceof Channel) {
             Channel ch = (Channel) item;
             title.setText(ch.name);
@@ -85,7 +95,7 @@ public class CardPresenter extends Presenter {
             if (video.live) show(duration, "EN DIRECTO", 0xFFCC0000);
             else if (video.duration > 0) show(duration, Text.duration(video.duration), 0xCC000000);
             int pct = video.watchedPercent > 0 ? video.watchedPercent : Math.round(Store.progress(video.url) * 100);
-            if (pct > 0) {
+            if (pct > 0 && !video.live) {
                 v.findViewById(R.id.frame).post(() -> {
                     progress.getLayoutParams().width = (v.findViewById(R.id.frame).getWidth() - 4) * Math.min(pct, 100) / 100;
                     progress.requestLayout();
@@ -94,13 +104,24 @@ public class CardPresenter extends Presenter {
             if (video.badges != null) for (String b : video.badges.split("\u0000")) badges.addView(badge(c, b));
             load(c, video.thumb, thumb);
             v.setOnLongClickListener(x -> { Menus.video(c, video, onLibraryChanged); return true; });
+            v.setOnFocusChangeListener((x, has) -> { if (has) Preview.focus(v, video); else Preview.blur(v); });
         } else if (item instanceof Playlist) {
             Playlist p = (Playlist) item;
-            title.setText(p.title);
+            title.setText(p.gradient != null ? "" : p.title);
             channel.setText(p.detail);
             meta.setText("");
             if (p.thumb == null) { center.setVisibility(View.VISIBLE); center.setText(p.title); }
-            load(c, p.thumb, thumb);
+            if (p.gradient != null) {
+                android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.RIGHT_LEFT, p.gradient);
+                g.setCornerRadius(12 * c.getResources().getDisplayMetrics().density);
+                thumb.setImageDrawable(g);
+                center.setTextSize(26);
+                center.setTypeface(null, android.graphics.Typeface.BOLD);
+            } else {
+                center.setTextSize(20);
+                load(c, p.thumb, thumb);
+            }
         } else if (item instanceof Action) {
             Action a = (Action) item;
             title.setText(a.title);
@@ -121,6 +142,7 @@ public class CardPresenter extends Presenter {
     public void onUnbindViewHolder(ViewHolder vh) {
         ImageView thumb = vh.view.findViewById(R.id.thumb);
         Glide.with(vh.view.getContext().getApplicationContext()).clear(thumb);
+        Preview.blur(vh.view);
         vh.view.setOnLongClickListener(null);
     }
 

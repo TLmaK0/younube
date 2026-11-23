@@ -28,7 +28,7 @@ public final class Surface {
     }
 
     public static final class Header {
-        public String title, avatar, banner, detail, channelId, liveVideoId;
+        public String title, avatar, banner, detail, channelId, playVideoId, playLabel;
         public Subscription subscription;
     }
 
@@ -176,7 +176,10 @@ public final class Surface {
         Innertube.all(h, "buttonRenderer", buttons);
         for (JSONObject button : buttons) {
             JSONObject watch = Innertube.find(button, "watchEndpoint");
-            if (watch != null && watch.has("videoId")) out.liveVideoId = watch.optString("videoId");
+            if (watch != null && watch.has("videoId") && out.playVideoId == null) {
+                out.playVideoId = watch.optString("videoId");
+                out.playLabel = Innertube.text(button.optJSONObject("text")); // "Ver en directo", "Reproducir mix"…
+            }
         }
         return out;
     }

@@ -72,6 +72,9 @@ public final class Actions {
             body.put("channelIds", s.optJSONArray("channelIds"));
             if (s.has("params")) body.put("params", s.optString("params"));
             Innertube.call(sub ? "subscription/subscribe" : "subscription/unsubscribe", body);
+        } else if (e.has("modifyChannelNotificationPreferenceEndpoint")) {
+            body.put("params", e.optJSONObject("modifyChannelNotificationPreferenceEndpoint").optString("params"));
+            Innertube.call("notification/modify_channel_preference", body);
         } else {
             throw new IOException("acción no disponible en YouNube");
         }

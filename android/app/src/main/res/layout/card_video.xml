@@ -11,8 +11,7 @@
         android:id="@+id/frame"
         android:layout_width="match_parent"
         android:layout_height="203dp"
-        android:duplicateParentState="true"
-        android:foreground="@drawable/card_focus">
+        android:duplicateParentState="true">
 
         <ImageView
             android:id="@+id/thumb"
@@ -55,6 +54,14 @@
             android:textColor="#F1F1F1"
             android:textSize="20sp"
             android:visibility="gone" />
+
+        <!-- The focus outline, last so it stays over the preview video too. -->
+        <View
+            android:id="@+id/ring"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/card_focus"
+            android:duplicateParentState="true" />
     </FrameLayout>
 
     <TextView

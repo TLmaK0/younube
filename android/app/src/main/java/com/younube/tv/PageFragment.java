@@ -96,6 +96,42 @@ public class PageFragment extends Fragment {
             surface.onLoaded(null);
         });
         surface.load("FEsubscriptions", null);
+        TextView title = view.findViewById(R.id.title);
+        View rule = view.findViewById(R.id.side_rule);
+        // As the official page: in the videos, the channel list folds and the title names the channel.
+        view.getViewTreeObserver().addOnGlobalFocusChangeListener((old, now) -> {
+            if (now == null || getView() == null) return;
+            boolean inRows = isInside(now, view.findViewById(R.id.rows));
+            boolean inSide = isInside(now, side);
+            if (inRows && side.getVisibility() == View.VISIBLE) {
+                side.setVisibility(View.GONE);
+                rule.setVisibility(View.GONE);
+                TabAdapter a = (TabAdapter) side.getAdapter();
+                Surface.Tab t = a == null ? null : a.tabs.get(a.selected);
+                title.setTextSize(20);
+                title.setTypeface(null, android.graphics.Typeface.NORMAL);
+                title.setText(t == null || t.all ? "Todas las suscripciones" : t.title);
+            } else if (inSide) {
+                title.setTextSize(27);
+                title.setTypeface(null, android.graphics.Typeface.BOLD);
+                title.setText(requireArguments().getString("title"));
+            }
+        });
+        surface.setOnKeyIntercept(e -> {
+            if (e.getAction() != android.view.KeyEvent.ACTION_DOWN || e.getKeyCode() != android.view.KeyEvent.KEYCODE_DPAD_LEFT
+                    || side.getVisibility() == View.VISIBLE || !surface.atRowStart()) return false;
+            side.setVisibility(View.VISIBLE);
+            rule.setVisibility(View.VISIBLE);
+            TabAdapter a = (TabAdapter) side.getAdapter();
+            side.setSelectedPosition(a == null ? 0 : a.selected);
+            side.requestFocus();
+            return true;
+        });
+    }
+
+    private static boolean isInside(View v, View parent) {
+        for (View p = v; p != null; p = p.getParent() instanceof View ? (View) p.getParent() : null) if (p == parent) return true;
+        return false;
     }
 
     private class TabAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
@@ -120,6 +156,10 @@ public class PageFragment extends Fragment {
         public void onBindViewHolder(@NonNull RecyclerView.ViewHolder h, int position) {
             Surface.Tab t = tabs.get(position);
             View v = h.itemView;
+            boolean separator = !t.all && t.browseId == null && t.continuation == null;
+            v.setFocusable(!separator);
+            v.findViewById(R.id.icon).setVisibility(separator ? View.GONE : View.VISIBLE);
+            ((TextView) v.findViewById(R.id.label)).setTextSize(separator ? 13 : 16);
             ((TextView) v.findViewById(R.id.label)).setText(t.title);
             ImageView icon = v.findViewById(R.id.icon);
             v.findViewById(R.id.dot).setVisibility(t.fresh ? View.VISIBLE : View.GONE);

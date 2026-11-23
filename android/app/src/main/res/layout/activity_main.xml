@@ -22,12 +22,18 @@
         android:paddingEnd="8dp"
         android:paddingBottom="20dp">
 
-        <LinearLayout
-            android:id="@+id/rail_items"
+        <ScrollView
             android:layout_width="wrap_content"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:orientation="vertical" />
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/rail_items"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </ScrollView>
 
         <LinearLayout
             android:id="@+id/rail_bottom"

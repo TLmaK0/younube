@@ -11,4 +11,5 @@ public class Playlist implements Serializable {
     public String thumb;
     public String detail;
     public ArrayList<MenuItem> menu = new ArrayList<>();
+    public int[] gradient; // the shortcut tiles of Mi biblioteca: a coloured card with the title on it
 }

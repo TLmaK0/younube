@@ -176,7 +176,11 @@ public final class Yt {
     // ---- watching
 
     public static StreamInfo stream(String url) throws Exception {
-        return StreamInfo.getInfo(YT, url);
+        StreamInfo hit = (StreamInfo) cached("stream:" + url);
+        if (hit != null) return hit;
+        StreamInfo info = StreamInfo.getInfo(YT, url);
+        remember("stream:" + url, info);
+        return info;
     }
 
     public static List<Video> related(StreamInfo info) {

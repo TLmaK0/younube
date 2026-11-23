@@ -58,6 +58,7 @@ import java.util.TreeSet;
 @OptIn(markerClass = UnstableApi.class)
 public class PlayerActivity extends FragmentActivity {
     public static void start(Context c, Video v) {
+        Preview.stop();
         c.startActivity(new Intent(c, PlayerActivity.class).putExtra("video", v)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
     }
@@ -163,6 +164,7 @@ public class PlayerActivity extends FragmentActivity {
 
     private void createPlayer() {
         if (player != null) return;
+        Preview.stop();
         player = new ExoPlayer.Builder(this).build();
         player.addListener(listener);
         view.setPlayer(player);
@@ -478,6 +480,20 @@ public class PlayerActivity extends FragmentActivity {
     private void toggleSubscription() {
         if (watch != null && watch.subscription != null) {
             Subscription s = watch.subscription;
+            if (s.subscribed) {
+                List<String> labels = new ArrayList<>();
+                List<Runnable> runs = new ArrayList<>();
+                for (MenuItem m : s.bell) {
+                    labels.add("Notificaciones: " + m.label);
+                    runs.add(() -> Actions.run(this, "Notificaciones: " + m.label, m.endpoint, null));
+                }
+                labels.add("Anular suscripción");
+                runs.add(() -> Actions.run(this, "Suscripción cancelada", s.unsubscribe, ok -> {
+                    if (ok) { s.subscribed = false; refreshButtons(); }
+                }));
+                Menus.show(this, watch.channel == null ? "Canal" : watch.channel, labels, runs);
+                return;
+            }
             String ep = s.subscribed ? s.unsubscribe : s.subscribe;
             if (ep == null) return;
             Actions.run(this, s.subscribed ? "Suscripción cancelada" : "Te has suscrito", ep, ok -> {

@@ -24,6 +24,7 @@ public final class Cards {
         String type = tile.optString("contentType");
         JSONObject meta = Innertube.find(tile.optJSONObject("metadata"), "tileMetadataRenderer");
         JSONObject header = Innertube.find(tile.optJSONObject("header"), "tileHeaderRenderer");
+        if (meta == null && header != null) meta = Innertube.find(header.optJSONArray("thumbnailOverlays"), "tileMetadataRenderer");
         String title = meta == null ? null : Innertube.text(meta.optJSONObject("title"));
         List<String> lines = lines(meta);
         String thumb = header == null ? null : Innertube.thumb(header.optJSONObject("thumbnail"), 360);
@@ -33,7 +34,8 @@ public final class Cards {
         JSONObject reel = Innertube.find(select, "reelWatchEndpoint");
         JSONObject browse = Innertube.find(select, "browseEndpoint");
 
-        if (type.equals("TILE_CONTENT_TYPE_CHANNEL") || (browse != null && browse.optString("browseId").startsWith("UC") && watch == null)) {
+        boolean toChannel = browse != null && browse.optString("browseId").startsWith("UC");
+        if (watch == null && (toChannel || (browse == null && type.equals("TILE_CONTENT_TYPE_CHANNEL")))) {
             String id = browse != null ? browse.optString("browseId") : tile.optString("contentId");
             Channel c = Channel.of("https://www.youtube.com/channel/" + id, title, thumb);
             c.detail = lines.isEmpty() ? null : lines.get(0);
@@ -51,6 +53,7 @@ public final class Cards {
             p.thumb = thumb;
             p.detail = String.join(" · ", lines);
             p.menu = menu;
+            p.gradient = gradient(header == null ? null : header.optString("backgroundGradient", null));
             return p;
         }
         if (videoId == null) return null;
@@ -69,16 +72,37 @@ public final class Cards {
             JSONObject be = b == null ? null : Innertube.find(b, "browseEndpoint");
             if (be != null && be.optString("browseId").startsWith("UC")) v.channelUrl = "https://www.youtube.com/channel/" + be.optString("browseId");
         }
-        if (reel != null && v.uploaded == null) v.uploaded = "Short";
+        v.isShort = reel != null || type.equals("TILE_CONTENT_TYPE_SHORTS");
+        if (v.isShort && v.uploaded == null) v.uploaded = null;
         return v;
+    }
+
+    /** The two colours of "linear-gradient(270deg, #7B3EDB 0%, #36008C 100%)", or null. */
+    static int[] gradient(String css) {
+        if (css == null) return null;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("#([0-9A-Fa-f]{6})").matcher(css);
+        List<Integer> colors = new ArrayList<>();
+        while (m.find()) colors.add(0xFF000000 | Integer.parseInt(m.group(1), 16));
+        return colors.size() < 2 ? null : new int[]{colors.get(0), colors.get(1)};
     }
 
     static ArrayList<MenuItem> menu(JSONObject command) {
         ArrayList<MenuItem> out = new ArrayList<>();
         if (command == null) return out;
         List<JSONObject> items = new ArrayList<>();
-        Innertube.all(command, "menuServiceItemRenderer", items);
-        Innertube.all(command, "menuNavigationItemRenderer", items);
+        JSONObject menu = Innertube.find(command, "menuRenderer");
+        JSONArray list = menu == null ? null : menu.optJSONArray("items");
+        if (list != null) {
+            for (int i = 0; i < list.length(); i++) {
+                JSONObject entry = list.optJSONObject(i);
+                JSONObject it = entry.optJSONObject("menuServiceItemRenderer");
+                if (it == null) it = entry.optJSONObject("menuNavigationItemRenderer");
+                if (it != null) items.add(it);
+            }
+        } else {
+            Innertube.all(command, "menuServiceItemRenderer", items);
+            Innertube.all(command, "menuNavigationItemRenderer", items);
+        }
         for (JSONObject it : items) {
             String label = Innertube.text(it.optJSONObject("text"));
             JSONObject ep = it.optJSONObject("serviceEndpoint");

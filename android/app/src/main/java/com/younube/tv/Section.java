@@ -28,6 +28,12 @@ public class Section extends RowsSupportFragment {
     }
 
     @Override
+    public void onViewCreated(@androidx.annotation.NonNull android.view.View view, Bundle state) {
+        super.onViewCreated(view, state);
+        RowsUi.align(this);
+    }
+
+    @Override
     public void onCreate(Bundle state) {
         super.onCreate(state);
         id = requireArguments().getLong("id");

@@ -24,6 +24,7 @@ public class Video implements Serializable {
     public long date;       // epoch millis of the upload, 0 when unknown (feed sorting)
     public int watchedPercent; // from the account (0 when unknown)
     public String badges;      // "Nuevo", "4K"… as YouTube shows them on the card
+    public boolean isShort;    // a Short: drawn as a vertical card
     public java.util.ArrayList<MenuItem> menu = new java.util.ArrayList<>(); // YouTube's own options, when signed in
 
     public String id() {
