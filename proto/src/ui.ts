@@ -1,7 +1,8 @@
 // Sizes are those of YouTube's TV app screenshots (android/art/reference, 1280x720), scaled to the screen.
 import { Dimensions } from 'react-native';
 
-const { width } = Dimensions.get('window');
+// The webOS simulator opens the app's view at 0x0 and sizes it later: fall back to the screen.
+const width = Dimensions.get('window').width || Dimensions.get('screen').width || 1920;
 const scale = width / 1280;
 
 /** A length of the 1280x720 reference screenshots, on this screen. */

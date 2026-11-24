@@ -1,6 +1,7 @@
 // YouNube's core, the same on every platform (issue #73): YouTube's TV pages read as rows of cards,
 // login with a TV code, and the stream to play. Ported from the Android app's Surface/Cards/Innertube.
 import { Innertube, Platform } from 'youtubei.js';
+import './net';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // youtubei.js leaves running YouTube's player script (signature and `n` deciphering) to the platform.

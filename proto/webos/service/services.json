@@ -1,0 +1,5 @@
+{
+  "id": "com.younube.proto.service",
+  "description": "fetch without CORS",
+  "services": [{ "name": "com.younube.proto.service" }]
+}

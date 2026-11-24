@@ -1,0 +1,12 @@
+{
+  "id": "com.younube.proto",
+  "version": "0.0.1",
+  "vendor": "YouNube",
+  "type": "web",
+  "main": "index.html",
+  "title": "YouNube",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "resolution": "1920x1080",
+  "disableBackHistoryAPI": true
+}

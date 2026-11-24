@@ -1,8 +1,9 @@
 // The player, as YouTube's TV app: the video full screen; OK shows the title, the bar and the buttons;
 // LEFT/RIGHT on the bar seek, faster the longer they are held (as #70 on Android). Issue #73 prototype.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, BackHandler, Platform, Pressable, StyleSheet, Text, useTVEventHandler, View } from 'react-native';
-import VideoView, { VideoRef } from 'react-native-video';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useBack, useRemote } from './tv';
+import { Video as VideoView, VideoHandle } from './Video';
 import { Icon } from './Icon';
 import { C, u } from './ui';
 import { Stream, stream, Video } from './youtube';
@@ -18,7 +19,7 @@ export function Player({ video, onBack }: { video: Video; onBack: () => void }) 
   const [scrub, setScrub] = useState<number | null>(null); // where the bar is going while seeking
   const [overlay, setOverlay] = useState(true);
   const [barFocused, setBarFocused] = useState(false);
-  const ref = useRef<VideoRef>(null);
+  const ref = useRef<VideoHandle>(null);
   const hide = useRef<ReturnType<typeof setTimeout> | null>(null);
   const seekDone = useRef<ReturnType<typeof setTimeout> | null>(null);
   const held = useRef({ key: '', since: 0, last: 0 });
@@ -35,16 +36,17 @@ export function Player({ video, onBack }: { video: Video; onBack: () => void }) 
 
   useEffect(() => {
     keepOverlay();
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+  }, [keepOverlay]);
+  useBack(
+    useCallback(() => {
       if (overlayRef.current) {
         setOverlay(false);
         return true;
       }
       onBack();
       return true;
-    });
-    return () => sub.remove();
-  }, [keepOverlay, onBack]);
+    }, [onBack]),
+  );
   const overlayRef = useRef(overlay);
   overlayRef.current = overlay;
 
@@ -80,11 +82,7 @@ export function Player({ video, onBack }: { video: Video; onBack: () => void }) 
   };
   const scrubRef = useRef<number | null>(null);
 
-  useTVEventHandler(evt => {
-    // Android TV sends each key twice, down (0) and up (1); tvOS sends presses once, as 1 (checked
-    // on the simulator): act on Android's down and on everything tvOS sends but a press's start.
-    if (!evt || evt.eventKeyAction === (Platform.OS === 'android' ? 1 : 0)) return;
-    const t = evt.eventType;
+  useRemote(t => {
     if (t === 'playPause') {
       setPaused(p => !p);
       keepOverlay();
@@ -92,7 +90,7 @@ export function Player({ video, onBack }: { video: Video; onBack: () => void }) 
       seekBy(t);
     } else if (overlayRef.current && barFocused && (t === 'left' || t === 'right')) {
       seekBy(t);
-    } else if (t === 'select' || t === 'up' || t === 'down' || t === 'left' || t === 'right') {
+    } else {
       keepOverlay();
     }
   });
@@ -105,16 +103,15 @@ export function Player({ video, onBack }: { video: Video; onBack: () => void }) 
       {s ? (
         <VideoView
           ref={ref}
-          source={{ uri: s.url, type: 'm3u8' } as any}
+          url={s.url}
           style={StyleSheet.absoluteFill}
           paused={paused}
-          resizeMode="contain"
-          onProgress={p => {
-            setPos(p.currentTime);
-            setLen(s.live ? p.seekableDuration : p.playableDuration > 0 ? Math.max(len, p.seekableDuration) : len);
+          onProgress={(time, seekable) => {
+            setPos(time);
+            if (s.live || seekable > len) setLen(seekable);
           }}
-          onLoad={d => setLen(s.live ? d.duration || 0 : d.duration)}
-          onError={e => setError(JSON.stringify(e.error).slice(0, 300))}
+          onLoad={d => setLen(d)}
+          onError={setError}
         />
       ) : null}
       {!s && !error ? <ActivityIndicator color="#fff" size="large" style={st.center} /> : null}

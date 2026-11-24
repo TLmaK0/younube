@@ -1,6 +1,7 @@
 // YouNube on React Native for TV: one codebase for Android TV, Apple TV and webOS (issue #73 prototype).
 import React, { useCallback, useEffect, useState } from 'react';
-import { Platform, Settings, StatusBar, View } from 'react-native';
+import { StatusBar, View } from 'react-native';
+import { videoToPlay } from './src/launch';
 import { Home } from './src/Home';
 import { Login } from './src/Login';
 import { Player } from './src/Player';
@@ -17,9 +18,8 @@ export default function App() {
   }, []);
   useEffect(() => {
     signedIn().then(setAccount, () => {});
-    // Testing on the Apple TV simulator, where keys can't be sent: `simctl launch … -play <videoId>`.
-    const play = Platform.OS === 'ios' ? Settings.get('play') : null;
-    if (typeof play === 'string' && play) setScreen({ name: 'player', video: { kind: 'video', id: play, title: '' } });
+    const play = videoToPlay();
+    if (play) setScreen({ name: 'player', video: { kind: 'video', id: play, title: '' } });
   }, []);
   return (
     <View style={{ flex: 1, backgroundColor: '#0f0f0f' }}>

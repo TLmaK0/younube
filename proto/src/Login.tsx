@@ -1,6 +1,7 @@
 // Sign in with a TV code, as the Android app's LoginActivity (issue #73 prototype).
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, BackHandler, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { useBack } from './tv';
 import { C, u } from './ui';
 import { signIn } from './youtube';
 
@@ -10,12 +11,13 @@ export function Login({ onDone }: { onDone: () => void }) {
 
   useEffect(() => {
     signIn((c, url) => setCode({ code: c, url })).then(onDone, e => setError(String(e?.message ?? e)));
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+  }, [onDone]);
+  useBack(
+    useCallback(() => {
       onDone();
       return true;
-    });
-    return () => sub.remove();
-  }, [onDone]);
+    }, [onDone]),
+  );
 
   return (
     <View style={s.screen}>

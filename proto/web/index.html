@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>YouNube</title>
+    <style>
+      html, body, #root { margin: 0; height: 100%; background: #0f0f0f; overflow: hidden; }
+      body { font-family: Roboto, "LG Smart UI", system-ui, sans-serif; }
+      #root { display: flex; }
+      [tabindex="0"]:focus { outline: none; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script>
+      // On a TV there is no console at hand: show load errors on screen.
+      function shownError(m) { var d = document.createElement('pre'); d.style.cssText = 'position:fixed;left:8px;top:8px;right:8px;color:#f88;font:14px monospace;white-space:pre-wrap;z-index:99'; d.textContent = m; document.body.appendChild(d); }
+      window.onerror = function (m, src, line, col, e) { shownError(m + ' @' + line + ':' + col + '\n' + (e && e.stack || '')); };
+      window.onunhandledrejection = function (e) { shownError('unhandled: ' + (e.reason && (e.reason.stack || e.reason.message) || e.reason)); };
+    </script>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>
