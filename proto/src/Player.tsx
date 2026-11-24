@@ -1,12 +1,13 @@
 // The player, as YouTube's TV app: the video full screen; OK shows the title, the bar and the buttons;
 // LEFT/RIGHT on the bar seek, faster the longer they are held (as #70 on Android). Issue #73 prototype.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Dimensions, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useBack, useRemote } from './tv';
 import { Video as VideoView, VideoHandle } from './Video';
 import { Icon } from './Icon';
 import { C, u } from './ui';
-import { Stream, stream, Video } from './youtube';
+import { Frame, frameAt, Stream, stream, Video } from './youtube';
 
 const HIDE_AFTER = 5000;
 
@@ -25,13 +26,17 @@ export function Player({ video, onBack }: { video: Video; onBack: () => void }) 
   const ref = useRef<VideoHandle>(null);
   const hide = useRef<ReturnType<typeof setTimeout> | null>(null);
   const seekDone = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [preview, setPreview] = useState<{ at: number; frame: Frame | null } | null>(null);
+  const previewHide = useRef<ReturnType<typeof setTimeout> | null>(null);
   const held = useRef({ key: '', since: 0, last: 0 });
 
   useEffect(() => {
     stream(video.id).then(setS, e => setError(String(e?.message ?? e)));
   }, [video.id]);
 
+  const shownAt = useRef(0);
   const keepOverlay = useCallback(() => {
+    if (!overlayRef.current) shownAt.current = Date.now();
     setOverlay(true);
     if (hide.current) clearTimeout(hide.current);
     hide.current = setTimeout(() => setOverlay(false), HIDE_AFTER);
@@ -73,6 +78,7 @@ export function Player({ video, onBack }: { video: Video; onBack: () => void }) 
     const from = scrubRef.current ?? pos;
     const to = Math.max(0, Math.min(len ? len - 1 : from + by, from + by));
     setScrub(to);
+    showPreview(to);
     scrubRef.current = to;
     keepOverlay();
     if (seekDone.current) clearTimeout(seekDone.current);
@@ -80,6 +86,8 @@ export function Player({ video, onBack }: { video: Video; onBack: () => void }) 
       ref.current?.seek(to);
       setPos(to);
       setScrub(null);
+      if (previewHide.current) clearTimeout(previewHide.current);
+      previewHide.current = setTimeout(() => setPreview(null), 1200); // as the Android app: a moment after
       scrubRef.current = null;
     }, 600);
   };
@@ -106,6 +114,15 @@ export function Player({ video, onBack }: { video: Video; onBack: () => void }) 
     },
   );
   useEffect(() => () => { if (holding.current) clearInterval(holding.current); }, []);
+
+  /** The frame of the position being sought, from YouTube's storyboard (#75). */
+  function showPreview(at: number) {
+    if (previewHide.current) clearTimeout(previewHide.current);
+    setPreview(p => ({ at, frame: p?.frame ?? null }));
+    const sb = s?.storyboard;
+    if (!sb) return;
+    frameAt(sb, at).then(f => setPreview(p => (p && p.at === at ? { at, frame: f } : p)), () => {});
+  }
 
   const shown = scrub ?? pos;
   // As YouTube's TV app: a live stream at its live edge fills the bar (the window YouTube serves is
@@ -140,13 +157,14 @@ export function Player({ video, onBack }: { video: Video; onBack: () => void }) 
       ) : null}
       {overlay ? (
         <View style={st.overlay}>
-          <View style={st.shadeTop} />
-          <View style={st.shadeBottom} />
+          <Shade top />
+          <Shade />
           <Text style={st.title} numberOfLines={2}>
             {s?.title ?? video.title}
           </Text>
           <Text style={st.meta}>{[s?.channel ?? video.channel, s?.detail].filter(Boolean).join(' • ')}</Text>
           <View style={{ flex: 1 }} />
+          {preview ? <FramePreview frame={preview.frame} pct={pct} label={s?.live ? '-' + clock(Math.max(0, len - preview.at)) : clock(preview.at)} /> : null}
           <View style={st.times}>
             <Text style={st.time}>{s?.live ? 'EN DIRECTO' : clock(shown)}</Text>
             <Text style={st.time}>{s?.live ? (len ? '-' + clock(Math.max(0, len - shown)) : '') : clock(len)}</Text>
@@ -169,6 +187,8 @@ export function Player({ video, onBack }: { video: Video; onBack: () => void }) 
               focusable
               hasTVPreferredFocus
               onPress={() => {
+                // The OK that showed the controls ends on this button: not a press of it.
+                if (Date.now() - shownAt.current < 500) return;
                 setPaused(p => !p);
                 keepOverlay();
               }}
@@ -191,6 +211,49 @@ function Round({ name, onPress }: { name: string; onPress: () => void }) {
   );
 }
 
+/** YouTube's shade behind the controls: dark at the edge, fading out, no visible band (#74). */
+function Shade({ top }: { top?: boolean }) {
+  const h = top ? u(240) : u(330);
+  const id = top ? 'shadeTop' : 'shadeBottom';
+  return (
+    <View pointerEvents="none" style={[st.shade, top ? { top: 0, height: h } : { bottom: 0, height: h }]}>
+      <Svg width="100%" height="100%">
+        <Defs>
+          <LinearGradient id={id} x1="0" y1={top ? '0' : '1'} x2="0" y2={top ? '1' : '0'}>
+            <Stop offset="0" stopColor="#000" stopOpacity={top ? 0.7 : 0.85} />
+            <Stop offset="0.55" stopColor="#000" stopOpacity={top ? 0.3 : 0.45} />
+            <Stop offset="1" stopColor="#000" stopOpacity={0} />
+          </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
+      </Svg>
+    </View>
+  );
+}
+
+const PREVIEW_W = u(224);
+const PREVIEW_H = u(126);
+
+/** The frame above the knob: cut out of its storyboard sheet by a clipped box. */
+function FramePreview({ frame, pct, label }: { frame: Frame | null; pct: number; label: string }) {
+  const barW = Dimensions.get('window').width - 2 * u(64) || 1;
+  const left = Math.max(0, Math.min(barW - PREVIEW_W, (pct / 100) * barW - PREVIEW_W / 2));
+  const k = frame ? PREVIEW_W / frame.w : 1;
+  return (
+    <View style={[st.preview, { marginLeft: left }]}>
+      <View style={st.frame}>
+        {frame ? (
+          <Image
+            source={{ uri: frame.url }}
+            style={{ position: 'absolute', width: frame.sheetW * k, height: frame.sheetH * k, left: -frame.x * k, top: -frame.y * k }}
+          />
+        ) : null}
+      </View>
+      <Text style={st.previewTime}>{label}</Text>
+    </View>
+  );
+}
+
 function clock(sec: number) {
   sec = Math.max(0, Math.floor(sec));
   const h = Math.floor(sec / 3600);
@@ -204,8 +267,10 @@ const st = StyleSheet.create({
   center: { position: 'absolute', top: '45%', alignSelf: 'center' },
   error: { position: 'absolute', top: '40%', left: u(64), right: u(64), color: '#f88', fontSize: u(20), textAlign: 'center' },
   overlay: { ...StyleSheet.absoluteFillObject, paddingHorizontal: u(64), paddingTop: u(64), paddingBottom: u(40) },
-  shadeTop: { position: 'absolute', left: 0, right: 0, top: 0, height: u(200), backgroundColor: 'rgba(0,0,0,0.45)' },
-  shadeBottom: { position: 'absolute', left: 0, right: 0, bottom: 0, height: u(300), backgroundColor: 'rgba(0,0,0,0.55)' },
+  shade: { position: 'absolute', left: 0, right: 0 },
+  preview: { width: PREVIEW_W, alignItems: 'center', marginBottom: u(8) },
+  frame: { width: PREVIEW_W, height: PREVIEW_H, borderRadius: u(8), overflow: 'hidden', borderWidth: u(2), borderColor: '#fff', backgroundColor: '#111' },
+  previewTime: { color: '#fff', fontSize: u(18), fontWeight: '600', marginTop: u(6) },
   title: { color: '#fff', fontSize: u(26), fontWeight: '700', lineHeight: u(38), maxWidth: u(760) },
   meta: { color: '#ddd', fontSize: u(16), marginTop: u(6) },
   times: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: u(10) },

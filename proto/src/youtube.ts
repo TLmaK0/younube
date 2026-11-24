@@ -34,7 +34,13 @@ export type Shelf = { title: string; items: Card[]; grid?: boolean; more?: strin
 export type Tab = { title: string; thumb?: string; continuation?: string; browseId?: string; params?: string; fresh?: boolean; all?: boolean };
 export type Header = { title: string; avatar?: string; banner?: string; detail?: string; playVideoId?: string; playLabel?: string };
 export type Surface = { title?: string; header?: Header; shelves: Shelf[]; tabs: Tab[]; next?: string };
-export type Stream = { url: string; live: boolean; title: string; channel: string; detail: string };
+export type Stream = { url: string; live: boolean; title: string; channel: string; detail: string; storyboard?: Storyboard };
+/** YouTube's storyboard: sheets of small frames (issue #75). */
+export type Storyboard =
+  | { live: false; url: (sheet: number) => string; w: number; h: number; cols: number; rows: number; count: number; interval: number }
+  | { live: true; url: (sheet: number) => string; w: number; h: number; cols: number; rows: number; hls: string };
+/** Where a frame is: its sheet's URL, the sheet's size and the frame's place in it. */
+export type Frame = { url: string; sheetW: number; sheetH: number; x: number; y: number; w: number; h: number };
 
 const CREDENTIALS = 'younube.credentials';
 let yt: Promise<Innertube> | null = null;
@@ -348,12 +354,72 @@ export async function stream(id: string): Promise<Stream> {
   const d = r.videoDetails ?? {};
   const views = Number(d.viewCount);
   return {
+    storyboard: storyboard(r.storyboards, url, Number(d.lengthSeconds) || 0),
     url,
     live: !!d.isLive,
     title: d.title ?? '',
     channel: d.author ?? '',
     detail: d.viewCount != null && Number.isFinite(views) && !d.isLive ? `${views.toLocaleString('es-ES')} visualizaciones` : '',
   };
+}
+
+// ---- the storyboard (issue #75, as the Android app's #68)
+
+function storyboard(sb: any, hls: string, seconds: number): Storyboard | undefined {
+  const live = sb?.playerLiveStoryboardSpecRenderer?.spec as string | undefined;
+  if (live) {
+    // template#w#h#cols#rows: a sheet M<n> for every cols*rows HLS segments.
+    const [template, w, h, cols, rows] = live.split('#');
+    return { live: true, url: n => template.replace('$M', String(n)), w: +w, h: +h, cols: +cols, rows: +rows, hls };
+  }
+  const spec = sb?.playerStoryboardSpecRenderer?.spec as string | undefined;
+  if (!spec) return undefined;
+  // base|level0|level1|…, each w#h#count#cols#rows#intervalMs#name#sigh; the last level is the largest.
+  const [base, ...levels] = spec.split('|');
+  const L = levels.length - 1;
+  const [w, h, count, cols, rows, interval, name, sigh] = levels[L].split('#');
+  const n = +count;
+  return {
+    live: false,
+    url: sheet => base.replace('$L', String(L)).replace('$N', name.replace('$M', String(sheet))) + (sigh ? '&sigh=' + sigh : ''),
+    w: +w, h: +h, cols: +cols, rows: +rows, count: n,
+    interval: +interval > 0 ? +interval / 1000 : seconds / Math.max(1, n),
+  };
+}
+
+const hlsWindows = new Map<string, Promise<{ first: number; segment: number; at: number }>>();
+
+/** The live window's first HLS segment number and segment length, from the media playlist. */
+function liveWindow(master: string) {
+  let p = hlsWindows.get(master);
+  if (!p) {
+    p = (async () => {
+      const m = await (await Platform.shim.fetch(master)).text();
+      const variant = m.split('\n').find(l => l.startsWith('http'))!;
+      const v = await (await Platform.shim.fetch(variant)).text();
+      const first = Number(/#EXT-X-MEDIA-SEQUENCE:(\d+)/.exec(v)?.[1] ?? 0);
+      const segment = Number(/#EXT-X-TARGETDURATION:(\d+)/.exec(v)?.[1] ?? 5);
+      return { first, segment, at: Date.now() };
+    })();
+    hlsWindows.set(master, p);
+    setTimeout(() => hlsWindows.delete(master), 20000); // the window moves on
+  }
+  return p;
+}
+
+/** The frame at `t` seconds (for a live stream, `t` within the window the player has). */
+export async function frameAt(sb: Storyboard, t: number): Promise<Frame | null> {
+  const per = sb.cols * sb.rows;
+  let index: number;
+  if (sb.live) {
+    const win = await liveWindow(sb.hls);
+    index = win.first + Math.floor(Math.max(0, t) / win.segment);
+  } else {
+    index = Math.min(sb.count - 1, Math.max(0, Math.floor(t / sb.interval)));
+  }
+  const sheet = Math.floor(index / per);
+  const i = index % per;
+  return { url: sb.url(sheet), sheetW: sb.w * sb.cols, sheetH: sb.h * sb.rows, x: (i % sb.cols) * sb.w, y: Math.floor(i / sb.cols) * sb.h, w: sb.w, h: sb.h };
 }
 
 // ---- JSON helpers, as Innertube.java
