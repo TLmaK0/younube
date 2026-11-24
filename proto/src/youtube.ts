@@ -82,12 +82,29 @@ export async function signedIn(): Promise<boolean> {
   return (await youtube()).session.logged_in;
 }
 
-/** Login with a TV code: `onCode` gets the code to type at yout.ube/activate; resolves when done. */
-export async function signIn(onCode: (code: string, url: string) => void): Promise<void> {
-  const it = await youtube();
-  it.session.on('auth-pending', (d: any) => onCode(d.user_code, d.verification_url));
-  it.session.on('auth', ({ credentials }: any) => save(credentials));
-  await it.session.signIn();
+/**
+ * Login with a TV code: `onCode` gets the code to type at google.com/device. Resolves when signed in;
+ * the returned cancel stops listening (the session's own polling ends with its code's expiry).
+ */
+export function signIn(onCode: (code: string, url: string) => void): { done: Promise<void>; cancel: () => void } {
+  let cancelled = false;
+  const pending = (d: any) => !cancelled && onCode(d.user_code, d.verification_url);
+  const auth = ({ credentials }: any) => save(credentials);
+  let session: any = null;
+  const done = youtube().then(async it => {
+    session = it.session;
+    session.on('auth-pending', pending);
+    session.on('auth', auth);
+    await session.signIn();
+    if (cancelled) throw new Error('cancelled');
+  });
+  const cancel = () => {
+    cancelled = true;
+    session?.off('auth-pending', pending);
+    session?.off('auth', auth);
+  };
+  done.finally(cancel).catch(() => {});
+  return { done, cancel };
 }
 
 /** The signed-in account's name and picture (the rail's first entry). */

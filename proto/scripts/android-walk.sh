@@ -8,6 +8,9 @@ a() { adb -s "$E" "$@"; }
 k() { a shell input keyevent "KEYCODE_$1"; sleep "${2:-0.7}"; }
 hold() { "$here/../../scripts/tv-holdkey.sh" "$E" "$1" "$2" >/dev/null; sleep 1; }
 shot() { a shell screencap -p /sdcard/walk.png; a pull -q /sdcard/walk.png "$O/$1.png"; }
+# Never interrupt someone watching: only walk a device whose screen is the launcher or YouNube.
+front="$(a shell dumpsys activity activities | grep -m1 mResumedActivity || true)"
+case "$front" in *launcher*|*Launcher*|*com.younube.tv*|"") ;; *) echo "busy: $front" >&2; exit 1;; esac
 a shell am force-stop com.younube.tv
 a shell monkey -p com.younube.tv -c android.intent.category.LEANBACK_LAUNCHER 1 >/dev/null 2>&1
 sleep 18;                                   shot 01-home

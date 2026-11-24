@@ -27,8 +27,12 @@ export function Search({ onOpen, onMenu, takeFocus }: { onOpen: (c: Card) => voi
   }, [takeFocus]);
 
   useEffect(() => {
-    const t = setTimeout(() => suggestions(q).then(h => setHints(h.map(String).slice(0, 6)), () => setHints([])), 250);
-    return () => clearTimeout(t);
+    let alive = true; // a late reply for an earlier text doesn't overwrite the current hints
+    const t = setTimeout(() => suggestions(q).then(h => alive && setHints(h.map(String).slice(0, 6)), () => alive && setHints([])), 250);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
   }, [q]);
 
   const load = useCallback(() => search(query ?? ''), [query]);

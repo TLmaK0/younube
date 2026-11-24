@@ -12,7 +12,13 @@ createServer(async (req, res) => {
   if (req.method === 'POST' && req.url === '/proxy') {
     const chunks = [];
     for await (const c of req) chunks.push(c);
-    const w = JSON.parse(Buffer.concat(chunks).toString());
+    let w;
+    try {
+      w = JSON.parse(Buffer.concat(chunks).toString());
+      new URL(w.url);
+    } catch {
+      return res.writeHead(400).end('bad request');
+    }
     const headers = { ...w.headers };
     for (const h of ['host', 'origin', 'referer', 'content-length', 'connection', 'accept-encoding']) delete headers[h];
     try {
@@ -26,7 +32,12 @@ createServer(async (req, res) => {
     }
     return;
   }
-  const path = normalize(join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname)));
+  let path;
+  try {
+    path = normalize(join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname)));
+  } catch {
+    return res.writeHead(400).end();
+  }
   if (!path.startsWith(root)) return res.writeHead(403).end();
   try {
     const file = path.endsWith('/') ? join(path, 'index.html') : path;
@@ -35,4 +46,4 @@ createServer(async (req, res) => {
   } catch {
     res.writeHead(404).end();
   }
-}).listen(port, () => console.log(`http://localhost:${port}/`));
+}).listen(port, '127.0.0.1', () => console.log(`http://localhost:${port}/`)); // this machine only: /proxy fetches any URL

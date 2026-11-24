@@ -51,7 +51,7 @@ export default function App() {
     else if (c.kind === 'channel') push({ kind: 'page', title: c.title, load: () => browse(c.id) });
     else push({ kind: 'page', title: c.title, load: () => browse(c.browseId, c.params) });
   }, []);
-  const play = useCallback((id: string) => push({ kind: 'player', video: { kind: 'video', id, title: '' } }), []);
+  const play = useCallback((id: string) => open({ kind: 'video', id, title: '' }), [open]);
 
   /** Runs a menu entry: opens what it points at, or runs it on the account and says so. */
   const runEntry = useCallback(
@@ -88,7 +88,9 @@ export default function App() {
   // A long OK: the focused card's menu.
   useLongSelect(() => {
     const c = focusedCard();
-    if (c && !menu) cardMenu(c);
+    if (!c || menu) return false;
+    cardMenu(c);
+    return true;
   });
 
   // BACK: closes what was opened; in a section, goes to Inicio; in Inicio, leaves the app.
@@ -183,7 +185,13 @@ export default function App() {
         <Rail
           current={section}
           account={account}
-          onAccount={() => (account ? setSection('settings') : push({ kind: 'login' }))}
+          onAccount={() => {
+            if (!account) return push({ kind: 'login' });
+            // As any section: whatever page was open goes.
+            setTakeFocus(true);
+            setStack([]);
+            setSection('settings');
+          }}
           onSection={(k, enter) => {
             // Resting on an entry: the page loads, the focus stays in the rail. OK: into the page.
             setTakeFocus(enter);

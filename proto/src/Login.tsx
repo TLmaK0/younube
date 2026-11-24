@@ -1,5 +1,5 @@
 // Sign in with a TV code, as the Android app's LoginActivity (issue #73 prototype).
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useBack } from './tv';
 import { C, u } from './ui';
@@ -9,9 +9,18 @@ export function Login({ onDone }: { onDone: () => void }) {
   const [code, setCode] = useState<{ code: string; url: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // One sign-in per visit to this screen; leaving it cancels it (it must not close what comes next).
+  const done = useRef(onDone);
+  done.current = onDone;
   useEffect(() => {
-    signIn((c, url) => setCode({ code: c, url })).then(onDone, e => setError(String(e?.message ?? e)));
-  }, [onDone]);
+    let alive = true;
+    const s = signIn((c, url) => alive && setCode({ code: c, url }));
+    s.done.then(() => alive && done.current(), e => alive && setError(String(e?.message ?? e)));
+    return () => {
+      alive = false;
+      s.cancel();
+    };
+  }, []);
   useBack(
     useCallback(() => {
       onDone();

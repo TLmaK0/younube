@@ -7,7 +7,7 @@ One codebase for Android TV, Apple TV and webOS: `react-native-tvos`, `youtubei.
 - `src/Icon.tsx` — generated from the Android app's vector icons.
 - `src/polyfills.js` — what youtubei.js needs that Hermes lacks.
 
-Android TV: `cd android && ./gradlew assembleRelease` → `com.younube.proto`, installs next to `com.younube.tv`.
+Android TV: `cd android && ./gradlew assembleRelease`. It is `com.younube.tv` (the owner's choice), signed with the prototype's own debug key: it replaces the Android app's YouNube only after uninstalling it, which loses that app's local library.
 Apple TV: on a Mac, `npm ci && cd ios && pod install`, then `xcodebuild -workspace YouNube.xcworkspace -scheme YouNube -sdk appletvsimulator …`; `simctl launch … -play <videoId>` opens a video straight away.
 
 webOS: `scripts/webos-package.sh` → `dist-webos/app` and an `.ipk`. Simulator (webOS TV 26 for Linux, LG's licence): register `dist-webos/service` under `internal.jsServices` of `~/.config/webos-simulator/webos-tv-simulator-26.json`, then run the AppImage with the app path **first**: `…AppImage "$PWD/dist-webos/app" "{}" --ozone-platform=x11 --no-sandbox --remote-debugging-port=9333`. Its window doesn't capture; use the debug port (Page.captureScreenshot, Input.dispatchKeyEvent). Desktop browser: `npx vite build && node scripts/web-serve.mjs`.

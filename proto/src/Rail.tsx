@@ -1,6 +1,6 @@
 // The icon rail, as YouTube's TV app: icons only; with the focus it opens with the account and the
 // labels and pushes the page aside; resting on an entry opens its section (issue #73).
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from './Icon';
 import { FocusGuide } from './tv';
@@ -51,6 +51,7 @@ export function Rail({
   const rest = useRef<ReturnType<typeof setTimeout> | null>(null);
   const blur = useRef<ReturnType<typeof setTimeout> | null>(null);
   const open = focused !== null;
+  useEffect(() => () => { if (rest.current) clearTimeout(rest.current); if (blur.current) clearTimeout(blur.current); }, []);
   const focusedRef = useRef<string | null>(null);
   focusedRef.current = focused;
   const currentRef = useRef<any>(null);
@@ -73,6 +74,8 @@ export function Rail({
     // tvOS reports the next entry's focus before this one's blur: a blur of an entry that no longer
     // has the focus is not the focus leaving the rail (#76).
     if (focusedRef.current !== key) return;
+    // Left the rail before resting long enough: that section doesn't open.
+    if (rest.current) clearTimeout(rest.current);
     // Moving between entries blurs one and focuses the next: close only if nothing took the focus.
     if (blur.current) clearTimeout(blur.current);
     blur.current = setTimeout(() => {

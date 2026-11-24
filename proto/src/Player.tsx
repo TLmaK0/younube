@@ -13,6 +13,9 @@ import { Card, Frame, frameAt, likeCommand, run, Shelf, Stream, stream, Video, W
 
 const HIDE_AFTER = 5000;
 
+/** Where each video was left: a page opened from the player (its channel) unmounts it; BACK resumes. */
+const resumeAt = new Map<string, number>();
+
 export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Video; onBack: () => void; onOpen: (c: Card) => void; onMenu: (c: Card) => void; onChannel: (id: string) => void }) {
   const [w, setW] = useState<Watch | null>(null);
   const [like, setLike] = useState('INDIFFERENT');
@@ -24,6 +27,9 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
   const controlsFocused = useRef(false);
   const relatedRow = useRef(0);
   const [s, setS] = useState<Stream | null>(null);
+  const posRef = useRef(0);
+  const liveRef = useRef(false);
+  liveRef.current = !!s?.live;
   const [error, setError] = useState<string | null>(null);
   const [paused, setPaused] = useState(false);
   const [pos, setPos] = useState(0); // seconds
@@ -43,6 +49,9 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
 
   useEffect(() => {
     stream(video.id).then(setS, e => setError(String(e?.message ?? e)));
+    return () => {
+      if (!liveRef.current && posRef.current > 5) resumeAt.set(video.id, posRef.current);
+    };
     watch(video.id).then(
       x => {
         setW(x);
@@ -195,10 +204,18 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
           paused={paused}
           onProgress={(time, seekable, buffered) => {
             setPos(time);
+            posRef.current = time;
             setBuf(buffered);
             if (s.live || seekable > len) setLen(seekable);
           }}
-          onLoad={d => setLen(d)}
+          onLoad={d => {
+            setLen(d);
+            const at = resumeAt.get(video.id);
+            if (at && !s.live) {
+              resumeAt.delete(video.id);
+              ref.current?.seek(at);
+            }
+          }}
           onError={setError}
         />
       ) : null}

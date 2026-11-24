@@ -123,7 +123,7 @@ export function consumeLongPress(): boolean {
   return was;
 }
 
-export function useLongSelect(onLong: () => void) {
+export function useLongSelect(onLong: () => boolean) {
   const ref = useRef(onLong);
   ref.current = onLong;
   useEffect(() => {

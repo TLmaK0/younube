@@ -1,6 +1,6 @@
 // Any page of YouTube's TV client: rows of cards (Inicio, the topics, a channel), a grid (History, a
 // playlist) and Suscripciones' channel list on the left. Loads more rows and cards as you reach the end.
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { CardView, ROW_GAP, cardWidth } from './Cards';
 import { Icon } from './Icon';
@@ -34,31 +34,47 @@ export function Page({ load, bigFirst, takeFocus, onOpen, onMenu, onPlay, top }:
     load().then(setPage, e => setError(String(e?.message ?? e)));
   }, [load]);
 
-  // Suscripciones: each channel in the side list is a page of its own.
+  // Suscripciones: each channel in the side list is a page of its own. A reply for a tab that is no
+  // longer the current one is dropped (generation), here and in loadMore.
+  const generation = useRef(0);
   useEffect(() => {
+    const gen = ++generation.current;
     const t = page?.tabs[tab];
     setTabPage(null);
     if (!t || tab === 0 || !t.continuation) return;
-    const timer = setTimeout(() => more(t.continuation!).then(setTabPage, e => setError(String(e?.message ?? e))), 350);
+    const timer = setTimeout(
+      () => more(t.continuation!).then(p => gen === generation.current && setTabPage(p), e => gen === generation.current && setError(String(e?.message ?? e))),
+      350,
+    );
     return () => clearTimeout(timer);
   }, [page, tab]);
 
   const shown = tabPage ?? page;
   const loadMore = useCallback(() => {
     const cur = tabPage ?? page;
-    if (!cur?.next || loading.current) return;
-    loading.current = true;
-    more(cur.next).then(
-      m => {
-        const merged = { ...cur, shelves: [...cur.shelves, ...m.shelves], next: m.next };
-        tabPage ? setTabPage(merged) : setPage(merged);
-        loading.current = false;
-      },
-      () => (loading.current = false),
-    );
+    if (!cur || loading.current) return;
+    const gen = generation.current;
+    const done = (merged: Surface) => {
+      loading.current = false;
+      if (gen !== generation.current) return;
+      tabPage ? setTabPage(merged) : setPage(merged);
+    };
+    const fail = () => (loading.current = false);
+    if (cur.next) {
+      loading.current = true;
+      more(cur.next).then(m => done({ ...cur, shelves: [...cur.shelves, ...m.shelves], next: m.next }), fail);
+      return;
+    }
+    // A grid (History, a playlist) goes on as more grid rows, down, not sideways in its last row.
+    const last = cur.shelves[cur.shelves.length - 1];
+    if (last?.grid && last.more) {
+      loading.current = true;
+      moreOf(last.more).then(m => done({ ...cur, shelves: [...cur.shelves.slice(0, -1), { ...last, items: [...last.items, ...m.items], more: m.more }] }), fail);
+    }
   }, [page, tabPage]);
 
-  const rows = shown ? toRows(shown.shelves) : [];
+  // The same row objects while the shelves don't change: a Row resets its loaded cards on a new one.
+  const rows = useMemo(() => (shown ? toRows(shown.shelves) : []), [shown]);
   return (
     <View style={s.page}>
       {top}
@@ -85,7 +101,7 @@ export function Page({ load, bigFirst, takeFocus, onOpen, onMenu, onPlay, top }:
                   <Row
                     shelf={item}
                     big={!!bigFirst && index === 0}
-                    autoFocus={takeFocus && index === 0 && !shown.header}
+                    autoFocus={takeFocus && index === 0 && !shown.header?.playVideoId}
                     onOpen={onOpen}
                     onMenu={onMenu}
                     onFocusRow={() => focusRow(index)}
@@ -136,7 +152,8 @@ function toRows(shelves: Shelf[]): Shelf[] {
       out.push(sh);
       continue;
     }
-    for (let i = 0; i < sh.items.length; i += 3) out.push({ title: i === 0 ? sh.title : '', items: sh.items.slice(i, i + 3), more: i + 3 >= sh.items.length ? sh.more : undefined });
+    // Its continuation is the page's (loadMore), not its last row's.
+    for (let i = 0; i < sh.items.length; i += 3) out.push({ title: i === 0 ? sh.title : '', items: sh.items.slice(i, i + 3) });
   }
   return out;
 }
@@ -150,6 +167,16 @@ export function Row({ shelf, big, autoFocus, onOpen, onMenu, onFocusRow }: { she
     setItems(shelf.items);
     setNext(shelf.more);
   }, [shelf]);
+  // Each card's left edge: rows mix widths (a channel or a Short with videos).
+  const offsets = useMemo(() => {
+    const o: number[] = [];
+    let x = 0;
+    for (const c of items) {
+      o.push(x);
+      x += cardWidth(c, big) + ROW_GAP;
+    }
+    return o;
+  }, [items, big]);
   const loadMore = () => {
     if (!next || loading.current) return;
     loading.current = true;
@@ -176,10 +203,7 @@ export function Row({ shelf, big, autoFocus, onOpen, onMenu, onFocusRow }: { she
         showsHorizontalScrollIndicator={false}
         onEndReached={loadMore}
         onEndReachedThreshold={2}
-        getItemLayout={(_d, i) => {
-          const w = items[0] ? cardWidth(items[0], big) + ROW_GAP : 0;
-          return { length: w, offset: w * i, index: i };
-        }}
+        getItemLayout={(_d, i) => ({ length: cardWidth(items[i], big) + ROW_GAP, offset: offsets[i] ?? 0, index: i })}
         renderItem={({ item, index }) => (
           <CardView
             c={item}

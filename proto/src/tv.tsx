@@ -9,23 +9,33 @@ export type Key = 'left' | 'right' | 'up' | 'down' | 'select' | 'playPause';
  * a press once, as action 1 (seen on the living-room Android TV and the Apple TV simulator), and a held
  * key not as repeats but as longLeft/longRight: 0 when the long press starts, 1 when it is released.
  */
-let longAt = 0;
+// A long OK that opened something: its release must not also press. Pending from the long press's start
+// until a moment after its end (longSelect 1), and only when the long press did something.
+let longPending = false;
+let longEnded = 0;
 
 /** True (once) when the press arriving now is the release of a long OK: not a press. */
 export function consumeLongPress(): boolean {
-  const was = Date.now() - longAt < 3000;
-  longAt = 0;
+  const was = longPending && (longEnded === 0 || Date.now() - longEnded < 300);
+  longPending = false;
+  longEnded = 0;
   return was;
 }
 
-/** A long OK (held): the focused card's menu. React Native sends it as longSelect, 0 when it starts. */
-export function useLongSelect(onLong: () => void) {
+/**
+ * A long OK (held): the focused card's menu. React Native sends it as longSelect, 0 when it starts and
+ * 1 when it ends. `onLong` returns whether it did something (only then is the release swallowed).
+ */
+export function useLongSelect(onLong: () => boolean) {
   const cb = useRef(onLong);
   cb.current = onLong;
   useTVEventHandler(evt => {
-    if (evt?.eventType === 'longSelect' && evt.eventKeyAction === 0) {
-      longAt = Date.now();
-      cb.current();
+    if (evt?.eventType !== 'longSelect') return;
+    if (evt.eventKeyAction === 0) {
+      longPending = cb.current();
+      longEnded = 0;
+    } else if (longPending) {
+      longEnded = Date.now();
     }
   });
 }
