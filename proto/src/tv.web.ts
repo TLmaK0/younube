@@ -68,7 +68,8 @@ if (typeof window !== 'undefined') {
   }).observe(document.documentElement, { childList: true, subtree: true });
 }
 
-export function useRemote(onKey: (k: Key) => void) {
+/** Browsers repeat a held key as keydowns: no onHold needed, the repeats accelerate on their own. */
+export function useRemote(onKey: (k: Key) => void, _onHold?: (k: 'left' | 'right', held: boolean) => void) {
   const ref = useRef(onKey);
   ref.current = onKey;
   useEffect(() => {

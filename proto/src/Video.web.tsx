@@ -16,21 +16,24 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
 
   useEffect(() => {
     const v = el.current!;
+    const { url } = p.stream;
+    const fail = (m: string) => props.current.onError(m);
     let hls: Hls | null = null;
-    if (v.canPlayType('application/vnd.apple.mpegurl')) v.src = p.url;
-    else if (Hls.isSupported()) {
+    if (v.canPlayType('application/vnd.apple.mpegurl')) {
+      v.src = url;
+    } else if (Hls.isSupported()) {
       hls = new Hls();
-      hls.on(Hls.Events.ERROR, (_e, d) => { if (d.fatal) props.current.onError(`${d.type}: ${d.details}`); });
-      hls.loadSource(p.url);
+      hls.on(Hls.Events.ERROR, (_e, d) => { if (d.fatal) fail(`${d.type}: ${d.details}`); });
+      hls.loadSource(url);
       hls.attachMedia(v);
-    } else props.current.onError('Este navegador no reproduce HLS');
+    } else fail('Este navegador no reproduce HLS');
     v.play().catch(() => {});
     return () => {
       hls?.destroy();
       v.removeAttribute('src');
       v.load();
     };
-  }, [p.url]);
+  }, [p.stream]);
 
   useEffect(() => {
     const v = el.current!;
@@ -38,13 +41,14 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
     else v.play().catch(() => {});
   }, [p.paused]);
 
+  const buffered = (v: HTMLVideoElement) => (v.buffered.length ? v.buffered.end(v.buffered.length - 1) : 0);
   const seekable = (v: HTMLVideoElement) => (v.seekable.length ? v.seekable.end(v.seekable.length - 1) : v.duration || 0);
   const flat = StyleSheet.flatten(p.style) as any;
   return (
     <video
       ref={el}
       style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', objectFit: 'contain', background: '#000', ...(flat?.zIndex ? { zIndex: flat.zIndex } : {}) }}
-      onTimeUpdate={e => props.current.onProgress(e.currentTarget.currentTime, seekable(e.currentTarget))}
+      onTimeUpdate={e => props.current.onProgress(e.currentTarget.currentTime, seekable(e.currentTarget), buffered(e.currentTarget))}
       onLoadedMetadata={e => props.current.onLoad(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)}
       onError={() => props.current.onError('No se puede reproducir (' + (el.current?.error?.code ?? '?') + ')')}
     />

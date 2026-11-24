@@ -16,9 +16,12 @@ export function Player({ video, onBack }: { video: Video; onBack: () => void }) 
   const [paused, setPaused] = useState(false);
   const [pos, setPos] = useState(0); // seconds
   const [len, setLen] = useState(0); // duration, or the live window
+  const [buf, setBuf] = useState(0); // buffered up to
   const [scrub, setScrub] = useState<number | null>(null); // where the bar is going while seeking
   const [overlay, setOverlay] = useState(true);
   const [barFocused, setBarFocused] = useState(false);
+  const barFocusedRef = useRef(false);
+  barFocusedRef.current = barFocused;
   const ref = useRef<VideoHandle>(null);
   const hide = useRef<ReturnType<typeof setTimeout> | null>(null);
   const seekDone = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -82,32 +85,46 @@ export function Player({ video, onBack }: { video: Video; onBack: () => void }) 
   };
   const scrubRef = useRef<number | null>(null);
 
-  useRemote(t => {
-    if (t === 'playPause') {
-      setPaused(p => !p);
-      keepOverlay();
-    } else if (!overlayRef.current && (t === 'left' || t === 'right')) {
-      seekBy(t);
-    } else if (overlayRef.current && barFocused && (t === 'left' || t === 'right')) {
-      seekBy(t);
-    } else {
-      keepOverlay();
-    }
-  });
+  const holding = useRef<ReturnType<typeof setInterval> | null>(null);
+  const seekable = () => !overlayRef.current || barFocusedRef.current;
+  useRemote(
+    t => {
+      if (t === 'playPause') {
+        setPaused(p => !p);
+        keepOverlay();
+      } else if ((t === 'left' || t === 'right') && seekable()) {
+        seekBy(t);
+      } else {
+        keepOverlay();
+      }
+    },
+    (t, held) => {
+      // A held key: keep seeking every 100 ms; step() speeds up the longer it lasts (as #70).
+      if (holding.current) clearInterval(holding.current);
+      holding.current = null;
+      if (held && seekable()) holding.current = setInterval(() => seekBy(t), 100);
+    },
+  );
+  useEffect(() => () => { if (holding.current) clearInterval(holding.current); }, []);
 
   const shown = scrub ?? pos;
-  const pct = len > 0 ? Math.min(100, (shown / len) * 100) : 0;
+  // As YouTube's TV app: a live stream at its live edge fills the bar (the window YouTube serves is
+  // ~30 s and the player stays some seconds behind its end); only going back shows where you are.
+  const atLiveEdge = !!s?.live && scrub === null && len - shown < 30;
+  const pct = atLiveEdge ? 100 : len > 0 ? Math.min(100, (shown / len) * 100) : 0;
+  const bufPct = s?.live ? 100 : len > 0 ? Math.min(100, (buf / len) * 100) : 0;
 
   return (
     <View style={st.screen}>
       {s ? (
         <VideoView
           ref={ref}
-          url={s.url}
+          stream={s}
           style={StyleSheet.absoluteFill}
           paused={paused}
-          onProgress={(time, seekable) => {
+          onProgress={(time, seekable, buffered) => {
             setPos(time);
+            setBuf(buffered);
             if (s.live || seekable > len) setLen(seekable);
           }}
           onLoad={d => setLen(d)}
@@ -140,7 +157,9 @@ export function Player({ video, onBack }: { video: Video; onBack: () => void }) 
             onBlur={() => setBarFocused(false)}
             style={st.barTouch}>
             <View style={st.bar}>
-              <View style={[st.barFill, { width: `${pct}%` }]} />
+              <View style={[st.barBuffered, { width: `${bufPct}%` }]} />
+              {/* White while just watching, red with the knob while moving through the video. */}
+              <View style={[st.barFill, { width: `${pct}%` }, barFocused && st.barFillActive]} />
               {barFocused ? <View style={[st.knob, { left: `${pct}%` }]} /> : null}
             </View>
           </Pressable>
@@ -192,8 +211,10 @@ const st = StyleSheet.create({
   times: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: u(10) },
   time: { color: '#ddd', fontSize: u(15) },
   barTouch: { height: u(24), justifyContent: 'center' },
-  bar: { height: u(5), borderRadius: u(3), backgroundColor: 'rgba(255,255,255,0.3)' },
-  barFill: { height: '100%', borderRadius: u(3), backgroundColor: C.red },
+  bar: { height: u(5), borderRadius: u(3), backgroundColor: 'rgba(255,255,255,0.25)' },
+  barBuffered: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: u(3), backgroundColor: 'rgba(255,255,255,0.45)' },
+  barFill: { position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: u(3), backgroundColor: '#fff' },
+  barFillActive: { backgroundColor: C.red },
   knob: { position: 'absolute', top: -u(6), width: u(16), height: u(16), marginLeft: -u(8), borderRadius: u(8), backgroundColor: C.red },
   controls: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: u(18) },
   play: { width: u(64), height: u(64), borderRadius: u(32), backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center', marginHorizontal: u(14) },

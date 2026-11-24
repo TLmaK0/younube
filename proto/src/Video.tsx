@@ -2,12 +2,13 @@
 import React, { forwardRef, useImperativeHandle, useRef } from 'react';
 import { StyleProp, ViewStyle } from 'react-native';
 import VideoView, { VideoRef } from 'react-native-video';
+import type { Stream } from './youtube';
 
 export type VideoProps = {
-  url: string;
+  stream: Stream;
   paused: boolean;
   style: StyleProp<ViewStyle>;
-  onProgress: (time: number, seekable: number) => void;
+  onProgress: (time: number, seekable: number, buffered: number) => void;
   onLoad: (duration: number) => void;
   onError: (message: string) => void;
 };
@@ -19,11 +20,11 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
   return (
     <VideoView
       ref={v}
-      source={{ uri: p.url, type: 'm3u8' } as any}
+      source={{ uri: p.stream.url, type: 'm3u8' } as any}
       style={p.style}
       paused={p.paused}
       resizeMode="contain"
-      onProgress={e => p.onProgress(e.currentTime, e.seekableDuration)}
+      onProgress={e => p.onProgress(e.currentTime, e.seekableDuration, e.playableDuration)}
       onLoad={d => p.onLoad(d.duration)}
       onError={e => p.onError(JSON.stringify(e.error).slice(0, 300))}
     />

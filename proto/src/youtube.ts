@@ -142,27 +142,53 @@ function card(tile: any): Video | null {
   return v;
 }
 
-// ---- the stream: HLS everywhere, the one format ExoPlayer, AVPlayer and webOS all play
+// ---- the stream: HLS, the one format ExoPlayer, AVPlayer and webOS all play
 
 /**
- * Videos come from the iOS client (HLS up to 4K, no deciphering); live streams from the Android
- * client: the iOS one gives no HLS for them and the mobile web one's segments answer 403 (checked
- * 2026-11-24 with Node, AVPlayer's and ExoPlayer's user agents).
+ * YouTube's Apple Vision Pro client, as NewPipe does: HLS for every video and live stream, up to 4K,
+ * with no extra token. The iOS client gives HLS for few videos; the others' separate tracks (and the
+ * iOS ones) answer 403 beyond about a minute ahead without a PO token (checked 2026-11-24).
  */
+const VISIONOS = {
+  clientName: 'VISIONOS',
+  clientVersion: '1.04',
+  deviceMake: 'Apple',
+  deviceModel: 'RealityDevice17,1',
+  osName: 'visionOS',
+  osVersion: '26.6.0.23O770',
+};
+const VISIONOS_UA = 'com.google.visionos.youtube/1.04 (RealityDevice17,1; U; CPU visionOS 26_6_0 like Mac OS X; es_ES)';
+
 export async function stream(id: string): Promise<Stream> {
   const it = await youtube();
-  let info: any = await it.getBasicInfo(id, { client: 'IOS' });
-  const live = !!info.basic_info?.is_live;
-  if (live || !info.streaming_data?.hls_manifest_url) info = await it.getBasicInfo(id, { client: 'ANDROID' });
-  const url = info.streaming_data?.hls_manifest_url;
-  if (!url) throw new Error(info.playability_status?.reason || 'Este vídeo no se puede reproducir');
-  const b = info.basic_info ?? {};
+  const visitorData = it.session.context.client.visitorData;
+  const res = await Platform.shim.fetch('https://youtubei.googleapis.com/youtubei/v1/player?prettyPrint=false', {
+    method: 'POST',
+    headers: {
+      'User-Agent': VISIONOS_UA,
+      'Content-Type': 'application/json',
+      'X-Goog-Visitor-Id': visitorData ?? '',
+      'X-YouTube-Client-Name': '101',
+      'X-YouTube-Client-Version': VISIONOS.clientVersion,
+    },
+    body: JSON.stringify({
+      context: { client: { ...VISIONOS, hl: 'es', gl: 'ES', visitorData } },
+      videoId: id,
+      contentCheckOk: true,
+      racyCheckOk: true,
+    }),
+  });
+  const r: any = await res.json();
+  const url = r.streamingData?.hlsManifestUrl;
+  if (!url) throw new Error(r.playabilityStatus?.reason || 'Este vídeo no se puede reproducir');
+  const d = r.videoDetails ?? {};
+  const views = Number(d.viewCount);
   return {
     url,
-    live,
-    title: b.title ?? '',
-    channel: b.author ?? b.channel?.name ?? '',
-    detail: Number.isFinite(Number(b.view_count)) && b.view_count != null ? `${Number(b.view_count).toLocaleString('es-ES')} visualizaciones` : '',
+    live: !!d.isLive,
+    title: d.title ?? '',
+    channel: d.author ?? '',
+    detail: d.viewCount != null && Number.isFinite(views) && !d.isLive ? `${views.toLocaleString('es-ES')} visualizaciones` : '',
   };
 }
 
