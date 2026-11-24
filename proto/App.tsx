@@ -161,6 +161,8 @@ export default function App() {
         onSignOut={() => signOut().then(() => { setAccount(null); setSection('home'); })}
       />
     );
+  } else if (!account && (section === 'subscriptions' || section === 'library')) {
+    content = <SignedOut title={current.label} takeFocus={takeFocus} onSignIn={() => push({ kind: 'login' })} />;
   } else {
     content = (
       <Page
@@ -207,6 +209,19 @@ async function shorts(): Promise<Surface> {
   return { ...page, shelves: found(), next: undefined };
 }
 
+/** Suscripciones and Mi biblioteca without an account: what they need, and the way to sign in. */
+function SignedOut({ title, takeFocus, onSignIn }: { title: string; takeFocus: boolean; onSignIn: () => void }) {
+  return (
+    <View>
+      <Text style={s.title}>{title}</Text>
+      <Text style={s.signedOut}>Inicia sesión para ver tus suscripciones, tu historial y tus listas.</Text>
+      <Pressable focusable hasTVPreferredFocus={takeFocus} onPress={onSignIn} style={({ focused }) => [s.signIn, focused && s.topOn]}>
+        {({ focused }) => <Text style={[s.signInText, focused && { color: '#000' }]}>Iniciar sesión</Text>}
+      </Pressable>
+    </View>
+  );
+}
+
 /** Inicio's top: the microphone and the search box, which open Buscar (UP from the first row). */
 function HomeTop({ onSearch }: { onSearch: () => void }) {
   return (
@@ -251,5 +266,8 @@ const s = StyleSheet.create({
   search: { width: u(420), height: u(48), borderRadius: u(24), backgroundColor: C.pill, justifyContent: 'center', paddingLeft: u(22) },
   searchText: { color: C.sub, fontSize: u(22), fontWeight: '500' },
   topOn: { backgroundColor: '#fff' },
+  signedOut: { color: C.sub, fontSize: u(22), marginBottom: u(24) },
+  signIn: { alignSelf: 'flex-start', height: u(48), paddingHorizontal: u(26), borderRadius: u(24), backgroundColor: C.pill, justifyContent: 'center' },
+  signInText: { color: '#fff', fontSize: u(20), fontWeight: '600' },
   logo: { color: '#fff', fontSize: u(30), fontWeight: '700', letterSpacing: -0.5 },
 });

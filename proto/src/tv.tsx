@@ -1,6 +1,6 @@
 // The remote on Android TV and Apple TV: React Native's own TV events and BACK. See tv.web.ts for webOS.
 import React, { useEffect, useRef } from 'react';
-import { BackHandler, StyleProp, TVFocusGuideView, useTVEventHandler, ViewStyle } from 'react-native';
+import { BackHandler, Platform, StyleProp, TVFocusGuideView, useTVEventHandler, View, ViewStyle } from 'react-native';
 
 export type Key = 'left' | 'right' | 'up' | 'down' | 'select' | 'playPause';
 
@@ -60,18 +60,35 @@ export function useBack(onBack: () => boolean) {
  * entry). Native: TVFocusGuideView. Mark that place with dataSet={{ current: '1' }} for webOS too.
  * With `trap`, the focus can't leave it (a menu over the page).
  */
-export function FocusGuide({ to, trap, style, children }: { to?: React.RefObject<any>; trap?: boolean; style?: StyleProp<ViewStyle>; children: React.ReactNode }) {
+export function FocusGuide({ to, trap, inside, style, children }: { to?: React.RefObject<any>; trap?: boolean; inside?: boolean; style?: StyleProp<ViewStyle>; children: React.ReactNode }) {
+  const guide = useRef<any>(null);
+  const edge = useRef<any>(null);
+  // The destination's ref is set after the first render: give it to the guide after every render.
+  useEffect(() => {
+    if (!to?.current) return;
+    if (Platform.OS === 'android') guide.current?.setDestinations?.([to.current]);
+    else edge.current?.setDestinations?.([to.current]);
+  });
+  if (trap || Platform.OS === 'android') {
+    return (
+      <TVFocusGuideView ref={guide} autoFocus={trap} trapFocusUp={trap} trapFocusDown={trap} trapFocusLeft={trap} trapFocusRight={trap} style={style}>
+        {children}
+      </TVFocusGuideView>
+    );
+  }
+  // tvOS ignores a guide that points inside itself: a thin guide along the group's right edge, which
+  // the focus meets first coming from the right, sends it to the destination.
   return (
-    <TVFocusGuideView
-      destinations={to?.current ? [to.current] : []}
-      autoFocus={trap}
-      trapFocusUp={trap}
-      trapFocusDown={trap}
-      trapFocusLeft={trap}
-      trapFocusRight={trap}
-      style={style}>
+    <View style={style}>
       {children}
-    </TVFocusGuideView>
+      {/* Only while the focus is outside: inside, it would catch UP/DOWN between the entries. */}
+      <TVFocusGuideView
+        ref={edge}
+        enabled={!inside}
+        destinations={to?.current ? [to.current] : []}
+        style={{ position: 'absolute', top: 0, bottom: 0, right: -2, width: 2 }}
+      />
+    </View>
   );
 }
 

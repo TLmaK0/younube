@@ -132,7 +132,7 @@ export function useBack(onBack: () => boolean) {
 }
 
 /** See tv.tsx: here, a View marked data-guide, which move() enters at its data-current element. */
-export function FocusGuide({ trap, style, children }: { to?: React.RefObject<any>; trap?: boolean; style?: StyleProp<ViewStyle>; children: React.ReactNode }) {
+export function FocusGuide({ trap, style, children }: { to?: React.RefObject<any>; trap?: boolean; inside?: boolean; style?: StyleProp<ViewStyle>; children: React.ReactNode }) {
   return (
     // @ts-expect-error dataSet is react-native-web's
     <View dataSet={{ guide: '1', trap: trap ? '1' : '0' }} style={style}>

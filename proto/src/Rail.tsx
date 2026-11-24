@@ -91,7 +91,7 @@ export function Rail({
   );
 
   return (
-    <FocusGuide to={currentRef} style={[s.rail, { width: open ? RAIL_OPEN : RAIL_CLOSED }]}>
+    <FocusGuide to={currentRef} inside={open} style={[s.rail, { width: open ? RAIL_OPEN : RAIL_CLOSED }]}>
       <Pressable focusable onFocus={() => focus('account')} onBlur={leave} onPress={onAccount} style={[s.account, open && s.itemOpen, focused === 'account' && s.itemFocused]}>
         {account?.photo ? <Image source={{ uri: account.photo }} style={s.avatar} /> : (
           <View style={[s.avatar, { backgroundColor: '#0f8a9c' }]}>
