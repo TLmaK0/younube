@@ -26,7 +26,7 @@ export function Page({ load, bigFirst, takeFocus, onOpen, onMenu, onPlay, top }:
   const [tab, setTab] = useState(0);
   const [tabPage, setTabPage] = useState<Surface | null>(null);
   const loading = useRef(false);
-  const list = useRef<FlatList<Shelf>>(null);
+  const { list, onLayoutRow, focusRow } = useRowScroll<Shelf>();
 
   useEffect(() => {
     setPage(null);
@@ -70,6 +70,8 @@ export function Page({ load, bigFirst, takeFocus, onOpen, onMenu, onPlay, top }:
           <View style={{ flex: 1 }}>
             {shown.header ? <ChannelHeader h={shown.header} onPlay={onPlay} /> : null}
             <FlatList
+              focusable={false}
+              removeClippedSubviews={false}
               ref={list}
               data={rows}
               keyExtractor={(r, i) => r.title + i}
@@ -78,14 +80,16 @@ export function Page({ load, bigFirst, takeFocus, onOpen, onMenu, onPlay, top }:
               onEndReachedThreshold={1.5}
               ListEmptyComponent={<Text style={s.empty}>No hay nada aquí todavía.</Text>}
               renderItem={({ item, index }) => (
-                <Row
-                  shelf={item}
-                  big={!!bigFirst && index === 0}
-                  autoFocus={takeFocus && index === 0 && !shown.header}
-                  onOpen={onOpen}
-                  onMenu={onMenu}
-                  onFocusRow={() => list.current?.scrollToIndex({ index, viewPosition: 0, animated: true })}
-                />
+                <View onLayout={e => onLayoutRow(index, e.nativeEvent.layout.height)}>
+                  <Row
+                    shelf={item}
+                    big={!!bigFirst && index === 0}
+                    autoFocus={takeFocus && index === 0 && !shown.header}
+                    onOpen={onOpen}
+                    onMenu={onMenu}
+                    onFocusRow={() => focusRow(index)}
+                  />
+                </View>
               )}
             />
           </View>
@@ -93,6 +97,36 @@ export function Page({ load, bigFirst, takeFocus, onOpen, onMenu, onPlay, top }:
       </View>
     </View>
   );
+}
+
+/**
+ * Rows that scroll so the focused row's top is at the list's top, up or down. Every list keeps its
+ * off-screen cards attached (removeClippedSubviews false): Android's focus search can't reach detached
+ * ones, and then UP into a hidden row only scrolled half a screen without moving the focus. Android's own focus
+ * scroll only brings the card into view (half a row when going up); this runs after it, to each
+ * row's measured place.
+ */
+export function useRowScroll<T>() {
+  const list = useRef<FlatList<T>>(null);
+  const heights = useRef<number[]>([]);
+  // Each row's height (its layout's y is within its own cell, always 0): a row's top is the sum above it.
+  const onLayoutRow = (index: number, height: number) => (heights.current[index] = height);
+  const focusRow = (index: number) => {
+    let y = 0;
+    for (let i = 0; i < index; i++) {
+      if (heights.current[i] === undefined) {
+        y = -1;
+        break;
+      }
+      y += heights.current[i];
+    }
+    // After Android's own focus scroll, which lands a frame or two later than the focus.
+    setTimeout(() => {
+      if (y >= 0) list.current?.scrollToOffset({ offset: y, animated: true });
+      else list.current?.scrollToIndex({ index, viewPosition: 0, animated: true });
+    }, 100);
+  };
+  return { list, onLayoutRow, focusRow };
 }
 
 /** A grid comes as rows of cards: three to a row, as the TV app. */
@@ -133,6 +167,8 @@ export function Row({ shelf, big, autoFocus, onOpen, onMenu, onFocusRow }: { she
     <View style={{ marginBottom: u(24) }}>
       {shelf.title ? <Text style={s.rowTitle}>{shelf.title}</Text> : null}
       <FlatList
+        focusable={false}
+        removeClippedSubviews={false}
         ref={list}
         horizontal
         data={items}
@@ -167,6 +203,8 @@ function Tabs({ tabs, current, onTab }: { tabs: Tab[]; current: number; onTab: (
   return (
     <View style={s.tabs}>
       <FlatList
+        focusable={false}
+        removeClippedSubviews={false}
         data={tabs}
         keyExtractor={(t, i) => t.title + i}
         showsVerticalScrollIndicator={false}

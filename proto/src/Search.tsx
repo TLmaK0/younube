@@ -62,6 +62,7 @@ export function Search({ onOpen, onMenu, takeFocus }: { onOpen: (c: Card) => voi
           </View>
         </View>
         <FlatList
+          focusable={false}
           style={{ width: u(520) }}
           data={hints}
           keyExtractor={h => h}

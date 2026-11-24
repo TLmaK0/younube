@@ -7,7 +7,7 @@ import { useBack, useRemote } from './tv';
 import { Video as VideoView, VideoHandle } from './Video';
 import { Icon } from './Icon';
 import { C, u } from './ui';
-import { Row } from './Page';
+import { Row, useRowScroll } from './Page';
 import { toast } from './Toast';
 import { Card, Frame, frameAt, likeCommand, run, Shelf, Stream, stream, Video, Watch, watch, watchLaterCommand } from './youtube';
 
@@ -292,25 +292,29 @@ function Round({ name, on, focus, onPress }: { name: string; on?: boolean; focus
 
 /** The related rows under the player (DOWN from the controls), as YouTube's TV app. */
 function FlatListRows({ rows, onOpen, onMenu, onRow }: { rows: Shelf[]; onOpen: (c: Card) => void; onMenu: (c: Card) => void; onRow: (i: number) => void }) {
-  const list = useRef<FlatList<Shelf>>(null);
+  const { list, onLayoutRow, focusRow } = useRowScroll<Shelf>();
   return (
     <FlatList
+      focusable={false}
+      removeClippedSubviews={false}
       ref={list}
       data={rows}
       keyExtractor={(r, i) => r.title + i}
       showsVerticalScrollIndicator={false}
       renderItem={({ item, index }) => (
-        <Row
-          shelf={item}
-          big={false}
-          autoFocus={index === 0}
-          onOpen={onOpen}
-          onMenu={onMenu}
-          onFocusRow={() => {
-            onRow(index);
-            list.current?.scrollToIndex({ index, viewPosition: 0, animated: true });
-          }}
-        />
+        <View onLayout={e => onLayoutRow(index, e.nativeEvent.layout.height)}>
+          <Row
+            shelf={item}
+            big={false}
+            autoFocus={index === 0}
+            onOpen={onOpen}
+            onMenu={onMenu}
+            onFocusRow={() => {
+              onRow(index);
+              focusRow(index);
+            }}
+          />
+        </View>
       )}
     />
   );
