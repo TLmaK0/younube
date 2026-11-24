@@ -15,7 +15,7 @@ import { toast, ToastHost } from './src/Toast';
 import { useBack, useLongSelect } from './src/tv';
 import { focusedCard, refocusCard } from './src/Cards';
 import { C, u } from './src/ui';
-import { account as fetchAccount, browse, Card, commandOf, home, menuFor, more, run, signOut, Surface, Video, watchLaterCommand } from './src/youtube';
+import { account as fetchAccount, browse, Card, commandOf, home, menuFor, more, run, Shelf, signOut, Surface, Video, watchLaterCommand } from './src/youtube';
 
 type Opened = { kind: 'page'; title: string; load: () => Promise<Surface> } | { kind: 'player'; video: Video } | { kind: 'login' };
 
@@ -184,8 +184,9 @@ export default function App() {
           current={section}
           account={account}
           onAccount={() => (account ? setSection('settings') : push({ kind: 'login' }))}
-          onSection={k => {
-            setTakeFocus(false); // passing over the rail: the page loads, the focus stays in the rail
+          onSection={(k, enter) => {
+            // Resting on an entry: the page loads, the focus stays in the rail. OK: into the page.
+            setTakeFocus(enter);
             setStack([]);
             setSection(k);
           }}
@@ -201,7 +202,9 @@ export default function App() {
 /** Shorts: the rows of Shorts in the home feed, read on until they come (the Android app's way). */
 async function shorts(): Promise<Surface> {
   let page = await home();
-  const found = () => page.shelves.filter(sh => /shorts/i.test(sh.title) || sh.items.some(c => c.kind === 'video' && c.short));
+  // Rows of Shorts: titled so, or mostly Shorts (a row of videos with one Short in it is not one).
+  const isShorts = (sh: Shelf) => /shorts/i.test(sh.title) || sh.items.filter(c => c.kind === 'video' && c.short).length * 2 > sh.items.length;
+  const found = () => page.shelves.filter(isShorts);
   for (let i = 0; i < 6 && !found().length && page.next; i++) {
     const m = await more(page.next);
     page = { ...page, shelves: [...page.shelves, ...m.shelves], next: m.next };

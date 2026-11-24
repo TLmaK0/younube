@@ -81,13 +81,15 @@ export function FocusGuide({ to, trap, inside, style, children }: { to?: React.R
   return (
     <View style={style}>
       {children}
-      {/* Only while the focus is outside: inside, it would catch UP/DOWN between the entries. */}
-      <TVFocusGuideView
-        ref={edge}
-        enabled={!inside}
-        destinations={to?.current ? [to.current] : []}
-        style={{ position: 'absolute', top: 0, bottom: 0, right: -2, width: 2 }}
-      />
+      {/* Only while the focus is outside: inside, a guide (or its destination changing with the
+          section) moves tvOS's focus out of the rail (#76). */}
+      {!inside ? (
+        <TVFocusGuideView
+          ref={edge}
+          destinations={to?.current ? [to.current] : []}
+          style={{ position: 'absolute', top: 0, bottom: 0, right: 0, width: 2 }}
+        />
+      ) : null}
     </View>
   );
 }

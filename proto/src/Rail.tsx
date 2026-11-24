@@ -42,7 +42,8 @@ export function Rail({
 }: {
   current: string;
   account: { name: string; photo?: string } | null;
-  onSection: (key: string) => void;
+  /** enter: go into the page (OK) or only show it (resting on the entry). */
+  onSection: (key: string, enter: boolean) => void;
   onAccount: () => void;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -50,6 +51,8 @@ export function Rail({
   const rest = useRef<ReturnType<typeof setTimeout> | null>(null);
   const blur = useRef<ReturnType<typeof setTimeout> | null>(null);
   const open = focused !== null;
+  const focusedRef = useRef<string | null>(null);
+  focusedRef.current = focused;
   const currentRef = useRef<any>(null);
   focusCurrent = () => {
     const r = currentRef.current;
@@ -60,15 +63,20 @@ export function Rail({
   const focus = (key: string) => {
     if (blur.current) clearTimeout(blur.current);
     if (!open) onOpenChange(true);
+    focusedRef.current = key;
     setFocused(key);
     if (rest.current) clearTimeout(rest.current);
     // Resting on an entry opens it; passing over it doesn't.
-    if (key !== 'account' && key !== current) rest.current = setTimeout(() => onSection(key), 450);
+    if (key !== 'account' && key !== current) rest.current = setTimeout(() => onSection(key, false), 450);
   };
-  const leave = () => {
+  const leave = (key: string) => {
+    // tvOS reports the next entry's focus before this one's blur: a blur of an entry that no longer
+    // has the focus is not the focus leaving the rail (#76).
+    if (focusedRef.current !== key) return;
     // Moving between entries blurs one and focuses the next: close only if nothing took the focus.
     if (blur.current) clearTimeout(blur.current);
     blur.current = setTimeout(() => {
+      focusedRef.current = null;
       setFocused(null);
       onOpenChange(false);
     }, 60);
@@ -82,8 +90,8 @@ export function Rail({
       dataSet={{ current: sct.key === current ? '1' : '0' }}
       focusable
       onFocus={() => focus(sct.key)}
-      onBlur={leave}
-      onPress={() => onSection(sct.key)}
+      onBlur={() => leave(sct.key)}
+      onPress={() => onSection(sct.key, true)}
       style={[s.item, open && s.itemOpen, open && current === sct.key && s.itemCurrent, focused === sct.key && s.itemFocused]}>
       <Icon name={sct.icon} size={u(26)} color={focused === sct.key || (open && current === sct.key) ? '#000' : current === sct.key ? '#fff' : '#ccc'} />
       {open ? <Text style={[s.label, (focused === sct.key || current === sct.key) && { color: '#000' }]}>{sct.label}</Text> : null}
@@ -92,7 +100,7 @@ export function Rail({
 
   return (
     <FocusGuide to={currentRef} inside={open} style={[s.rail, { width: open ? RAIL_OPEN : RAIL_CLOSED }]}>
-      <Pressable focusable onFocus={() => focus('account')} onBlur={leave} onPress={onAccount} style={[s.account, open && s.itemOpen, focused === 'account' && s.itemFocused]}>
+      <Pressable focusable onFocus={() => focus('account')} onBlur={() => leave('account')} onPress={onAccount} style={[s.account, open && s.itemOpen, focused === 'account' && s.itemFocused]}>
         {account?.photo ? <Image source={{ uri: account.photo }} style={s.avatar} /> : (
           <View style={[s.avatar, { backgroundColor: '#0f8a9c' }]}>
             <Text style={s.initial}>{account?.name?.[0] ?? ''}</Text>
