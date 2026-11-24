@@ -13,8 +13,15 @@ Platform.shim.eval = async (data: { output: string }, env: Record<string, string
   return new Function(`${data.output}\nreturn { ${p.join(', ')} }`)();
 };
 
+/** An entry of a card's menu (its long press): YouTube's label and the command it runs. */
+export type MenuItem = { label: string; endpoint: any };
+/** A menu YouTube sends on demand (signed in): the panel to ask get_panel for. */
+export type MenuPanel = { panelId: string; params: string };
+
 export type Video = {
   kind: 'video';
+  menu?: MenuItem[];
+  panel?: MenuPanel;
   id: string;
   title: string;
   channel?: string;
@@ -25,9 +32,9 @@ export type Video = {
   short?: boolean;
   watched?: number; // % already seen (the red line)
 };
-export type Channel = { kind: 'channel'; id: string; title: string; thumb?: string; detail?: string };
+export type Channel = { kind: 'channel'; id: string; title: string; thumb?: string; detail?: string; menu?: MenuItem[]; panel?: MenuPanel };
 /** A page to open: a playlist, Watch later, History… (Mi biblioteca's tiles). */
-export type Playlist = { kind: 'page'; browseId: string; params?: string; title: string; thumb?: string; detail?: string; gradient?: [string, string] };
+export type Playlist = { kind: 'page'; browseId: string; params?: string; title: string; thumb?: string; detail?: string; gradient?: [string, string]; menu?: MenuItem[]; panel?: MenuPanel };
 export type Card = Video | Channel | Playlist;
 export type Shelf = { title: string; items: Card[]; grid?: boolean; more?: string };
 /** Suscripciones' side list: "Todo" and each channel. */
@@ -262,17 +269,19 @@ function card(tile: any): Card | null {
   const reel = find(select, 'reelWatchEndpoint');
   const browse = find(select, 'browseEndpoint');
 
+  const menu = menuOf(tile.onLongPressCommand);
+  const panel = panelOf(tile.onLongPressCommand);
   const toChannel = browse?.browseId?.startsWith('UC');
   if (!watch && (toChannel || (!browse && type === 'TILE_CONTENT_TYPE_CHANNEL'))) {
-    return { kind: 'channel', id: browse?.browseId ?? tile.contentId, title, thumb: picture, detail: lines[0] };
+    return { kind: 'channel', id: browse?.browseId ?? tile.contentId, title, thumb: picture, detail: lines[0], menu, panel };
   }
   const id = watch?.videoId ?? reel?.videoId ?? (type === 'TILE_CONTENT_TYPE_VIDEO' || type === 'TILE_CONTENT_TYPE_SHORTS' ? tile.contentId : null);
   if (!id && browse) {
     const colors = (header?.backgroundGradient ?? '').match(/#[0-9A-Fa-f]{6}/g);
-    return { kind: 'page', browseId: browse.browseId, params: browse.params, title, thumb: picture, detail: lines.join(' · '), gradient: colors?.length >= 2 ? [colors[0], colors[1]] : undefined };
+    return { kind: 'page', browseId: browse.browseId, params: browse.params, title, thumb: picture, detail: lines.join(' · '), gradient: colors?.length >= 2 ? [colors[0], colors[1]] : undefined, menu, panel };
   }
   if (!id) return null;
-  const v: Video = { kind: 'video', id, title, thumb: picture, channel: lines[0], detail: lines[1] };
+  const v: Video = { kind: 'video', id, title, thumb: picture, channel: lines[0], detail: lines[1], menu, panel };
   v.short = !!reel || type === 'TILE_CONTENT_TYPE_SHORTS';
   for (const o of header?.thumbnailOverlays ?? []) {
     const time = o.thumbnailOverlayTimeStatusRenderer;
@@ -284,6 +293,46 @@ function card(tile: any): Card | null {
     if (o.thumbnailOverlayResumePlaybackRenderer) v.watched = o.thumbnailOverlayResumePlaybackRenderer.percentDurationWatched;
   }
   return v;
+}
+
+/** A card's menu, in YouTube's order: its menuServiceItemRenderer / menuNavigationItemRenderer entries. */
+function menuOf(command: any): MenuItem[] {
+  const out: MenuItem[] = [];
+  const list = find(command, 'menuRenderer')?.items;
+  const items: any[] = [];
+  if (list) for (const e of list) { const it = e.menuServiceItemRenderer ?? e.menuNavigationItemRenderer; if (it) items.push(it); }
+  else { collect(command, 'menuServiceItemRenderer', items); collect(command, 'menuNavigationItemRenderer', items); }
+  for (const it of items) {
+    const label = text(it.text);
+    const endpoint = it.serviceEndpoint ?? it.navigationEndpoint;
+    if (label && endpoint) out.push({ label, endpoint });
+  }
+  return out;
+}
+
+function panelOf(command: any): MenuPanel | undefined {
+  const e = find(command, 'showEngagementPanelEndpoint');
+  const params = e?.globalConfiguration?.params;
+  return params ? { panelId: e.identifier?.tag ?? 'PAcontext_menu', params } : undefined;
+}
+
+/** A card's menu: the one it carries, or (signed in) the panel YouTube sends when asked. */
+export async function menuFor(c: Card): Promise<MenuItem[]> {
+  if (c.menu?.length || !c.panel) return c.menu ?? [];
+  const it = await youtube();
+  const r: any = await it.actions.execute('/get_panel', { panelId: c.panel.panelId, params: c.panel.params, client: 'TV', parse: false });
+  const items: any[] = [];
+  collect(r.data ?? r, 'listItemViewModel', items);
+  const out: MenuItem[] = [];
+  for (const i of items) {
+    const label = i.title?.content;
+    let cmd = i.rendererContext?.commandContext?.onTap?.innertubeCommand;
+    // A command list: close the panel, then the real one.
+    const list = cmd?.commandExecutorCommand?.commands;
+    if (list) cmd = list.find((x: any) => !x.signalServiceEndpoint) ?? list[list.length - 1];
+    if (label && cmd) out.push({ label, endpoint: cmd });
+  }
+  return out;
 }
 
 /** The newer lockup (TV search results): the same card from different fields. */
@@ -361,6 +410,93 @@ export async function stream(id: string): Promise<Stream> {
     channel: d.author ?? '',
     detail: d.viewCount != null && Number.isFinite(views) && !d.isLive ? `${views.toLocaleString('es-ES')} visualizaciones` : '',
   };
+}
+
+// ---- the account's actions (the Android app's Actions)
+
+/** What a command does in the app: open something, or run on the account. */
+export type Command = { open: { videoId: string } } | { open: { browseId: string; params?: string } } | { run: any };
+
+export function commandOf(e: any): Command {
+  const watch = e?.watchEndpoint ?? e?.reelWatchEndpoint;
+  if (watch?.videoId) return { open: { videoId: watch.videoId } };
+  if (e?.browseEndpoint?.browseId) return { open: { browseId: e.browseEndpoint.browseId, params: e.browseEndpoint.params } };
+  return { run: e };
+}
+
+/** Runs an account command: Watch later, playlists, likes, "not interested", subscriptions, bell. */
+export async function run(e: any): Promise<void> {
+  const it = await youtube();
+  const call = async (path: string, body: any) => {
+    const r: any = await it.actions.execute(path, { ...body, client: 'TV', parse: false });
+    const d = r.data ?? r;
+    if (d.status && d.status !== 'STATUS_SUCCEEDED') throw new Error(d.status);
+    return d;
+  };
+  if (e.playlistEditEndpoint) {
+    const p = e.playlistEditEndpoint;
+    await call('/browse/edit_playlist', { playlistId: p.playlistId, actions: p.actions, ...(p.params ? { params: p.params } : {}) });
+  } else if (e.likeEndpoint) {
+    const l = e.likeEndpoint;
+    await call(l.status === 'LIKE' ? '/like/like' : l.status === 'DISLIKE' ? '/like/dislike' : '/like/removelike', { target: l.target });
+  } else if (e.feedbackEndpoint) {
+    await call('/feedback', { feedbackTokens: [e.feedbackEndpoint.feedbackToken] });
+  } else if (e.subscribeEndpoint || e.unsubscribeEndpoint) {
+    const sub = e.subscribeEndpoint ?? e.unsubscribeEndpoint;
+    await call(e.subscribeEndpoint ? '/subscription/subscribe' : '/subscription/unsubscribe', { channelIds: sub.channelIds, ...(sub.params ? { params: sub.params } : {}) });
+  } else if (e.modifyChannelNotificationPreferenceEndpoint) {
+    await call('/notification/modify_channel_preference', { params: e.modifyChannelNotificationPreferenceEndpoint.params });
+  } else {
+    throw new Error('Esta acción aún no está en YouNube');
+  }
+}
+
+export function likeCommand(videoId: string, status: 'LIKE' | 'DISLIKE' | 'INDIFFERENT') {
+  return { likeEndpoint: { status, target: { videoId } } };
+}
+
+export function watchLaterCommand(videoId: string, add: boolean) {
+  return {
+    playlistEditEndpoint: {
+      playlistId: 'WL',
+      actions: [add ? { addedVideoId: videoId, action: 'ACTION_ADD_VIDEO' } : { removedVideoId: videoId, action: 'ACTION_REMOVE_VIDEO_BY_VIDEO_ID' }],
+    },
+  };
+}
+
+/** What the TV client knows around a video: its channel, the account's state on it, related rows. */
+export type Watch = {
+  channel?: string;
+  channelId?: string;
+  avatar?: string;
+  subscribers?: string;
+  subscribed?: boolean;
+  subscribe?: any;
+  unsubscribe?: any;
+  likeStatus: string;
+  related: Shelf[];
+};
+
+export async function watch(videoId: string): Promise<Watch> {
+  const it = await youtube();
+  const raw: any = await it.actions.execute('/next', { videoId, client: 'TV', parse: false });
+  const r = raw.data ?? raw;
+  const owner = find(r, 'videoOwnerRenderer');
+  const sub = find(r, 'subscribeButtonRenderer');
+  const out: Watch = {
+    channel: text(owner?.title) ?? undefined,
+    channelId: find(owner?.navigationEndpoint, 'browseEndpoint')?.browseId,
+    avatar: thumb(owner?.thumbnail, 88),
+    subscribers: text(owner?.subscriberCountText) ?? undefined,
+    subscribed: sub ? !!sub.subscribed : undefined,
+    subscribe: sub ? find(sub.onSubscribeEndpoints ?? sub, 'subscribeEndpoint') && { subscribeEndpoint: find(sub.onSubscribeEndpoints ?? sub, 'subscribeEndpoint') } : undefined,
+    unsubscribe: sub ? find(sub.onUnsubscribeEndpoints ?? sub, 'unsubscribeEndpoint') && { unsubscribeEndpoint: find(sub.onUnsubscribeEndpoints ?? sub, 'unsubscribeEndpoint') } : undefined,
+    likeStatus: find(r, 'likeButtonRenderer')?.likeStatus ?? 'INDIFFERENT',
+    related: parse(r).shelves,
+  };
+  if (sub?.channelId && !out.subscribe) out.subscribe = { subscribeEndpoint: { channelIds: [sub.channelId] } };
+  if (sub?.channelId && !out.unsubscribe) out.unsubscribe = { unsubscribeEndpoint: { channelIds: [sub.channelId] } };
+  return out;
 }
 
 // ---- the storyboard (issue #75, as the Android app's #68)

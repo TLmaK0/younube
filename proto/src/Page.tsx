@@ -14,11 +14,13 @@ export type PageProps = {
   /** Give the first card the focus when the page arrives (entering it, not passing over it in the rail). */
   takeFocus: boolean;
   onOpen: (c: Card) => void;
+  /** A card's long press: its menu. */
+  onMenu?: (c: Card) => void;
   onPlay?: (videoId: string) => void;
   top?: React.ReactNode;
 };
 
-export function Page({ load, bigFirst, takeFocus, onOpen, onPlay, top }: PageProps) {
+export function Page({ load, bigFirst, takeFocus, onOpen, onMenu, onPlay, top }: PageProps) {
   const [page, setPage] = useState<Surface | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState(0);
@@ -81,6 +83,7 @@ export function Page({ load, bigFirst, takeFocus, onOpen, onPlay, top }: PagePro
                   big={!!bigFirst && index === 0}
                   autoFocus={takeFocus && index === 0 && !shown.header}
                   onOpen={onOpen}
+                  onMenu={onMenu}
                   onFocusRow={() => list.current?.scrollToIndex({ index, viewPosition: 0, animated: true })}
                 />
               )}
@@ -105,7 +108,7 @@ function toRows(shelves: Shelf[]): Shelf[] {
   return out;
 }
 
-function Row({ shelf, big, autoFocus, onOpen, onFocusRow }: { shelf: Shelf; big: boolean; autoFocus: boolean; onOpen: (c: Card) => void; onFocusRow: () => void }) {
+export function Row({ shelf, big, autoFocus, onOpen, onMenu, onFocusRow }: { shelf: Shelf; big: boolean; autoFocus: boolean; onOpen: (c: Card) => void; onMenu?: (c: Card) => void; onFocusRow: () => void }) {
   const [items, setItems] = useState(shelf.items);
   const [next, setNext] = useState(shelf.more);
   const loading = useRef(false);
@@ -147,6 +150,7 @@ function Row({ shelf, big, autoFocus, onOpen, onFocusRow }: { shelf: Shelf; big:
             big={big}
             autoFocus={autoFocus && index === 0}
             onPress={() => onOpen(item)}
+            onLongPress={onMenu ? () => onMenu(item) : undefined}
             onFocus={() => {
               onFocusRow();
               list.current?.scrollToIndex({ index, viewPosition: 0, animated: true });

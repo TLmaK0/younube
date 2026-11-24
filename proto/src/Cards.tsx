@@ -1,11 +1,26 @@
 // The cards, as YouTube's TV app: a video (16:9 with its title and channel), a Short (9:16), a channel
 // (round picture) and a page (Mi biblioteca's tiles: a playlist, Watch later, History…). Issue #73.
-import React from 'react';
+import React, { useRef } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { consumeLongPress } from './tv';
 import { C, u } from './ui';
 import type { Card } from './youtube';
 
 export const ROW_GAP = u(24);
+
+let focused: Card | null = null;
+let focusedView: any = null;
+
+/** Gives the focus back to the card that had it (after its menu closes). */
+export function refocusCard() {
+  const v = focusedView;
+  setTimeout(() => (v?.requestTVFocus ? v.requestTVFocus() : v?.focus?.()), 0);
+}
+
+/** The card with the focus, for a long OK (its menu). */
+export function focusedCard(): Card | null {
+  return focused;
+}
 
 /** The width a card of this kind takes in a row (big: Inicio's first row). */
 export function cardWidth(c: Card, big: boolean): number {
@@ -14,10 +29,20 @@ export function cardWidth(c: Card, big: boolean): number {
   return big ? u(480) : u(352);
 }
 
-export function CardView({ c, big, autoFocus, onPress, onFocus }: { c: Card; big: boolean; autoFocus?: boolean; onPress: () => void; onFocus?: () => void }) {
+export function CardView({ c, big, autoFocus, onPress, onLongPress, onFocus }: { c: Card; big: boolean; autoFocus?: boolean; onPress: () => void; onLongPress?: () => void; onFocus?: () => void }) {
   const w = cardWidth(c, big);
+  const view = useRef<any>(null);
   return (
-    <Pressable focusable hasTVPreferredFocus={autoFocus} onPress={onPress} onFocus={onFocus} style={{ width: w, marginRight: ROW_GAP }}>
+    <Pressable
+      ref={view}
+      focusable
+      hasTVPreferredFocus={autoFocus}
+      onPress={() => { if (!consumeLongPress()) onPress(); }}
+      onLongPress={onLongPress}
+      delayLongPress={600}
+      onFocus={() => { focused = c; focusedView = view.current; onFocus?.(); }}
+      onBlur={() => { if (focused === c) focused = null; }}
+      style={{ width: w, marginRight: ROW_GAP }}>
       {({ focused }) => {
         if (c.kind === 'channel') {
           return (

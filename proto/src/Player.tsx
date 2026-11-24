@@ -1,17 +1,28 @@
 // The player, as YouTube's TV app: the video full screen; OK shows the title, the bar and the buttons;
 // LEFT/RIGHT on the bar seek, faster the longer they are held (as #70 on Android). Issue #73 prototype.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Dimensions, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Dimensions, FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useBack, useRemote } from './tv';
 import { Video as VideoView, VideoHandle } from './Video';
 import { Icon } from './Icon';
 import { C, u } from './ui';
-import { Frame, frameAt, Stream, stream, Video } from './youtube';
+import { Row } from './Page';
+import { toast } from './Toast';
+import { Card, Frame, frameAt, likeCommand, run, Shelf, Stream, stream, Video, Watch, watch, watchLaterCommand } from './youtube';
 
 const HIDE_AFTER = 5000;
 
-export function Player({ video, onBack }: { video: Video; onBack: () => void }) {
+export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Video; onBack: () => void; onOpen: (c: Card) => void; onMenu: (c: Card) => void; onChannel: (id: string) => void }) {
+  const [w, setW] = useState<Watch | null>(null);
+  const [like, setLike] = useState('INDIFFERENT');
+  const [subscribed, setSubscribed] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [related, setRelated] = useState(false);
+  const relatedRef = useRef(false);
+  relatedRef.current = related;
+  const controlsFocused = useRef(false);
+  const relatedRow = useRef(0);
   const [s, setS] = useState<Stream | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [paused, setPaused] = useState(false);
@@ -32,6 +43,14 @@ export function Player({ video, onBack }: { video: Video; onBack: () => void }) 
 
   useEffect(() => {
     stream(video.id).then(setS, e => setError(String(e?.message ?? e)));
+    watch(video.id).then(
+      x => {
+        setW(x);
+        setLike(x.likeStatus);
+        setSubscribed(!!x.subscribed);
+      },
+      () => {},
+    );
   }, [video.id]);
 
   const shownAt = useRef(0);
@@ -39,7 +58,7 @@ export function Player({ video, onBack }: { video: Video; onBack: () => void }) 
     if (!overlayRef.current) shownAt.current = Date.now();
     setOverlay(true);
     if (hide.current) clearTimeout(hide.current);
-    hide.current = setTimeout(() => setOverlay(false), HIDE_AFTER);
+    hide.current = setTimeout(() => { if (!relatedRef.current) setOverlay(false); }, HIDE_AFTER);
   }, []);
 
   useEffect(() => {
@@ -47,13 +66,18 @@ export function Player({ video, onBack }: { video: Video; onBack: () => void }) 
   }, [keepOverlay]);
   useBack(
     useCallback(() => {
+      if (relatedRef.current) {
+        setRelated(false);
+        keepOverlay();
+        return true;
+      }
       if (overlayRef.current) {
         setOverlay(false);
         return true;
       }
       onBack();
       return true;
-    }, [onBack]),
+    }, [onBack, keepOverlay]),
   );
   const overlayRef = useRef(overlay);
   overlayRef.current = overlay;
@@ -94,13 +118,18 @@ export function Player({ video, onBack }: { video: Video; onBack: () => void }) 
   const scrubRef = useRef<number | null>(null);
 
   const holding = useRef<ReturnType<typeof setInterval> | null>(null);
-  const seekable = () => !overlayRef.current || barFocusedRef.current;
+  const seekable = () => (!overlayRef.current || barFocusedRef.current) && !relatedRef.current;
   useRemote(
     t => {
       if (t === 'playPause') {
         setPaused(p => !p);
         keepOverlay();
-      } else if ((t === 'left' || t === 'right') && seekable()) {
+      } else if (t === 'down' && overlayRef.current && controlsFocused.current && !relatedRef.current && w?.related.length) {
+        setRelated(true);
+      } else if (t === 'up' && relatedRef.current && relatedRow.current === 0) {
+        setRelated(false);
+        keepOverlay();
+      } else if ((t === 'left' || t === 'right') && seekable() && !relatedRef.current) {
         seekBy(t);
       } else {
         keepOverlay();
@@ -114,6 +143,31 @@ export function Player({ video, onBack }: { video: Video; onBack: () => void }) 
     },
   );
   useEffect(() => () => { if (holding.current) clearInterval(holding.current); }, []);
+
+  const act = (command: any, said: string, undo: () => void) =>
+    run(command).then(() => toast(said), e => { undo(); toast('No se pudo: ' + String(e?.message ?? e)); });
+  const toggleLike = (status: 'LIKE' | 'DISLIKE') => {
+    const before = like;
+    const next = like === status ? 'INDIFFERENT' : status;
+    setLike(next);
+    act(likeCommand(video.id, next as any), next === 'LIKE' ? 'Te gusta este vídeo' : next === 'DISLIKE' ? 'No te gusta este vídeo' : 'Valoración quitada', () => setLike(before));
+  };
+  const toggleSubscribe = () => {
+    if (!w) return;
+    const now = !subscribed;
+    setSubscribed(now);
+    act(now ? w.subscribe : w.unsubscribe, now ? 'Suscrito a ' + (w.channel ?? 'el canal') : 'Suscripción cancelada', () => setSubscribed(!now));
+  };
+  const toggleSave = () => {
+    const now = !saved;
+    setSaved(now);
+    act(watchLaterCommand(video.id, now), now ? 'Guardado en Ver más tarde' : 'Quitado de Ver más tarde', () => setSaved(!now));
+  };
+  const nextVideo = () => {
+    const first = w?.related.flatMap(r => r.items).find(c => c.kind === 'video');
+    if (first) onOpen(first);
+  };
+  const focusControls = { onFocus: () => (controlsFocused.current = true), onBlur: () => (controlsFocused.current = false) };
 
   /** The frame of the position being sought, from YouTube's storyboard (#75). */
   function showPreview(at: number) {
@@ -164,12 +218,17 @@ export function Player({ video, onBack }: { video: Video; onBack: () => void }) 
           </Text>
           <Text style={st.meta}>{[s?.channel ?? video.channel, s?.detail].filter(Boolean).join(' • ')}</Text>
           <View style={{ flex: 1 }} />
-          {preview ? <FramePreview frame={preview.frame} pct={pct} label={s?.live ? '-' + clock(Math.max(0, len - preview.at)) : clock(preview.at)} /> : null}
-          <View style={st.times}>
+          {related && w ? (
+            <View style={st.related}>
+              <FlatListRows rows={w.related} onOpen={onOpen} onMenu={onMenu} onRow={i => (relatedRow.current = i)} />
+            </View>
+          ) : null}
+          {!related && preview ? <FramePreview frame={preview.frame} pct={pct} label={s?.live ? '-' + clock(Math.max(0, len - preview.at)) : clock(preview.at)} /> : null}
+          {!related ? <View style={st.times}>
             <Text style={st.time}>{s?.live ? 'EN DIRECTO' : clock(shown)}</Text>
             <Text style={st.time}>{s?.live ? (len ? '-' + clock(Math.max(0, len - shown)) : '') : clock(len)}</Text>
-          </View>
-          <Pressable
+          </View> : null}
+          {!related ? <Pressable
             focusable
             onFocus={() => setBarFocused(true)}
             onBlur={() => setBarFocused(false)}
@@ -180,34 +239,80 @@ export function Player({ video, onBack }: { video: Video; onBack: () => void }) 
               <View style={[st.barFill, { width: `${pct}%` }, barFocused && st.barFillActive]} />
               {barFocused ? <View style={[st.knob, { left: `${pct}%` }]} /> : null}
             </View>
-          </Pressable>
-          <View style={st.controls}>
-            <Round name="prev" onPress={() => {}} />
-            <Pressable
-              focusable
-              hasTVPreferredFocus
-              onPress={() => {
-                // The OK that showed the controls ends on this button: not a press of it.
-                if (Date.now() - shownAt.current < 500) return;
-                setPaused(p => !p);
-                keepOverlay();
-              }}
-              style={({ focused }) => [st.play, focused && st.playFocus]}>
-              {({ focused }) => <Icon name={paused ? 'play' : 'pause'} size={u(30)} color={focused ? '#000' : '#fff'} />}
-            </Pressable>
-            <Round name="next" onPress={() => {}} />
-          </View>
+          </Pressable> : null}
+          {!related ? (
+            <View style={st.controls}>
+              <View style={st.side}>
+                {w?.avatar ? (
+                  <Pressable focusable {...focusControls} onPress={() => w.channelId && onChannel(w.channelId)} style={({ focused }) => [st.avatarRing, focused && st.avatarRingOn]}>
+                    <Image source={{ uri: w.avatar }} style={st.avatar} />
+                  </Pressable>
+                ) : null}
+                {w?.subscribe || w?.unsubscribe ? (
+                  <Pressable focusable {...focusControls} onPress={toggleSubscribe} style={({ focused }) => [st.pill, !subscribed && st.pillSubscribe, focused && st.pillOn]}>
+                    {({ focused }) => <Text style={[st.pillText, (!subscribed || focused) && { color: '#000' }]}>{subscribed ? 'Suscrito' : 'Suscribirse'}</Text>}
+                  </Pressable>
+                ) : null}
+              </View>
+              <Round name="prev" focus={focusControls} onPress={() => { ref.current?.seek(0); keepOverlay(); }} />
+              <Pressable
+                focusable
+                hasTVPreferredFocus
+                {...focusControls}
+                onPress={() => {
+                  // The OK that showed the controls ends on this button: not a press of it.
+                  if (Date.now() - shownAt.current < 500) return;
+                  setPaused(p => !p);
+                  keepOverlay();
+                }}
+                style={({ focused }) => [st.play, focused && st.playFocus]}>
+                {({ focused }) => <Icon name={paused ? 'play' : 'pause'} size={u(30)} color={focused ? '#000' : '#fff'} />}
+              </Pressable>
+              <Round name="next" focus={focusControls} onPress={nextVideo} />
+              <View style={[st.side, { justifyContent: 'flex-end' }]}>
+                <Round name="like" on={like === 'LIKE'} focus={focusControls} onPress={() => toggleLike('LIKE')} />
+                <Round name="dislike" on={like === 'DISLIKE'} focus={focusControls} onPress={() => toggleLike('DISLIKE')} />
+                <Round name="bookmark" on={saved} focus={focusControls} onPress={toggleSave} />
+              </View>
+            </View>
+          ) : null}
         </View>
       ) : null}
     </View>
   );
 }
 
-function Round({ name, onPress }: { name: string; onPress: () => void }) {
+function Round({ name, on, focus, onPress }: { name: string; on?: boolean; focus?: { onFocus: () => void; onBlur: () => void }; onPress: () => void }) {
   return (
-    <Pressable focusable onPress={onPress} style={({ focused }) => [st.round, focused && st.roundFocus]}>
+    <Pressable focusable {...focus} onPress={onPress} style={({ focused }) => [st.round, on && st.roundActive, focused && st.roundFocus]}>
       {({ focused }) => <Icon name={name} size={u(24)} color={focused ? '#000' : '#fff'} />}
     </Pressable>
+  );
+}
+
+/** The related rows under the player (DOWN from the controls), as YouTube's TV app. */
+function FlatListRows({ rows, onOpen, onMenu, onRow }: { rows: Shelf[]; onOpen: (c: Card) => void; onMenu: (c: Card) => void; onRow: (i: number) => void }) {
+  const list = useRef<FlatList<Shelf>>(null);
+  return (
+    <FlatList
+      ref={list}
+      data={rows}
+      keyExtractor={(r, i) => r.title + i}
+      showsVerticalScrollIndicator={false}
+      renderItem={({ item, index }) => (
+        <Row
+          shelf={item}
+          big={false}
+          autoFocus={index === 0}
+          onOpen={onOpen}
+          onMenu={onMenu}
+          onFocusRow={() => {
+            onRow(index);
+            list.current?.scrollToIndex({ index, viewPosition: 0, animated: true });
+          }}
+        />
+      )}
+    />
   );
 }
 
@@ -282,8 +387,18 @@ const st = StyleSheet.create({
   barFillActive: { backgroundColor: C.red },
   knob: { position: 'absolute', top: -u(6), width: u(16), height: u(16), marginLeft: -u(8), borderRadius: u(8), backgroundColor: C.red },
   controls: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: u(18) },
+  side: { flex: 1, flexDirection: 'row', alignItems: 'center' },
+  avatarRing: { width: u(56), height: u(56), borderRadius: u(28), borderWidth: u(3), borderColor: 'transparent', marginRight: u(10) },
+  avatarRingOn: { borderColor: '#fff' },
+  avatar: { width: '100%', height: '100%', borderRadius: u(28) },
+  pill: { height: u(48), paddingHorizontal: u(22), borderRadius: u(24), backgroundColor: 'rgba(255,255,255,0.15)', justifyContent: 'center' },
+  pillSubscribe: { backgroundColor: '#f1f1f1' },
+  pillOn: { backgroundColor: '#fff' },
+  pillText: { color: '#fff', fontSize: u(18), fontWeight: '600' },
+  roundActive: { backgroundColor: 'rgba(255,255,255,0.4)' },
+  related: { position: 'absolute', left: u(64), right: 0, bottom: 0, height: u(420) },
   play: { width: u(64), height: u(64), borderRadius: u(32), backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center', marginHorizontal: u(14) },
   playFocus: { backgroundColor: '#fff' },
-  round: { width: u(48), height: u(48), borderRadius: u(24), backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' },
+  round: { width: u(48), height: u(48), borderRadius: u(24), backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center', marginHorizontal: u(6) },
   roundFocus: { backgroundColor: '#fff' },
 });

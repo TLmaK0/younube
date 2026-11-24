@@ -5,14 +5,17 @@ import { BackHandler, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { Icon } from './src/Icon';
 import { videoToPlay } from './src/launch';
 import { Login } from './src/Login';
+import { Menu, MenuEntry } from './src/Menu';
 import { Page } from './src/Page';
 import { Player } from './src/Player';
-import { Rail, SECTIONS } from './src/Rail';
+import { focusRail, Rail, SECTIONS } from './src/Rail';
 import { Search } from './src/Search';
 import { Settings } from './src/Settings';
-import { useBack } from './src/tv';
+import { toast, ToastHost } from './src/Toast';
+import { useBack, useLongSelect } from './src/tv';
+import { focusedCard, refocusCard } from './src/Cards';
 import { C, u } from './src/ui';
-import { account as fetchAccount, browse, Card, home, more, signOut, Surface, Video } from './src/youtube';
+import { account as fetchAccount, browse, Card, commandOf, home, menuFor, more, run, signOut, Surface, Video, watchLaterCommand } from './src/youtube';
 
 type Opened = { kind: 'page'; title: string; load: () => Promise<Surface> } | { kind: 'player'; video: Video } | { kind: 'login' };
 
@@ -21,7 +24,8 @@ export default function App() {
   const [stack, setStack] = useState<Opened[]>([]);
   const [account, setAccount] = useState<{ name: string; photo?: string } | null>(null);
   const [takeFocus, setTakeFocus] = useState(true);
-  const [, setRailOpen] = useState(false);
+  const [railOpen, setRailOpen] = useState(false);
+  const [menu, setMenu] = useState<{ title: string; entries: MenuEntry[] } | null>(null);
 
   const refreshAccount = useCallback(() => {
     fetchAccount().then(setAccount, () => setAccount(null));
@@ -42,11 +46,50 @@ export default function App() {
   }, []);
 
   const open = useCallback((c: Card) => {
-    if (c.kind === 'video') push({ kind: 'player', video: c });
+    // A video opened from the player (a related one, "next") takes its place.
+    if (c.kind === 'video') setStack(st => [...(st[st.length - 1]?.kind === 'player' ? st.slice(0, -1) : st), { kind: 'player', video: c }]);
     else if (c.kind === 'channel') push({ kind: 'page', title: c.title, load: () => browse(c.id) });
     else push({ kind: 'page', title: c.title, load: () => browse(c.browseId, c.params) });
   }, []);
   const play = useCallback((id: string) => push({ kind: 'player', video: { kind: 'video', id, title: '' } }), []);
+
+  /** Runs a menu entry: opens what it points at, or runs it on the account and says so. */
+  const runEntry = useCallback(
+    (label: string, endpoint: any) => {
+      const c = commandOf(endpoint);
+      if ('open' in c) {
+        if ('videoId' in c.open) play(c.open.videoId);
+        else {
+          const { browseId, params } = c.open;
+          push({ kind: 'page', title: '', load: () => browse(browseId, params) });
+        }
+        return;
+      }
+      run(c.run).then(() => toast(done(label)), e => toast('No se pudo: ' + String(e?.message ?? e)));
+    },
+    [play],
+  );
+  const cardMenu = useCallback(
+    (c: Card) => {
+      const first: MenuEntry = { label: c.kind === 'video' ? 'Reproducir' : 'Abrir', onPress: () => open(c) };
+      const show = (items: { label: string; endpoint: any }[]) => {
+        const entries: MenuEntry[] = [first];
+        for (const m of items) if (!/^reproducir$/i.test(m.label)) entries.push({ label: m.label, onPress: () => runEntry(m.label, m.endpoint) });
+        if (c.kind === 'video' && !items.some(m => /más tarde/i.test(m.label))) {
+          entries.push({ label: 'Guardar en Ver más tarde', onPress: () => runEntry('Guardar en Ver más tarde', watchLaterCommand(c.id, true)) });
+        }
+        setMenu({ title: c.title, entries });
+      };
+      menuFor(c).then(show, () => show(c.menu ?? []));
+    },
+    [open, runEntry],
+  );
+
+  // A long OK: the focused card's menu.
+  useLongSelect(() => {
+    const c = focusedCard();
+    if (c && !menu) cardMenu(c);
+  });
 
   // BACK: closes what was opened; in a section, goes to Inicio; in Inicio, leaves the app.
   useBack(
@@ -56,6 +99,11 @@ export default function App() {
         pop();
         return true;
       }
+      // In a section, BACK goes to the rail first (as YouTube's TV app); from the rail, Inicio; then out.
+      if (!railOpen) {
+        focusRail();
+        return true;
+      }
       if (section !== 'home') {
         setTakeFocus(true);
         setSection('home');
@@ -63,7 +111,7 @@ export default function App() {
       }
       BackHandler.exitApp();
       return true;
-    }, [stack, section, pop]),
+    }, [stack, section, pop, railOpen]),
   );
 
   const loaders = useMemo(() => {
@@ -75,7 +123,21 @@ export default function App() {
   }, []);
 
   const top = stack[stack.length - 1];
-  if (top?.kind === 'player') return <Shell><Player video={top.video} onBack={pop} /></Shell>;
+  if (top?.kind === 'player') {
+    return (
+      <Shell>
+        <Player
+          key={top.video.id}
+          video={top.video}
+          onBack={pop}
+          onOpen={open}
+          onMenu={cardMenu}
+          onChannel={id => push({ kind: 'page', title: '', load: () => browse(id) })}
+        />
+        {menu ? <Menu title={menu.title} entries={menu.entries} onClose={() => { setMenu(null); refocusCard(); }} /> : null}
+      </Shell>
+    );
+  }
   if (top?.kind === 'login') {
     return (
       <Shell>
@@ -87,9 +149,9 @@ export default function App() {
   const current = SECTIONS.find(x => x.key === section)!;
   let content: React.ReactNode;
   if (top?.kind === 'page') {
-    content = <Page key={stack.length} load={top.load} takeFocus={takeFocus} onOpen={open} onPlay={play} top={<Text style={s.title}>{top.title}</Text>} />;
+    content = <Page key={stack.length} load={top.load} takeFocus={takeFocus} onOpen={open} onMenu={cardMenu} onPlay={play} top={<Text style={s.title}>{top.title}</Text>} />;
   } else if (section === 'search') {
-    content = <Search onOpen={open} takeFocus={takeFocus} />;
+    content = <Search onOpen={open} onMenu={cardMenu} takeFocus={takeFocus} />;
   } else if (section === 'settings') {
     content = (
       <Settings
@@ -107,6 +169,7 @@ export default function App() {
         bigFirst={section === 'home'}
         takeFocus={takeFocus}
         onOpen={open}
+        onMenu={cardMenu}
         onPlay={play}
         top={section === 'home' ? <HomeTop /> : <Text style={s.title}>{current.label}</Text>}
       />
@@ -128,6 +191,7 @@ export default function App() {
         />
         <View style={s.content}>{content}</View>
       </View>
+      {menu ? <Menu title={menu.title} entries={menu.entries} onClose={() => { setMenu(null); refocusCard(); }} /> : null}
     </Shell>
   );
 }
@@ -159,8 +223,19 @@ function Shell({ children }: { children: React.ReactNode }) {
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <StatusBar hidden />
       {children}
+      <ToastHost />
     </View>
   );
+}
+
+/** What a done action says, as the Android app: "Guardado en Ver más tarde"… */
+function done(label: string): string {
+  if (/^guardar/i.test(label)) return label.replace(/^Guardar/i, 'Guardado');
+  if (/^quitar/i.test(label)) return label.replace(/^Quitar/i, 'Quitado');
+  if (/no me interesa/i.test(label)) return 'De acuerdo: verás menos vídeos como este';
+  if (/no recomendar/i.test(label)) return 'De acuerdo: no te recomendaremos este canal';
+  if (/^añadir/i.test(label)) return 'Añadido';
+  return 'Hecho';
 }
 
 const s = StyleSheet.create({

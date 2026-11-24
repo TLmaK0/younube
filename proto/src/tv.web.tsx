@@ -10,10 +10,16 @@ const KEYS: Record<number, Key> = { 37: 'left', 38: 'up', 39: 'right', 40: 'down
 const BACK = new Set([461, 27, 8]); // webOS BACK, Escape, Backspace
 
 const remotes = new Set<(k: Key) => void>();
+const longs = new Set<() => void>();
+let enterDown = 0;
+let enterLong = false;
 const backs: Array<() => boolean> = [];
 
 function focusables(): HTMLElement[] {
-  return Array.from(document.querySelectorAll<HTMLElement>('[tabindex="0"]')).filter(e => e.offsetParent !== null);
+  // A trapping FocusGuide (a menu) keeps the focus inside it.
+  const traps = document.querySelectorAll<HTMLElement>('[data-trap="1"]');
+  const root: ParentNode = traps.length ? traps[traps.length - 1] : document;
+  return Array.from(root.querySelectorAll<HTMLElement>('[tabindex="0"]')).filter(e => e.offsetParent !== null);
 }
 
 /** The nearest focusable in that direction, as Android's and tvOS's focus search. */
@@ -62,13 +68,26 @@ if (typeof window !== 'undefined') {
     const k = KEYS[e.keyCode];
     if (!k) return;
     e.preventDefault();
+    if (k === 'select') {
+      // OK clicks when let go; held 600 ms it is a long OK (the focused card's menu).
+      if (!e.repeat) { enterDown = Date.now(); enterLong = false; return; }
+      if (!enterLong && Date.now() - enterDown > 600) { enterLong = true; longs.forEach(l => l()); }
+      return;
+    }
     remotes.forEach(r => r(k));
-    if (k === 'select') (document.activeElement as HTMLElement | null)?.click();
-    else if (k !== 'playPause') move(k);
+    if (k !== 'playPause') move(k);
+  });
+  window.addEventListener('keyup', e => {
+    if (KEYS[e.keyCode] !== 'select') return;
+    e.preventDefault();
+    if (enterLong) { enterLong = false; return; }
+    remotes.forEach(r => r('select'));
+    (document.activeElement as HTMLElement | null)?.click();
   });
   // hasTVPreferredFocus has no web version: give the focus to the first focusable when nothing has it.
   new MutationObserver(() => {
-    if (!document.activeElement || document.activeElement === document.body) focusables()[0]?.focus();
+    const active = document.activeElement as HTMLElement | null;
+    if (!active || active === document.body || !focusables().includes(active)) focusables()[0]?.focus();
   }).observe(document.documentElement, { childList: true, subtree: true });
 }
 
@@ -85,6 +104,23 @@ export function useRemote(onKey: (k: Key) => void, _onHold?: (k: 'left' | 'right
   }, []);
 }
 
+/** See tv.tsx. Here the release of a long OK never clicks, so there is nothing to consume. */
+export function consumeLongPress(): boolean {
+  return false;
+}
+
+export function useLongSelect(onLong: () => void) {
+  const ref = useRef(onLong);
+  ref.current = onLong;
+  useEffect(() => {
+    const l = () => ref.current();
+    longs.add(l);
+    return () => {
+      longs.delete(l);
+    };
+  }, []);
+}
+
 export function useBack(onBack: () => boolean) {
   useEffect(() => {
     backs.push(onBack);
@@ -96,10 +132,10 @@ export function useBack(onBack: () => boolean) {
 }
 
 /** See tv.tsx: here, a View marked data-guide, which move() enters at its data-current element. */
-export function FocusGuide({ style, children }: { to: React.RefObject<any>; style?: StyleProp<ViewStyle>; children: React.ReactNode }) {
+export function FocusGuide({ trap, style, children }: { to?: React.RefObject<any>; trap?: boolean; style?: StyleProp<ViewStyle>; children: React.ReactNode }) {
   return (
     // @ts-expect-error dataSet is react-native-web's
-    <View dataSet={{ guide: '1' }} style={style}>
+    <View dataSet={{ guide: '1', trap: trap ? '1' : '0' }} style={style}>
       {children}
     </View>
   );

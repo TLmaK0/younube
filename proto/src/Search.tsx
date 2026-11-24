@@ -9,7 +9,7 @@ import { Card, search, suggestions } from './youtube';
 
 const KEYS = 'abcdefghijklmnñopqrstuvwxyz1234567890'.split('');
 
-export function Search({ onOpen, takeFocus }: { onOpen: (c: Card) => void; takeFocus: boolean }) {
+export function Search({ onOpen, onMenu, takeFocus }: { onOpen: (c: Card) => void; onMenu?: (c: Card) => void; takeFocus: boolean }) {
   const [q, setQ] = useState('');
   const [hints, setHints] = useState<string[]>([]);
   const [query, setQuery] = useState<string | null>(null);
@@ -26,6 +26,7 @@ export function Search({ onOpen, takeFocus }: { onOpen: (c: Card) => void; takeF
         load={load}
         takeFocus
         onOpen={onOpen}
+        onMenu={onMenu}
         top={<View style={s.box}><Icon name="search" size={u(24)} color="#ccc" /><Text style={s.boxText}>{query}</Text></View>}
       />
     );

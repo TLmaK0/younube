@@ -9,6 +9,27 @@ export type Key = 'left' | 'right' | 'up' | 'down' | 'select' | 'playPause';
  * a press once, as action 1 (seen on the living-room Android TV and the Apple TV simulator), and a held
  * key not as repeats but as longLeft/longRight: 0 when the long press starts, 1 when it is released.
  */
+let longAt = 0;
+
+/** True (once) when the press arriving now is the release of a long OK: not a press. */
+export function consumeLongPress(): boolean {
+  const was = Date.now() - longAt < 3000;
+  longAt = 0;
+  return was;
+}
+
+/** A long OK (held): the focused card's menu. React Native sends it as longSelect, 0 when it starts. */
+export function useLongSelect(onLong: () => void) {
+  const cb = useRef(onLong);
+  cb.current = onLong;
+  useTVEventHandler(evt => {
+    if (evt?.eventType === 'longSelect' && evt.eventKeyAction === 0) {
+      longAt = Date.now();
+      cb.current();
+    }
+  });
+}
+
 export function useRemote(onKey: (k: Key) => void, onHold?: (k: 'left' | 'right', held: boolean) => void) {
   const key = useRef(onKey);
   key.current = onKey;
@@ -37,10 +58,18 @@ export function useBack(onBack: () => boolean) {
 /**
  * A group the focus enters at one place (the rail: at the current section, not at the nearest
  * entry). Native: TVFocusGuideView. Mark that place with dataSet={{ current: '1' }} for webOS too.
+ * With `trap`, the focus can't leave it (a menu over the page).
  */
-export function FocusGuide({ to, style, children }: { to: React.RefObject<any>; style?: StyleProp<ViewStyle>; children: React.ReactNode }) {
+export function FocusGuide({ to, trap, style, children }: { to?: React.RefObject<any>; trap?: boolean; style?: StyleProp<ViewStyle>; children: React.ReactNode }) {
   return (
-    <TVFocusGuideView destinations={to.current ? [to.current] : []} style={style}>
+    <TVFocusGuideView
+      destinations={to?.current ? [to.current] : []}
+      autoFocus={trap}
+      trapFocusUp={trap}
+      trapFocusDown={trap}
+      trapFocusLeft={trap}
+      trapFocusRight={trap}
+      style={style}>
       {children}
     </TVFocusGuideView>
   );

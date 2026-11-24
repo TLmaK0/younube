@@ -24,6 +24,13 @@ export const SECTIONS: Section[] = [
 ];
 
 export const RAIL_CLOSED = u(104);
+
+let focusCurrent: (() => void) | null = null;
+
+/** Puts the focus on the rail's current section (BACK in a section, as YouTube's TV app). */
+export function focusRail() {
+  focusCurrent?.();
+}
 const RAIL_OPEN = u(340);
 
 export function Rail({
@@ -44,6 +51,11 @@ export function Rail({
   const blur = useRef<ReturnType<typeof setTimeout> | null>(null);
   const open = focused !== null;
   const currentRef = useRef<any>(null);
+  focusCurrent = () => {
+    const r = currentRef.current;
+    if (r?.requestTVFocus) r.requestTVFocus(); // Android TV, Apple TV
+    else r?.focus?.(); // webOS: the DOM element
+  };
 
   const focus = (key: string) => {
     if (blur.current) clearTimeout(blur.current);
