@@ -79,7 +79,7 @@ android {
 
     namespace "com.younube"
     defaultConfig {
-        applicationId "com.younube.proto"
+        applicationId "com.younube.tv"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

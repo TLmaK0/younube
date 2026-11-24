@@ -28,11 +28,18 @@ export type Shelf = { title: string; items: Video[] };
 export type Stream = { url: string; live: boolean; title: string; channel: string; detail: string };
 
 const CREDENTIALS = 'younube.credentials';
-let yt: Innertube | null = null;
+let yt: Promise<Innertube> | null = null;
 
-export async function youtube(): Promise<Innertube> {
-  if (yt) return yt;
-  const it = await Innertube.create({ lang: 'es', location: 'ES', retrieve_player: true });
+/** The one YouTube session, also when several screens ask for it at once. */
+export function youtube(): Promise<Innertube> {
+  if (!yt) yt = open().catch(e => { yt = null; throw e; });
+  return yt;
+}
+
+async function open(): Promise<Innertube> {
+  // No player script: HLS streams need no deciphering, and analysing YouTube's 2.5 MB player takes
+  // minutes on a TV's CPU (seen on the living-room Android TV).
+  const it = await Innertube.create({ lang: 'es', location: 'ES', retrieve_player: false });
   it.session.on('update-credentials', ({ credentials }: any) => save(credentials));
   const saved = await AsyncStorage.getItem(CREDENTIALS).catch(() => null);
   if (saved) {
@@ -42,7 +49,6 @@ export async function youtube(): Promise<Innertube> {
       await AsyncStorage.removeItem(CREDENTIALS);
     }
   }
-  yt = it;
   return it;
 }
 
@@ -156,7 +162,7 @@ export async function stream(id: string): Promise<Stream> {
     live,
     title: b.title ?? '',
     channel: b.author ?? b.channel?.name ?? '',
-    detail: [b.view_count != null ? `${Number(b.view_count).toLocaleString('es-ES')} visualizaciones` : null].filter(Boolean).join(' • '),
+    detail: Number.isFinite(Number(b.view_count)) && b.view_count != null ? `${Number(b.view_count).toLocaleString('es-ES')} visualizaciones` : '',
   };
 }
 
