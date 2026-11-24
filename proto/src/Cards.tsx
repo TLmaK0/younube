@@ -35,6 +35,8 @@ export function CardView({ c, big, autoFocus, onPress, onLongPress, onFocus }: {
   return (
     <Pressable
       ref={view}
+      // @ts-expect-error dataSet is react-native-web's: the first focus on webOS (tv.web.tsx)
+      dataSet={{ preferred: autoFocus ? '1' : '0' }}
       focusable
       hasTVPreferredFocus={autoFocus}
       onPress={() => { if (!consumeLongPress()) onPress(); }}

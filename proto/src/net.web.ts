@@ -38,6 +38,12 @@ async function proxied(input: RequestInfo | URL, init?: RequestInit): Promise<Re
   const req = new Request(input as any, init);
   const headers: Record<string, string> = {};
   req.headers.forEach((v, k) => (headers[k] = v));
+  // A page can't set User-Agent (the Request drops it), but YouTube answers by it (the TV login page
+  // only to a TV): take it from what was asked, for the service to send.
+  const asked = init?.headers ?? (input instanceof Request ? input.headers : undefined);
+  const plain = asked as Record<string, string> | undefined;
+  const ua = asked instanceof Headers ? asked.get('user-agent') : plain?.['User-Agent'] ?? plain?.['user-agent'];
+  if (ua) headers['user-agent'] = ua;
   const body = req.method === 'GET' || req.method === 'HEAD' ? undefined : new Uint8Array(await req.arrayBuffer());
   const wire: Wire = { url: req.url, method: req.method, headers, body: body ? b64(body) : undefined };
   const r: Answer = (window as any).PalmServiceBridge

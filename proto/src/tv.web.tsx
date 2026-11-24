@@ -13,6 +13,7 @@ const remotes = new Set<(k: Key) => void>();
 const longs = new Set<() => void>();
 let enterDown = 0;
 let enterLong = false;
+let longReleased = 0;
 const backs: Array<() => boolean> = [];
 
 function focusables(): HTMLElement[] {
@@ -79,15 +80,26 @@ if (typeof window !== 'undefined') {
   });
   window.addEventListener('keyup', e => {
     if (KEYS[e.keyCode] !== 'select') return;
-    e.preventDefault();
-    if (enterLong) { enterLong = false; return; }
+    // react-native-web's Pressable already presses on Enter: only tell the listeners.
+    if (enterLong) { enterLong = false; longReleased = Date.now(); return; }
     remotes.forEach(r => r('select'));
-    (document.activeElement as HTMLElement | null)?.click();
   });
   // hasTVPreferredFocus has no web version: give the focus to the first focusable when nothing has it.
+  const preferredSeen = new WeakSet<HTMLElement>();
   new MutationObserver(() => {
+    // hasTVPreferredFocus: a newly shown preferred element takes the focus once, as on Android/tvOS.
+    const fresh = Array.from(document.querySelectorAll<HTMLElement>('[data-preferred="1"]')).find(e => !preferredSeen.has(e));
+    if (fresh) {
+      preferredSeen.add(fresh);
+      fresh.focus();
+      return;
+    }
     const active = document.activeElement as HTMLElement | null;
-    if (!active || active === document.body || !focusables().includes(active)) focusables()[0]?.focus();
+    if (!active || active === document.body || !focusables().includes(active)) {
+      // The page's first focusable, not the rail's (as the native preferred focus does).
+      const all = focusables();
+      (all.find(e => e.dataset.preferred === '1') ?? all.find(e => !e.closest('[data-guide="1"][data-trap="0"]')) ?? all[0])?.focus();
+    }
   }).observe(document.documentElement, { childList: true, subtree: true });
 }
 
@@ -104,9 +116,11 @@ export function useRemote(onKey: (k: Key) => void, _onHold?: (k: 'left' | 'right
   }, []);
 }
 
-/** See tv.tsx. Here the release of a long OK never clicks, so there is nothing to consume. */
+/** See tv.tsx: true (once) when the press arriving now is the release of a long OK. */
 export function consumeLongPress(): boolean {
-  return false;
+  const was = enterLong || Date.now() - longReleased < 300;
+  longReleased = 0;
+  return was;
 }
 
 export function useLongSelect(onLong: () => void) {
