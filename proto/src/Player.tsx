@@ -297,6 +297,7 @@ function FlatListRows({ rows, onOpen, onMenu, onRow }: { rows: Shelf[]; onOpen: 
     <FlatList
       focusable={false}
       removeClippedSubviews={false}
+      scrollEnabled={false}
       ref={list}
       data={rows}
       keyExtractor={(r, i) => r.title + i}

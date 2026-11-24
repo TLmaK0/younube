@@ -72,6 +72,7 @@ export function Page({ load, bigFirst, takeFocus, onOpen, onMenu, onPlay, top }:
             <FlatList
               focusable={false}
               removeClippedSubviews={false}
+              scrollEnabled={false}
               ref={list}
               data={rows}
               keyExtractor={(r, i) => r.title + i}
@@ -100,9 +101,10 @@ export function Page({ load, bigFirst, takeFocus, onOpen, onMenu, onPlay, top }:
 }
 
 /**
- * Rows that scroll so the focused row's top is at the list's top, up or down. Every list keeps its
- * off-screen cards attached (removeClippedSubviews false): Android's focus search can't reach detached
- * ones, and then UP into a hidden row only scrolled half a screen without moving the focus. Android's own focus
+ * Rows that scroll so the focused row's top is at the list's top, up or down, in one move. Every list
+ * keeps its off-screen cards attached (removeClippedSubviews false: Android's focus search can't reach
+ * detached ones) and has scrollEnabled false: Android's ScrollView then doesn't scroll on its own to
+ * the focused card (a first jump before ours) — only these scrolls move it. Android's own focus
  * scroll only brings the card into view (half a row when going up); this runs after it, to each
  * row's measured place.
  */
@@ -120,11 +122,8 @@ export function useRowScroll<T>() {
       }
       y += heights.current[i];
     }
-    // After Android's own focus scroll, which lands a frame or two later than the focus.
-    setTimeout(() => {
-      if (y >= 0) list.current?.scrollToOffset({ offset: y, animated: true });
-      else list.current?.scrollToIndex({ index, viewPosition: 0, animated: true });
-    }, 100);
+    if (y >= 0) list.current?.scrollToOffset({ offset: y, animated: true });
+    else list.current?.scrollToIndex({ index, viewPosition: 0, animated: true });
   };
   return { list, onLayoutRow, focusRow };
 }
@@ -169,6 +168,7 @@ export function Row({ shelf, big, autoFocus, onOpen, onMenu, onFocusRow }: { she
       <FlatList
         focusable={false}
         removeClippedSubviews={false}
+        scrollEnabled={false}
         ref={list}
         horizontal
         data={items}
@@ -205,6 +205,7 @@ function Tabs({ tabs, current, onTab }: { tabs: Tab[]; current: number; onTab: (
       <FlatList
         focusable={false}
         removeClippedSubviews={false}
+        scrollEnabled={false}
         data={tabs}
         keyExtractor={(t, i) => t.title + i}
         showsVerticalScrollIndicator={false}

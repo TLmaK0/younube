@@ -1,7 +1,7 @@
 // YouNube on React Native for TV: one codebase for Android TV, Apple TV and webOS (issue #73).
 // The rail with the sections; pages opened from them (a channel, a playlist); the player; the login.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { BackHandler, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { Icon } from './src/Icon';
 import { videoToPlay } from './src/launch';
 import { Login } from './src/Login';
@@ -171,7 +171,7 @@ export default function App() {
         onOpen={open}
         onMenu={cardMenu}
         onPlay={play}
-        top={section === 'home' ? <HomeTop /> : <Text style={s.title}>{current.label}</Text>}
+        top={section === 'home' ? <HomeTop onSearch={() => { setTakeFocus(true); setSection('search'); }} /> : <Text style={s.title}>{current.label}</Text>}
       />
     );
   }
@@ -207,11 +207,16 @@ async function shorts(): Promise<Surface> {
   return { ...page, shelves: found(), next: undefined };
 }
 
-function HomeTop() {
+/** Inicio's top: the microphone and the search box, which open Buscar (UP from the first row). */
+function HomeTop({ onSearch }: { onSearch: () => void }) {
   return (
     <View style={s.top}>
-      <View style={s.mic}><Icon name="mic" size={u(24)} color="#ccc" /></View>
-      <View style={s.search}><Text style={s.searchText}>Buscar</Text></View>
+      <Pressable focusable onPress={onSearch} style={({ focused }) => [s.mic, focused && s.topOn]}>
+        {({ focused }) => <Icon name="mic" size={u(24)} color={focused ? '#000' : '#ccc'} />}
+      </Pressable>
+      <Pressable focusable onPress={onSearch} style={({ focused }) => [s.search, focused && s.topOn]}>
+        {({ focused }) => <Text style={[s.searchText, focused && { color: '#000' }]}>Buscar</Text>}
+      </Pressable>
       <View style={{ flex: 1 }} />
       <Text style={s.logo}>YouNube</Text>
     </View>
@@ -245,5 +250,6 @@ const s = StyleSheet.create({
   mic: { width: u(48), height: u(48), borderRadius: u(24), backgroundColor: C.pill, alignItems: 'center', justifyContent: 'center', marginRight: u(12) },
   search: { width: u(420), height: u(48), borderRadius: u(24), backgroundColor: C.pill, justifyContent: 'center', paddingLeft: u(22) },
   searchText: { color: C.sub, fontSize: u(22), fontWeight: '500' },
+  topOn: { backgroundColor: '#fff' },
   logo: { color: '#fff', fontSize: u(30), fontWeight: '700', letterSpacing: -0.5 },
 });
