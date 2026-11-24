@@ -16,6 +16,10 @@ relacionado). Mantén pulsado OK sobre un vídeo o canal para más opciones.
 
 The real status is the open issues: `gh issue list --state open`.
 
+## Prototype: one codebase for Android TV, Apple TV and webOS
+
+`proto/` is a React Native for TV (`react-native-tvos`) version of YouNube, the same screens on the three systems (issue #73). How to build and run it on each: `proto/README.md`.
+
 ## Install, en español
 
 1. En la tele: *Ajustes → Preferencias del dispositivo → Información → Compilación* (pulsa OK 7

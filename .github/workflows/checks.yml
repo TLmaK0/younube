@@ -27,3 +27,20 @@ jobs:
         run: scripts/verify-tv-apk.sh younube-tv.apk
       - uses: actions/upload-artifact@v4
         with: { name: younube-tv.apk, path: younube-tv.apk, retention-days: 14 }
+
+  # The React Native prototype (#73): one codebase for Android TV, Apple TV and webOS.
+  proto:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: proto
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --legacy-peer-deps
+      - name: types
+        run: npx tsc --noEmit -p .
+      - name: webOS / browser build
+        run: npx vite build
