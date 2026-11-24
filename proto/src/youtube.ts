@@ -22,9 +22,18 @@ export type Video = {
   thumb?: string;
   duration?: string;
   live?: boolean;
+  short?: boolean;
   watched?: number; // % already seen (the red line)
 };
-export type Shelf = { title: string; items: Video[] };
+export type Channel = { kind: 'channel'; id: string; title: string; thumb?: string; detail?: string };
+/** A page to open: a playlist, Watch later, History… (Mi biblioteca's tiles). */
+export type Playlist = { kind: 'page'; browseId: string; params?: string; title: string; thumb?: string; detail?: string; gradient?: [string, string] };
+export type Card = Video | Channel | Playlist;
+export type Shelf = { title: string; items: Card[]; grid?: boolean; more?: string };
+/** Suscripciones' side list: "Todo" and each channel. */
+export type Tab = { title: string; thumb?: string; continuation?: string; browseId?: string; params?: string; fresh?: boolean; all?: boolean };
+export type Header = { title: string; avatar?: string; banner?: string; detail?: string; playVideoId?: string; playLabel?: string };
+export type Surface = { title?: string; header?: Header; shelves: Shelf[]; tabs: Tab[]; next?: string };
 export type Stream = { url: string; live: boolean; title: string; channel: string; detail: string };
 
 const CREDENTIALS = 'younube.credentials';
@@ -68,30 +77,141 @@ export async function signIn(onCode: (code: string, url: string) => void): Promi
   await it.session.signIn();
 }
 
-// ---- pages of YouTube's TV client
-
-/** Inicio: the account's home when signed in; signed out (the TV home is empty) the live and news topics. */
-export async function home(): Promise<Shelf[]> {
-  const shelves = await browse('FEwhat_to_watch');
-  if (shelves.length) return shelves;
-  return [...(await browse('FEtopics_live')), ...(await browse('FEtopics_news'))];
+/** The signed-in account's name and picture (the rail's first entry). */
+export async function account(): Promise<{ name: string; photo?: string } | null> {
+  const it = await youtube();
+  if (!it.session.logged_in) return null;
+  const r: any = await it.actions.execute('/account/accounts_list', { client: 'TV', parse: false });
+  const all: any[] = [];
+  collect(r.data ?? r, 'accountItem', all);
+  const a = all.find(x => x.isSelected) ?? all[0];
+  return a ? { name: text(a.accountName) ?? '', photo: thumb(a.accountPhoto, 88) } : null;
 }
 
-export async function browse(browseId: string): Promise<Shelf[]> {
+export async function signOut(): Promise<void> {
   const it = await youtube();
-  const r: any = await it.actions.execute('/browse', { browseId, client: 'TV', parse: false });
+  await it.session.signOut().catch(() => {});
+  await AsyncStorage.removeItem(CREDENTIALS);
+  yt = null;
+}
+
+/** Search, as the TV app: its results are the same tiles as any page. */
+export async function search(query: string): Promise<Surface> {
+  const it = await youtube();
+  const r: any = await it.actions.execute('/search', { query, client: 'TV', parse: false });
   return parse(r.data ?? r);
 }
 
-export function parse(r: any): Shelf[] {
-  const out: Shelf[] = [];
-  const list = find(r, 'sectionListRenderer') ?? find(r, 'sectionListContinuation');
-  for (const section of list?.contents ?? []) {
-    const shelf = section.shelfRenderer;
-    const l = shelf?.content?.horizontalListRenderer ?? shelf?.content?.gridRenderer;
+export async function suggestions(query: string): Promise<string[]> {
+  if (!query.trim()) return [];
+  const it = await youtube();
+  return (await it.getSearchSuggestions(query)).slice(0, 8);
+}
+
+// ---- pages of YouTube's TV client (the Android app's Surface/Cards)
+
+/** Inicio: the account's home when signed in; signed out (the TV home is empty) the live and news topics. */
+export async function home(): Promise<Surface> {
+  const s = await browse('FEwhat_to_watch');
+  if (s.shelves.length) return s;
+  const live = await browse('FEtopics_live');
+  const news = await browse('FEtopics_news');
+  return { ...live, shelves: [...live.shelves, ...news.shelves] };
+}
+
+export async function browse(browseId: string, params?: string): Promise<Surface> {
+  const it = await youtube();
+  const body: any = { browseId, client: 'TV', parse: false };
+  if (params) body.params = params;
+  const r: any = await it.actions.execute('/browse', body);
+  return parse(r.data ?? r);
+}
+
+/** The next part of a page, or a Suscripciones channel (its tab's continuation). */
+export async function more(continuation: string): Promise<Surface> {
+  const it = await youtube();
+  const r: any = await it.actions.execute('/browse', { continuation, client: 'TV', parse: false });
+  return parse(r.data ?? r);
+}
+
+/** More cards for one row or grid. */
+export async function moreOf(continuation: string): Promise<Shelf> {
+  const it = await youtube();
+  const r: any = await it.actions.execute('/browse', { continuation, client: 'TV', parse: false });
+  const c = (r.data ?? r).continuationContents ?? {};
+  const out: Shelf = { title: '', items: [] };
+  for (const k of ['horizontalListContinuation', 'gridContinuation', 'playlistVideoListContinuation']) {
+    const l = c[k];
     if (!l) continue;
-    const items = tiles(l.items);
-    if (items.length) out.push({ title: shelfTitle(shelf), items });
+    out.items.push(...tiles(l.items ?? l.contents));
+    out.more = cont(l.continuations);
+  }
+  return out;
+}
+
+export function parse(r: any): Surface {
+  const out: Surface = { shelves: [], tabs: [] };
+  const nav = find(r, 'tvSecondaryNavRenderer');
+  if (nav) tabs(nav, out);
+  const h = find(r, 'channelHeaderRenderer');
+  if (h) out.header = header(h);
+  out.title ??= text(find(r, 'tvSurfaceHeaderRenderer')?.title) ?? text(find(r, 'entityMetadataRenderer')?.title) ?? undefined;
+  const list = find(r, 'sectionListRenderer') ?? find(r, 'sectionListContinuation');
+  if (list) {
+    for (const section of list.contents ?? []) {
+      const shelf = section.shelfRenderer;
+      const l = shelf?.content?.horizontalListRenderer ?? shelf?.content?.gridRenderer;
+      if (!l) continue;
+      const items = tiles(l.items);
+      if (items.length) out.shelves.push({ title: shelfTitle(shelf), items, more: cont(l.continuations) });
+    }
+    out.next = cont(list.continuations);
+  }
+  for (const k of ['gridRenderer', 'playlistVideoListRenderer', 'gridContinuation', 'playlistVideoListContinuation']) {
+    if (out.shelves.length) break;
+    const g = find(r, k);
+    if (!g) continue;
+    const items = tiles(g.items ?? g.contents);
+    if (items.length) out.shelves.push({ title: '', items, grid: true, more: cont(g.continuations) });
+  }
+  return out;
+}
+
+function tabs(nav: any, out: Surface) {
+  out.title = text(nav.title) ?? undefined;
+  const all: any[] = [];
+  collect(nav.sections, 'tabRenderer', all);
+  for (const t of all) {
+    const browse = find(t.endpoint, 'browseEndpoint');
+    out.tabs.push({
+      title: typeof t.title === 'string' ? t.title : text(t.title) ?? '',
+      thumb: thumb(t.thumbnail, 88),
+      browseId: browse?.browseId,
+      params: browse?.params,
+      continuation: find(t.content, 'reloadContinuationData')?.continuation,
+      fresh: t.presentationStyle?.style === 'NEW_CONTENT',
+      all: !!t.icon,
+    });
+  }
+}
+
+function header(h: any): Header {
+  const lines: any[] = [];
+  collect(h, 'lineItemRenderer', lines);
+  const out: Header = {
+    title: text(h.title) ?? '',
+    avatar: thumb(h.avatar ?? find(h, 'avatar'), 176),
+    banner: thumb(h.banner, 360),
+    detail: lines.map(l => text(l.text)).filter(t => t && t !== '•').join(' • ') || undefined,
+  };
+  const buttons: any[] = [];
+  collect(h, 'buttonRenderer', buttons);
+  for (const b of buttons) {
+    const w = find(b, 'watchEndpoint');
+    if (w?.videoId && !out.playVideoId) {
+      out.playVideoId = w.videoId; // "Ver en directo", "Reproducir mix"…
+      out.playLabel = text(b.text) ?? undefined;
+    }
   }
   return out;
 }
@@ -101,35 +221,53 @@ function shelfTitle(shelf: any): string {
   return text(h?.title) ?? text(h?.avatarLockup?.avatarLockupRenderer?.title) ?? '';
 }
 
-function tiles(items: any[] | undefined): Video[] {
-  const out: Video[] = [];
+function cont(c: any[] | undefined): string | undefined {
+  const x = c?.[0];
+  return (x?.nextContinuationData ?? x?.reloadContinuationData)?.continuation;
+}
+
+function tiles(items: any[] | undefined): Card[] {
+  const out: Card[] = [];
   for (const i of items ?? []) {
-    const tile = i.tileRenderer; // adSlotRenderer and anything else is not a card
-    if (!tile) continue;
-    const v = card(tile);
-    if (v) out.push(v);
+    // tileRenderer on pages, lockupViewModel in search results; adSlotRenderer and the rest are not cards.
+    const c = i.tileRenderer ? card(i.tileRenderer) : i.lockupViewModel ? lockup(i.lockupViewModel) : null;
+    if (c) out.push(c);
   }
   return out;
 }
 
-function card(tile: any): Video | null {
+function card(tile: any): Card | null {
+  const type: string = tile.contentType ?? '';
   const header = find(tile.header, 'tileHeaderRenderer');
   const meta = find(tile.metadata, 'tileMetadataRenderer') ?? find(header?.thumbnailOverlays, 'tileMetadataRenderer');
-  const watch = find(tile.onSelectCommand, 'watchEndpoint');
-  const id = watch?.videoId ?? (tile.contentType === 'TILE_CONTENT_TYPE_VIDEO' ? tile.contentId : null);
-  if (!id) return null; // channels and pages: not in the prototype
-  const lines = (meta?.lines ?? []).map((l: any) =>
+  const title = text(meta?.title) ?? '';
+  const lines: string[] = (meta?.lines ?? []).map((l: any) =>
     (l.lineRenderer?.items ?? [])
       .map((x: any) => x.lineItemRenderer)
       .filter((x: any) => x && !x.badge)
       .map((x: any) => text(x.text))
       .filter((t: string | null) => t)
       .join(' ')
-      .replace(/ /g, ' '),
+      .replace(/\u00a0/g, ' '),
   ).filter(Boolean);
-  const v: Video = { kind: 'video', id, title: text(meta?.title) ?? '', thumb: thumb(header?.thumbnail, 360) };
-  v.channel = lines[0];
-  v.detail = lines[1];
+  const picture = thumb(header?.thumbnail, 360);
+  const select = tile.onSelectCommand;
+  const watch = find(select, 'watchEndpoint');
+  const reel = find(select, 'reelWatchEndpoint');
+  const browse = find(select, 'browseEndpoint');
+
+  const toChannel = browse?.browseId?.startsWith('UC');
+  if (!watch && (toChannel || (!browse && type === 'TILE_CONTENT_TYPE_CHANNEL'))) {
+    return { kind: 'channel', id: browse?.browseId ?? tile.contentId, title, thumb: picture, detail: lines[0] };
+  }
+  const id = watch?.videoId ?? reel?.videoId ?? (type === 'TILE_CONTENT_TYPE_VIDEO' || type === 'TILE_CONTENT_TYPE_SHORTS' ? tile.contentId : null);
+  if (!id && browse) {
+    const colors = (header?.backgroundGradient ?? '').match(/#[0-9A-Fa-f]{6}/g);
+    return { kind: 'page', browseId: browse.browseId, params: browse.params, title, thumb: picture, detail: lines.join(' · '), gradient: colors?.length >= 2 ? [colors[0], colors[1]] : undefined };
+  }
+  if (!id) return null;
+  const v: Video = { kind: 'video', id, title, thumb: picture, channel: lines[0], detail: lines[1] };
+  v.short = !!reel || type === 'TILE_CONTENT_TYPE_SHORTS';
   for (const o of header?.thumbnailOverlays ?? []) {
     const time = o.thumbnailOverlayTimeStatusRenderer;
     if (time) {
@@ -139,6 +277,32 @@ function card(tile: any): Video | null {
     }
     if (o.thumbnailOverlayResumePlaybackRenderer) v.watched = o.thumbnailOverlayResumePlaybackRenderer.percentDurationWatched;
   }
+  return v;
+}
+
+/** The newer lockup (TV search results): the same card from different fields. */
+function lockup(l: any): Card | null {
+  const meta = l.metadata?.lockupMetadataViewModel;
+  const title: string = meta?.title?.content ?? '';
+  const rows: string[] = (meta?.metadata?.contentMetadataViewModel?.metadataRows ?? [])
+    .map((r: any) => (r.metadataParts ?? []).map((p: any) => p.text?.content).filter(Boolean).join(' • '))
+    .filter(Boolean);
+  const sources: any[] = find(l.contentImage, 'image')?.sources ?? [];
+  const best: string | undefined = sources.length ? sources.reduce((a, b) => (Math.abs((b.height ?? 0) - 360) < Math.abs((a.height ?? 0) - 360) ? b : a)).url : undefined;
+  const picture = best?.startsWith('//') ? 'https:' + best : best; // channel pictures come as //yt3…
+  const cmd = l.rendererContext?.commandContext?.onTap?.innertubeCommand ?? {};
+  const type: string = l.contentType ?? '';
+  if (type === 'LOCKUP_CONTENT_TYPE_CHANNEL') return { kind: 'channel', id: cmd.browseEndpoint?.browseId ?? l.contentId, title, thumb: picture, detail: rows[1] ?? rows[0] };
+  if (cmd.browseEndpoint && !cmd.watchEndpoint) return { kind: 'page', browseId: cmd.browseEndpoint.browseId, params: cmd.browseEndpoint.params, title, thumb: picture, detail: rows.join(' · ') };
+  const id = cmd.watchEndpoint?.videoId ?? cmd.reelWatchEndpoint?.videoId ?? l.contentId;
+  if (!id) return null;
+  const badges: string[] = [];
+  collect(l.contentImage, 'thumbnailBadgeViewModel', badges);
+  const badge: any = badges[0];
+  const v: Video = { kind: 'video', id, title, thumb: picture, channel: rows[0], detail: rows[1] };
+  v.short = type === 'LOCKUP_CONTENT_TYPE_SHORTS' || !!cmd.reelWatchEndpoint || /SHORTS/.test(JSON.stringify(l.contentImage?.thumbnailViewModel?.styling ?? ''));
+  if (badge?.badgeStyle?.includes('LIVE') || /DIRECTO|LIVE/i.test(badge?.text ?? '')) v.live = true;
+  else if (badge?.text) v.duration = badge.text;
   return v;
 }
 
@@ -199,6 +363,15 @@ export function text(t: any): string | null {
   if (typeof t.simpleText === 'string') return t.simpleText;
   if (Array.isArray(t.runs)) return t.runs.map((r: any) => r.text ?? '').join('');
   return null;
+}
+
+/** Every object under `key`, depth first. */
+export function collect(node: any, key: string, out: any[]) {
+  if (Array.isArray(node)) for (const x of node) collect(x, key, out);
+  else if (node && typeof node === 'object') {
+    if (node[key] && typeof node[key] === 'object') out.push(node[key]);
+    for (const k of Object.keys(node)) collect(node[k], key, out);
+  }
 }
 
 export function find(node: any, key: string): any {

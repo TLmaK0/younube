@@ -1,7 +1,8 @@
 /// <reference lib="dom" />
 // The remote on webOS (and a desktop browser): its keys arrive as keydown; arrows move the focus between
 // focusable elements by position, as the native TV focus engines do (issue #73 prototype).
-import { useEffect, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
+import { StyleProp, View, ViewStyle } from 'react-native';
 
 export type Key = 'left' | 'right' | 'up' | 'down' | 'select' | 'playPause';
 
@@ -45,6 +46,9 @@ function move(dir: Key) {
       best = e;
     }
   }
+  // Entering a FocusGuide from outside: go to its marked place.
+  const guide = best?.closest('[data-guide]');
+  if (guide && !guide.contains(from)) best = (guide.querySelector('[data-current="1"]') as HTMLElement | null) ?? best;
   best?.focus();
 }
 
@@ -89,4 +93,14 @@ export function useBack(onBack: () => boolean) {
       if (i >= 0) backs.splice(i, 1);
     };
   }, [onBack]);
+}
+
+/** See tv.tsx: here, a View marked data-guide, which move() enters at its data-current element. */
+export function FocusGuide({ style, children }: { to: React.RefObject<any>; style?: StyleProp<ViewStyle>; children: React.ReactNode }) {
+  return (
+    // @ts-expect-error dataSet is react-native-web's
+    <View dataSet={{ guide: '1' }} style={style}>
+      {children}
+    </View>
+  );
 }

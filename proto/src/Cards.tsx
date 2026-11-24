@@ -1,0 +1,79 @@
+// The cards, as YouTube's TV app: a video (16:9 with its title and channel), a Short (9:16), a channel
+// (round picture) and a page (Mi biblioteca's tiles: a playlist, Watch later, History…). Issue #73.
+import React from 'react';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { C, u } from './ui';
+import type { Card } from './youtube';
+
+export const ROW_GAP = u(24);
+
+/** The width a card of this kind takes in a row (big: Inicio's first row). */
+export function cardWidth(c: Card, big: boolean): number {
+  if (c.kind === 'video' && c.short) return u(204);
+  if (c.kind === 'channel') return u(204);
+  return big ? u(480) : u(352);
+}
+
+export function CardView({ c, big, autoFocus, onPress, onFocus }: { c: Card; big: boolean; autoFocus?: boolean; onPress: () => void; onFocus?: () => void }) {
+  const w = cardWidth(c, big);
+  return (
+    <Pressable focusable hasTVPreferredFocus={autoFocus} onPress={onPress} onFocus={onFocus} style={{ width: w, marginRight: ROW_GAP }}>
+      {({ focused }) => {
+        if (c.kind === 'channel') {
+          return (
+            <View style={{ alignItems: 'center' }}>
+              <View style={[s.avatarBox, { width: w * 0.86, height: w * 0.86, borderRadius: w }, focused && s.focus]}>
+                {c.thumb ? <Image source={{ uri: c.thumb }} style={s.fill} /> : null}
+              </View>
+              <Text numberOfLines={2} style={[s.title, s.center, focused && s.titleOn]}>{c.title}</Text>
+              {c.detail ? <Text numberOfLines={1} style={[s.sub, s.center]}>{c.detail}</Text> : null}
+            </View>
+          );
+        }
+        if (c.kind === 'page') {
+          const h = Math.round((w * 9) / 16);
+          return (
+            <>
+              <View style={[s.thumbBox, { width: w, height: h, backgroundColor: c.gradient?.[1] ?? '#272727' }, focused && s.focus]}>
+                {c.gradient ? <View style={[s.fill, { backgroundColor: c.gradient[0], opacity: 0.55 }]} /> : null}
+                {c.thumb && !c.gradient ? <Image source={{ uri: c.thumb }} style={s.fill} /> : null}
+                {c.gradient ? <Text numberOfLines={2} style={s.tileTitle}>{c.title}</Text> : null}
+              </View>
+              {!c.gradient ? <Text numberOfLines={2} style={[s.title, focused && s.titleOn]}>{c.title}</Text> : null}
+              {c.detail ? <Text numberOfLines={1} style={s.sub}>{c.detail}</Text> : null}
+            </>
+          );
+        }
+        const h = c.short ? Math.round((w * 16) / 9) : Math.round((w * 9) / 16);
+        return (
+          <>
+            <View style={[s.thumbBox, { width: w, height: h }, focused && s.focus]}>
+              {c.thumb ? <Image source={{ uri: c.thumb }} style={s.fill} resizeMode="cover" /> : null}
+              {c.duration ? <Text style={s.duration}>{c.duration}</Text> : null}
+              {c.live ? <Text style={[s.duration, s.live]}>EN DIRECTO</Text> : null}
+              {c.watched ? <View style={[s.watched, { width: `${c.watched}%` }]} /> : null}
+            </View>
+            <Text numberOfLines={2} style={[s.title, focused && s.titleOn]}>{c.title}</Text>
+            {!c.short && c.channel ? <Text numberOfLines={1} style={s.sub}>{c.channel}</Text> : null}
+            {!c.short && c.detail ? <Text numberOfLines={1} style={s.sub}>{c.detail}</Text> : null}
+          </>
+        );
+      }}
+    </Pressable>
+  );
+}
+
+const s = StyleSheet.create({
+  fill: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, width: '100%', height: '100%' },
+  thumbBox: { borderRadius: u(12), overflow: 'hidden', backgroundColor: '#222', borderWidth: u(4), borderColor: 'transparent' },
+  avatarBox: { overflow: 'hidden', backgroundColor: '#222', borderWidth: u(4), borderColor: 'transparent', marginTop: u(8) },
+  focus: { borderColor: C.focus },
+  duration: { position: 'absolute', right: u(8), bottom: u(8), color: '#fff', fontSize: u(15), fontWeight: '600', backgroundColor: 'rgba(0,0,0,0.8)', paddingHorizontal: u(5), borderRadius: u(4), overflow: 'hidden' },
+  live: { backgroundColor: '#cc0000' },
+  watched: { position: 'absolute', left: 0, bottom: 0, height: u(4), backgroundColor: C.red },
+  title: { color: '#ddd', fontSize: u(22), fontWeight: '600', marginTop: u(14), lineHeight: u(30) },
+  titleOn: { color: '#fff' },
+  center: { textAlign: 'center' },
+  sub: { color: C.sub, fontSize: u(16), marginTop: u(4) },
+  tileTitle: { position: 'absolute', left: u(20), right: u(20), bottom: u(18), color: '#fff', fontSize: u(26), fontWeight: '700' },
+});

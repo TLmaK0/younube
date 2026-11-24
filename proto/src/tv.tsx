@@ -1,6 +1,6 @@
 // The remote on Android TV and Apple TV: React Native's own TV events and BACK. See tv.web.ts for webOS.
-import { useEffect, useRef } from 'react';
-import { BackHandler, useTVEventHandler } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { BackHandler, StyleProp, TVFocusGuideView, useTVEventHandler, ViewStyle } from 'react-native';
 
 export type Key = 'left' | 'right' | 'up' | 'down' | 'select' | 'playPause';
 
@@ -32,4 +32,16 @@ export function useBack(onBack: () => boolean) {
     const sub = BackHandler.addEventListener('hardwareBackPress', onBack);
     return () => sub.remove();
   }, [onBack]);
+}
+
+/**
+ * A group the focus enters at one place (the rail: at the current section, not at the nearest
+ * entry). Native: TVFocusGuideView. Mark that place with dataSet={{ current: '1' }} for webOS too.
+ */
+export function FocusGuide({ to, style, children }: { to: React.RefObject<any>; style?: StyleProp<ViewStyle>; children: React.ReactNode }) {
+  return (
+    <TVFocusGuideView destinations={to.current ? [to.current] : []} style={style}>
+      {children}
+    </TVFocusGuideView>
+  );
 }
