@@ -74,3 +74,11 @@ export function FocusGuide({ to, trap, style, children }: { to?: React.RefObject
     </TVFocusGuideView>
   );
 }
+
+/**
+ * Gives the focus to a view a moment after it mounts. hasTVPreferredFocus loses when the view that had
+ * the focus goes away at the same time (Android hands it to the first focusable, the rail).
+ */
+export function focusSoon(ref: React.RefObject<any>, delay = 80) {
+  setTimeout(() => ref.current?.requestTVFocus?.(), delay);
+}

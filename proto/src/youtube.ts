@@ -115,10 +115,17 @@ export async function search(query: string): Promise<Surface> {
   return parse(r.data ?? r);
 }
 
+/**
+ * Suggestions as you type, from YouTube's suggest service asked for UTF-8 (oe=utf-8): youtubei.js's
+ * call gets Latin-1, which React Native reads as UTF-8 ("mar\uFFFDa" for "maría").
+ */
 export async function suggestions(query: string): Promise<string[]> {
   if (!query.trim()) return [];
-  const it = await youtube();
-  return (await it.getSearchSuggestions(query)).slice(0, 8);
+  const url = 'https://suggestqueries-clients6.youtube.com/complete/search?client=youtube&ds=yt&hl=es&gl=es&oe=utf-8&q=' + encodeURIComponent(query);
+  const body = await (await Platform.shim.fetch(url)).text();
+  const json = body.slice(body.indexOf('(') + 1, body.lastIndexOf(')'));
+  const list: any[] = JSON.parse(json)[1] ?? [];
+  return list.map(x => String(x[0])).slice(0, 8);
 }
 
 // ---- pages of YouTube's TV client (the Android app's Surface/Cards)

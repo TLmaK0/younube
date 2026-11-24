@@ -140,3 +140,8 @@ export function FocusGuide({ trap, style, children }: { to?: React.RefObject<any
     </View>
   );
 }
+
+/** See tv.tsx. */
+export function focusSoon(ref: React.RefObject<any>, delay = 80) {
+  setTimeout(() => ref.current?.focus?.(), delay);
+}
