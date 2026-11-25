@@ -7,7 +7,7 @@ import { Icon } from './Icon';
 import { Page } from './Page';
 import { focusSoon } from './tv';
 import { C, u } from './ui';
-import { listen, voiceAvailable } from './voice';
+import { listen, Listening, voiceAvailable } from './voice';
 import { Card, search, suggestions } from './youtube';
 
 const LETTERS = ['ABCDEFG', 'HIJKLMN', 'ÑOPQRST', 'UVWXYZ-'];
@@ -50,11 +50,26 @@ export function Search({ onOpen, onMenu, takeFocus, listenFirst, onListened }: {
     setQ(t);
     setQuery(t);
   };
-  const speak = () =>
-    listen().then(
-      words => (words ? go(words) : focusSoon(firstKey)),
-      () => {},
-    );
+  // Listening: the microphone turns red and grows with the voice, the box shows the words as they're
+  // heard, and when you stop talking it searches them. Pressing the microphone again stops early.
+  const hearing = useRef<Listening | null>(null);
+  const [heard, setHeard] = useState<string | null>(null);
+  const [level, setLevel] = useState(0);
+  const listening = heard !== null;
+  const speak = () => {
+    if (hearing.current) return hearing.current.stop();
+    setHeard('');
+    const h = listen({ onPartial: setHeard, onLevel: l => setLevel(Math.max(0, Math.min(1, l / 10))) });
+    hearing.current = h;
+    h.done.then(words => {
+      if (hearing.current !== h) return;
+      hearing.current = null;
+      setHeard(null);
+      setLevel(0);
+      if (words) go(words);
+    });
+  };
+  useEffect(() => () => hearing.current?.cancel(), []);
   useEffect(() => {
     if (!listenFirst) return;
     onListened?.();
@@ -73,12 +88,16 @@ export function Search({ onOpen, onMenu, takeFocus, listenFirst, onListened }: {
             onPress={speak}
             onLayout={() => Platform.OS !== 'web' && setMicHandle(findNodeHandle(mic.current))}
             nextFocusDown={firstHandle ?? undefined}
-            style={({ focused }) => [s.mic, focused && s.on]}>
-            {({ focused }) => <Icon name="mic" size={u(26)} color={focused ? '#000' : '#fff'} />}
+            style={({ focused }) => [s.mic, focused && s.on, listening && { backgroundColor: '#f00', transform: [{ scale: 1 + level * 0.25 }] }]}>
+            {({ focused }) => <Icon name="mic" size={u(26)} color={focused && !listening ? '#000' : '#fff'} />}
           </Pressable>
         ) : null}
         <View style={s.box}>
-          <Text numberOfLines={1} style={[s.boxText, !q && { color: C.sub }]}>{q ? q.toLowerCase() : 'Buscar'}</Text>
+          {listening ? (
+            <Text numberOfLines={1} style={[s.boxText, !heard && { color: C.sub }]}>{heard || 'Habla ahora…'}</Text>
+          ) : (
+            <Text numberOfLines={1} style={[s.boxText, !q && { color: C.sub }]}>{q ? q.toLowerCase() : 'Buscar'}</Text>
+          )}
         </View>
       </View>
       <View style={s.middle}>
