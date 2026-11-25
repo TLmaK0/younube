@@ -9,6 +9,7 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import com.facebook.react.ReactPackage
 import com.facebook.react.bridge.Arguments
+import com.facebook.react.bridge.LifecycleEventListener
 import com.facebook.react.bridge.NativeModule
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
@@ -20,10 +21,19 @@ import com.facebook.react.uimanager.ViewManager
  * Voice search inside the app, as YouTube's: Android's SpeechRecognizer (the remote's microphone on
  * Android TV) listens straight away, and the words heard come as events while you speak.
  * Events: "voice" with {type: 'ready' | 'partial' | 'level' | 'done' | 'error', text?, level?, code?}.
+ *
+ * One recognizer for the app's life, as Leanback's search screen: destroying it as soon as a result
+ * came cut Google's voice service off before it closed the remote's microphone, and the remote then
+ * ignored every later request — YouTube's too — until the TV was restarted.
  */
-class VoiceModule(context: ReactApplicationContext) : ReactContextBaseJavaModule(context) {
+class VoiceModule(context: ReactApplicationContext) : ReactContextBaseJavaModule(context), LifecycleEventListener {
   private val main = Handler(Looper.getMainLooper())
   private var recognizer: SpeechRecognizer? = null
+  private var listening = false
+
+  init {
+    context.addLifecycleEventListener(this)
+  }
 
   override fun getName() = "Voice"
 
@@ -35,10 +45,12 @@ class VoiceModule(context: ReactApplicationContext) : ReactContextBaseJavaModule
   @ReactMethod
   fun start() {
     main.post {
-      recognizer?.destroy()
-      val r = SpeechRecognizer.createSpeechRecognizer(reactApplicationContext)
-      recognizer = r
-      r.setRecognitionListener(Listener(r))
+      val r = recognizer ?: SpeechRecognizer.createSpeechRecognizer(reactApplicationContext).also {
+        it.setRecognitionListener(Listener())
+        recognizer = it
+      }
+      if (listening) r.cancel()
+      listening = true
       r.startListening(
         Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
           .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_WEB_SEARCH)
@@ -56,9 +68,25 @@ class VoiceModule(context: ReactApplicationContext) : ReactContextBaseJavaModule
   @ReactMethod
   fun cancel() {
     main.post {
+      if (listening) recognizer?.cancel()
+      listening = false
+    }
+  }
+
+  // Leaving the app stops listening; the recognizer goes with the app.
+  override fun onHostResume() {}
+  override fun onHostPause() = cancel()
+  override fun onHostDestroy() {
+    main.post {
       recognizer?.destroy()
       recognizer = null
+      listening = false
     }
+  }
+
+  override fun invalidate() {
+    onHostDestroy()
+    super.invalidate()
   }
 
   // The new architecture's event emitter wants these.
@@ -72,8 +100,8 @@ class VoiceModule(context: ReactApplicationContext) : ReactContextBaseJavaModule
     reactApplicationContext.emitDeviceEvent("voice", m)
   }
 
-  private inner class Listener(val r: SpeechRecognizer) : RecognitionListener {
-    private fun mine() = recognizer === r
+  private inner class Listener : RecognitionListener {
+    private fun mine() = listening
     private fun first(b: Bundle?) = b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
 
     override fun onReadyForSpeech(params: Bundle?) { if (mine()) emit("ready") }
@@ -88,15 +116,13 @@ class VoiceModule(context: ReactApplicationContext) : ReactContextBaseJavaModule
     override fun onResults(results: Bundle?) {
       if (!mine()) return
       val t = first(results)
+      listening = false
       emit("done") { if (t != null) it.putString("text", t) }
-      r.destroy()
-      recognizer = null
     }
     override fun onError(error: Int) {
       if (!mine()) return
+      listening = false
       emit("error") { it.putInt("code", error) }
-      r.destroy()
-      recognizer = null
     }
     override fun onEvent(eventType: Int, params: Bundle?) {}
   }
