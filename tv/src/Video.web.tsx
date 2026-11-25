@@ -59,7 +59,6 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
       ref={el}
       style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', objectFit: 'contain', background: '#000', ...(flat?.zIndex ? { zIndex: flat.zIndex } : {}) }}
       onTimeUpdate={e => props.current.onProgress(e.currentTarget.currentTime, seekable(e.currentTarget), buffered(e.currentTarget))}
-      muted={!!p.preview}
       loop={!!p.preview}
       onEnded={() => props.current.onEnd?.()}
       onLoadedMetadata={e => props.current.onLoad(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)}

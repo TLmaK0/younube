@@ -15,7 +15,7 @@ export type VideoProps = {
   onEnd?: () => void;
   /** The highest quality, in lines (0: automatic; #79). */
   quality?: number;
-  /** A card's preview (#80): muted, looping, drawn inside the card. */
+  /** A card's preview (#80): with sound, looping, drawn inside the card. */
   preview?: boolean;
 };
 export type VideoHandle = { seek: (seconds: number) => void };
@@ -35,7 +35,6 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
       onError={e => p.onError(JSON.stringify(e.error).slice(0, 300))}
       onEnd={p.onEnd}
       maxBitRate={maxBitRate((p.preview ? 480 : p.quality ?? 0) as any)}
-      muted={!!p.preview}
       repeat={!!p.preview}
       // A TextureView draws inside the card (a SurfaceView would be behind the page).
       viewType={p.preview ? 0 : undefined}

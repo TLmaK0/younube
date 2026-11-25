@@ -7,17 +7,25 @@ import { Icon } from './Icon';
 import { Page } from './Page';
 import { focusSoon } from './tv';
 import { C, u } from './ui';
+import { listen, Listening, voiceAvailable } from './voice';
 import { Card, search, suggestions } from './youtube';
 
 const LETTERS = ['ABCDEFG', 'HIJKLMN', 'ÑOPQRST', 'UVWXYZ-'];
 const SYMBOLS = ['1234567', '890.,¿?', '!¡@#&()', "'\":;/_+"];
 
-export function Search({ onOpen, onMenu, takeFocus }: { onOpen: (c: Card) => void; onMenu?: (c: Card) => void; takeFocus: boolean }) {
+export function Search({ onOpen, onMenu, takeFocus, listenFirst, onListened }: { onOpen: (c: Card) => void; onMenu?: (c: Card) => void; takeFocus: boolean; /** Opened from Inicio's microphone. */ listenFirst?: boolean; onListened?: () => void }) {
   const [q, setQ] = useState('');
   const [hints, setHints] = useState<string[]>([]);
   const [query, setQuery] = useState<string | null>(null);
   const [symbols, setSymbols] = useState(false);
   const firstKey = useRef<any>(null);
+  const mic = useRef<any>(null);
+  const [micHandle, setMicHandle] = useState<number | null>(null);
+  const [firstHandle, setFirstHandle] = useState<number | null>(null);
+  const [voice, setVoice] = useState(false);
+  useEffect(() => {
+    voiceAvailable().then(setVoice, () => {});
+  }, []);
   // ESPACIO, BORRAR, BUSCAR: told who is beside each (Android's focus search went up to "-" from BORRAR).
   const pills = [useRef<any>(null), useRef<any>(null), useRef<any>(null)];
   const [handles, setHandles] = useState<(number | null)[]>([null, null, null]);
@@ -42,17 +50,54 @@ export function Search({ onOpen, onMenu, takeFocus }: { onOpen: (c: Card) => voi
     setQ(t);
     setQuery(t);
   };
+  // Listening: the microphone turns red and grows with the voice, the box shows the words as they're
+  // heard, and when you stop talking it searches them. Pressing the microphone again stops early.
+  const hearing = useRef<Listening | null>(null);
+  const [heard, setHeard] = useState<string | null>(null);
+  const [level, setLevel] = useState(0);
+  const listening = heard !== null;
+  const speak = () => {
+    if (hearing.current) return hearing.current.stop();
+    setHeard('');
+    const h = listen({ onPartial: setHeard, onLevel: l => setLevel(Math.max(0, Math.min(1, l / 10))) });
+    hearing.current = h;
+    h.done.then(words => {
+      if (hearing.current !== h) return;
+      hearing.current = null;
+      setHeard(null);
+      setLevel(0);
+      if (words) go(words);
+    });
+  };
+  useEffect(() => () => hearing.current?.cancel(), []);
+  useEffect(() => {
+    if (!listenFirst) return;
+    onListened?.();
+    speak();
+  }, [listenFirst]); // eslint-disable-line react-hooks/exhaustive-deps
   const type = (ch: string) => setQ(x => (x + ch).replace(/^ /, ''));
 
   const rows = symbols ? SYMBOLS : LETTERS;
   const keyboard = (
     <View>
       <View style={s.top}>
-        <Pressable focusable style={({ focused }) => [s.mic, focused && s.on]}>
-          {({ focused }) => <Icon name="mic" size={u(26)} color={focused ? '#000' : '#fff'} />}
-        </Pressable>
+        {voice ? (
+          <Pressable
+            ref={mic}
+            focusable
+            onPress={speak}
+            onLayout={() => Platform.OS !== 'web' && setMicHandle(findNodeHandle(mic.current))}
+            nextFocusDown={firstHandle ?? undefined}
+            style={({ focused }) => [s.mic, focused && s.on, listening && { backgroundColor: '#f00', transform: [{ scale: 1 + level * 0.25 }] }]}>
+            {({ focused }) => <Icon name="mic" size={u(26)} color={focused && !listening ? '#000' : '#fff'} />}
+          </Pressable>
+        ) : null}
         <View style={s.box}>
-          <Text numberOfLines={1} style={[s.boxText, !q && { color: C.sub }]}>{q ? q.toLowerCase() : 'Buscar'}</Text>
+          {listening ? (
+            <Text numberOfLines={1} style={[s.boxText, !heard && { color: C.sub }]}>{heard || 'Habla ahora…'}</Text>
+          ) : (
+            <Text numberOfLines={1} style={[s.boxText, !q && { color: C.sub }]}>{q ? q.toLowerCase() : 'Buscar'}</Text>
+          )}
         </View>
       </View>
       <View style={s.middle}>
@@ -72,9 +117,9 @@ export function Search({ onOpen, onMenu, takeFocus }: { onOpen: (c: Card) => voi
           {rows.map((row, r) => (
             <View key={row} style={s.row}>
               {row.split('').map((ch, i) => (
-                <Key key={ch} label={ch} keyRef={r === 0 && i === 0 ? firstKey : undefined} first={takeFocus && !query && r === 0 && i === 0} onPress={() => type(ch.toLowerCase())} />
+                <Key key={ch} label={ch} up={r === 0 ? micHandle : undefined} onLayout={r === 0 && i === 0 ? () => Platform.OS !== 'web' && setFirstHandle(findNodeHandle(firstKey.current)) : undefined} keyRef={r === 0 && i === 0 ? firstKey : undefined} first={takeFocus && !query && r === 0 && i === 0} onPress={() => type(ch.toLowerCase())} />
               ))}
-              {r === 0 ? <Key icon="backspace" onPress={() => setQ(x => x.slice(0, -1))} /> : null}
+              {r === 0 ? <Key icon="backspace" up={micHandle} onPress={() => setQ(x => x.slice(0, -1))} /> : null}
               {r === 1 ? <Key label={symbols ? 'ABC' : '&123'} small onPress={() => setSymbols(x => !x)} /> : null}
             </View>
           ))}
@@ -92,9 +137,9 @@ export function Search({ onOpen, onMenu, takeFocus }: { onOpen: (c: Card) => voi
   return <Page load={load} takeFocus onOpen={onOpen} onMenu={onMenu} top={keyboard} />;
 }
 
-function Key({ label, icon, small, first, keyRef, onPress }: { label?: string; icon?: string; small?: boolean; first?: boolean; keyRef?: React.RefObject<any>; onPress: () => void }) {
+function Key({ label, icon, small, first, keyRef, up, onLayout, onPress }: { label?: string; icon?: string; small?: boolean; first?: boolean; keyRef?: React.RefObject<any>; up?: number | null; onLayout?: () => void; onPress: () => void }) {
   return (
-    <Pressable ref={keyRef} focusable hasTVPreferredFocus={first} onPress={onPress} style={({ focused }) => [s.key, small && { width: u(64) }, focused && s.on]}>
+    <Pressable ref={keyRef} focusable hasTVPreferredFocus={first} onPress={onPress} onLayout={onLayout} nextFocusUp={up ?? undefined} style={({ focused }) => [s.key, small && { width: u(64) }, focused && s.on]}>
       {({ focused }) =>
         icon ? (
           <Icon name={icon} size={u(24)} color={focused ? '#000' : '#ccc'} />

@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 export type Settings = {
   /** Play the next related video when one ends. */
   autoplay: boolean;
-  /** Resting on a card plays it muted inside it (#80). */
+  /** Resting on a card plays it inside it, with sound (#80). */
   previews: boolean;
   /** Highest quality, in lines (0: automatic). */
   quality: 0 | 1080 | 720 | 480;

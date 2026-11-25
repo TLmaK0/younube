@@ -1,0 +1,57 @@
+// Voice search, as YouTube's: Android's speech recognizer listens inside the app (the remote's
+// microphone on Android TV), with the words appearing as they're heard (VoiceModule.kt). Where there
+// is none (Apple TV for now), `voiceAvailable` says no and the microphone isn't drawn.
+import { DeviceEventEmitter, NativeModules, PermissionsAndroid, Platform } from 'react-native';
+
+const V = NativeModules.Voice;
+
+export type Hearing = {
+  /** The words heard so far. */
+  onPartial?: (text: string) => void;
+  /** The voice's loudness, in dB (about -2 to 10), to animate the microphone. */
+  onLevel?: (level: number) => void;
+};
+export type Listening = {
+  /** What was said; null if nothing was understood, it was cancelled, or the microphone isn't allowed. */
+  done: Promise<string | null>;
+  /** Stop listening now and keep what was heard. */
+  stop: () => void;
+  cancel: () => void;
+};
+
+export const voiceAvailable = (): Promise<boolean> => (V ? V.available() : Promise.resolve(false));
+
+export function listen(h: Hearing = {}): Listening {
+  let finish: (t: string | null) => void = () => {};
+  let heard: string | null = null;
+  let over = false;
+  const done = new Promise<string | null>(resolve => (finish = resolve));
+  const sub = DeviceEventEmitter.addListener('voice', (e: { type: string; text?: string; level?: number }) => {
+    if (over) return;
+    if (e.type === 'partial' && e.text) h.onPartial?.((heard = e.text));
+    else if (e.type === 'level') h.onLevel?.(e.level ?? 0);
+    else if (e.type === 'done' || e.type === 'error') end(e.text || heard);
+  });
+  function end(t: string | null) {
+    if (over) return;
+    over = true;
+    sub.remove();
+    finish(t);
+  }
+  const allowed =
+    Platform.OS === 'android'
+      ? PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.RECORD_AUDIO).then(r => r === PermissionsAndroid.RESULTS.GRANTED)
+      : Promise.resolve(true);
+  allowed.then(
+    ok => (ok && V && !over ? V.start() : end(null)),
+    () => end(null),
+  );
+  return {
+    done,
+    stop: () => V?.stop(),
+    cancel: () => {
+      V?.cancel();
+      end(null);
+    },
+  };
+}
