@@ -9,6 +9,7 @@ import { Icon } from './Icon';
 import { C, u } from './ui';
 import { Row, useRowScroll } from './Page';
 import { useSettings } from './settings';
+import { Tracking, track } from './tracking';
 import { toast } from './Toast';
 import { Card, Frame, frameAt, likeCommand, run, Shelf, Stream, stream, Video, Watch, watch, watchLaterCommand } from './youtube';
 
@@ -19,6 +20,11 @@ const resumeAt = new Map<string, number>();
 
 export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Video; onBack: () => void; onOpen: (c: Card) => void; onMenu: (c: Card) => void; onChannel: (id: string) => void }) {
   const settings = useSettings();
+  // The account's history (#81): started once playing, watch time every 20 s, final on pause/end/leave.
+  const tracking = useRef<Tracking | null>(null);
+  const trackStarted = useRef(false);
+  const lastReport = useRef(0);
+  const lenRef = useRef(0);
   const [w, setW] = useState<Watch | null>(null);
   const [like, setLike] = useState('INDIFFERENT');
   const [subscribed, setSubscribed] = useState(false);
@@ -51,7 +57,9 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
 
   useEffect(() => {
     stream(video.id).then(setS, e => setError(String(e?.message ?? e)));
+    track(video.id).then(t => (tracking.current = t), () => {});
     return () => {
+      if (trackStarted.current) tracking.current?.watched(posRef.current, lenRef.current, false);
       if (!liveRef.current && posRef.current > 5) resumeAt.set(video.id, posRef.current);
     };
     watch(video.id).then(
@@ -189,6 +197,11 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
     frameAt(sb, at).then(f => setPreview(p => (p && p.at === at ? { at, frame: f } : p)), () => {});
   }
 
+  lenRef.current = len;
+  useEffect(() => {
+    if (paused && trackStarted.current) tracking.current?.watched(posRef.current, lenRef.current, false);
+  }, [paused]);
+
   const shown = scrub ?? pos;
   // As YouTube's TV app: a live stream at its live edge fills the bar (the window YouTube serves is
   // ~30 s and the player stays some seconds behind its end); only going back shows where you are.
@@ -207,6 +220,16 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
           onProgress={(time, seekable, buffered) => {
             setPos(time);
             posRef.current = time;
+            if (time > 0 && tracking.current) {
+              if (!trackStarted.current) {
+                trackStarted.current = true;
+                lastReport.current = time;
+                tracking.current.started(time);
+              } else if (time - lastReport.current >= 20) {
+                lastReport.current = time;
+                tracking.current.watched(time, lenRef.current, true);
+              }
+            }
             setBuf(buffered);
             if (s.live || seekable > len) setLen(seekable);
           }}
@@ -221,6 +244,7 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
           onError={setError}
           quality={settings.quality}
           onEnd={() => {
+            if (trackStarted.current) tracking.current?.watched(lenRef.current, lenRef.current, false);
             // Autoplay (#79): the next related video; otherwise the controls stay up.
             if (settings.autoplay) nextVideo();
             else keepOverlay();
