@@ -23,7 +23,6 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
   // The account's history (#81): started once playing, watch time every 20 s, final on pause/end/leave.
   const tracking = useRef<Tracking | null>(null);
   const trackStarted = useRef(false);
-  const lastReport = useRef(0);
   const lenRef = useRef(0);
   const [w, setW] = useState<Watch | null>(null);
   const [like, setLike] = useState('INDIFFERENT');
@@ -58,10 +57,6 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
   useEffect(() => {
     stream(video.id).then(setS, e => setError(String(e?.message ?? e)));
     track(video.id).then(t => (tracking.current = t), () => {});
-    return () => {
-      if (trackStarted.current) tracking.current?.watched(posRef.current, lenRef.current, false);
-      if (!liveRef.current && posRef.current > 5) resumeAt.set(video.id, posRef.current);
-    };
     watch(video.id).then(
       x => {
         setW(x);
@@ -70,6 +65,10 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
       },
       () => {},
     );
+    return () => {
+      if (trackStarted.current) tracking.current?.final(posRef.current, lenRef.current);
+      if (!liveRef.current && posRef.current > 5) resumeAt.set(video.id, posRef.current);
+    };
   }, [video.id]);
 
   const shownAt = useRef(0);
@@ -182,9 +181,11 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
     setSaved(now);
     act(watchLaterCommand(video.id, now), now ? 'Guardado en Ver más tarde' : 'Quitado de Ver más tarde', () => setSaved(!now));
   };
-  const nextVideo = () => {
+  /** Opens the first related video; false when there is none. */
+  const nextVideo = (): boolean => {
     const first = w?.related.flatMap(r => r.items).find(c => c.kind === 'video');
     if (first) onOpen(first);
+    return !!first;
   };
   const focusControls = { onFocus: () => (controlsFocused.current = true), onBlur: () => (controlsFocused.current = false) };
 
@@ -199,7 +200,7 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
 
   lenRef.current = len;
   useEffect(() => {
-    if (paused && trackStarted.current) tracking.current?.watched(posRef.current, lenRef.current, false);
+    if (paused && trackStarted.current) tracking.current?.final(posRef.current, lenRef.current);
   }, [paused]);
 
   const shown = scrub ?? pos;
@@ -223,11 +224,9 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
             if (time > 0 && tracking.current) {
               if (!trackStarted.current) {
                 trackStarted.current = true;
-                lastReport.current = time;
                 tracking.current.started(time);
-              } else if (time - lastReport.current >= 20) {
-                lastReport.current = time;
-                tracking.current.watched(time, lenRef.current, true);
+              } else if (!paused) {
+                tracking.current.progress(time, lenRef.current);
               }
             }
             setBuf(buffered);
@@ -244,10 +243,9 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
           onError={setError}
           quality={settings.quality}
           onEnd={() => {
-            if (trackStarted.current) tracking.current?.watched(lenRef.current, lenRef.current, false);
-            // Autoplay (#79): the next related video; otherwise the controls stay up.
-            if (settings.autoplay) nextVideo();
-            else keepOverlay();
+            if (trackStarted.current) tracking.current?.final(lenRef.current, lenRef.current);
+            // Autoplay (#79): the next related video; otherwise (or with none) the controls stay up.
+            if (!(settings.autoplay && nextVideo())) keepOverlay();
           }}
         />
       ) : null}
@@ -317,7 +315,7 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
                 style={({ focused }) => [st.play, focused && st.playFocus]}>
                 {({ focused }) => <Icon name={paused ? 'play' : 'pause'} size={u(30)} color={focused ? '#000' : '#fff'} />}
               </Pressable>
-              <Round name="next" focus={focusControls} onPress={nextVideo} />
+              <Round name="next" focus={focusControls} onPress={() => { nextVideo(); }} />
               <View style={[st.side, { justifyContent: 'flex-end' }]}>
                 <Round name="like" on={like === 'LIKE'} focus={focusControls} onPress={() => toggleLike('LIKE')} />
                 <Round name="dislike" on={like === 'DISLIKE'} focus={focusControls} onPress={() => toggleLike('DISLIKE')} />
@@ -356,6 +354,7 @@ function FlatListRows({ rows, onOpen, onMenu, onRow }: { rows: Shelf[]; onOpen: 
           <Row
             shelf={item}
             big={false}
+            noPreview
             autoFocus={index === 0}
             onOpen={onOpen}
             onMenu={onMenu}

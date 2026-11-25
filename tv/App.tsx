@@ -15,7 +15,7 @@ import { toast, ToastHost } from './src/Toast';
 import { useBack, useLongSelect } from './src/tv';
 import { focusedCard, refocusCard } from './src/Cards';
 import { C, u } from './src/ui';
-import { account as fetchAccount, addToPlaylistVideo, browse, Card, commandOf, home, menuFor, more, playlistEditCommand, playlistsFor, run, Shelf, signOut, Surface, Video, watchLaterCommand } from './src/youtube';
+import { account as fetchAccount, addToPlaylistVideo, find, browse, Card, commandOf, home, menuFor, more, playlistEditCommand, playlistsFor, run, Shelf, signOut, Surface, Video, watchLaterCommand } from './src/youtube';
 
 type Opened = { kind: 'page'; title: string; load: () => Promise<Surface> } | { kind: 'player'; video: Video } | { kind: 'login' };
 
@@ -77,7 +77,9 @@ export default function App() {
   /** Runs a menu entry: opens what it points at, or runs it on the account and says so. */
   const runEntry = useCallback(
     (label: string, endpoint: any, videoId?: string) => {
-      const target = addToPlaylistVideo(endpoint) ?? (/lista de reproducción/i.test(label) ? videoId ?? null : null);
+      // YouTube's own add command, or (signed-in panels carry other shapes) an "Añadir/Guardar … lista"
+      // entry that isn't an edit of its own (e.g. "Quitar de la lista de reproducción").
+      const target = addToPlaylistVideo(endpoint) ?? (/^(añadir|guardar)\b.*lista de reproducción/i.test(label) && !find(endpoint, 'playlistEditEndpoint') ? videoId ?? null : null);
       if (target) return choosePlaylist(target);
       const c = commandOf(endpoint);
       if ('open' in c) {

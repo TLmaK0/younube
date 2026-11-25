@@ -5,11 +5,11 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Icon } from './Icon';
 import { set as setSetting, Settings as S, useSettings } from './settings';
 import { C, u } from './ui';
+import { VERSION } from './version';
 
 type Choice = { label: string; on: boolean; press: () => void };
 type Option = { key: string; group: string; icon: string; title: string; text: string; note?: string; choices: Choice[] };
 
-const VERSION = '0.2 (React Native, #73)';
 
 export function Settings({ account, onSignIn, onSignOut, takeFocus }: { account: { name: string } | null; onSignIn: () => void; onSignOut: () => void; takeFocus: boolean }) {
   const s = useSettings();

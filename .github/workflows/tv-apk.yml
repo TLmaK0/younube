@@ -22,7 +22,7 @@ defaults:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -35,6 +35,8 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci --legacy-peer-deps
         working-directory: tv
+      # Configuración → Versión shows the published version.
+      - run: echo "export const VERSION = '$VERSION';" > tv/src/version.ts
       # versionCode grows with every publish, so Android installs each one over the previous. It
       # starts above the Java app's last ones (run_number + 1), which this replaces (#82).
       - run: >-

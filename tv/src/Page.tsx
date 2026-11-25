@@ -158,7 +158,7 @@ function toRows(shelves: Shelf[]): Shelf[] {
   return out;
 }
 
-export function Row({ shelf, big, autoFocus, onOpen, onMenu, onFocusRow }: { shelf: Shelf; big: boolean; autoFocus: boolean; onOpen: (c: Card) => void; onMenu?: (c: Card) => void; onFocusRow: () => void }) {
+export function Row({ shelf, big, autoFocus, noPreview, onOpen, onMenu, onFocusRow }: { shelf: Shelf; big: boolean; autoFocus: boolean; noPreview?: boolean; onOpen: (c: Card) => void; onMenu?: (c: Card) => void; onFocusRow: () => void }) {
   const [items, setItems] = useState(shelf.items);
   const [next, setNext] = useState(shelf.more);
   const loading = useRef(false);
@@ -208,6 +208,7 @@ export function Row({ shelf, big, autoFocus, onOpen, onMenu, onFocusRow }: { she
           <CardView
             c={item}
             big={big}
+            noPreview={noPreview}
             autoFocus={autoFocus && index === 0}
             onPress={() => onOpen(item)}
             onLongPress={onMenu ? () => onMenu(item) : undefined}

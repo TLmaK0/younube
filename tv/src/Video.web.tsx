@@ -19,7 +19,9 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
     const { url } = p.stream;
     const fail = (m: string) => props.current.onError(m);
     let hls: Hls | null = null;
-    if (v.canPlayType('application/vnd.apple.mpegurl')) {
+    // A quality cap (#79) or a preview's 480p needs hls.js: the TV's own HLS player can't be capped.
+    const capped = !!(props.current.preview || props.current.quality);
+    if (v.canPlayType('application/vnd.apple.mpegurl') && !(capped && Hls.isSupported())) {
       v.src = url;
     } else if (Hls.isSupported()) {
       hls = new Hls();

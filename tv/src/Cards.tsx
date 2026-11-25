@@ -38,7 +38,7 @@ const PREVIEW_AFTER = 1500;
 let previewOwner = 0;
 let stopPreview: (() => void) | null = null;
 
-export function CardView({ c, big, autoFocus, onPress, onLongPress, onFocus }: { c: Card; big: boolean; autoFocus?: boolean; onPress: () => void; onLongPress?: () => void; onFocus?: () => void }) {
+export function CardView({ c, big, autoFocus, noPreview, onPress, onLongPress, onFocus }: { c: Card; big: boolean; autoFocus?: boolean; /** Under the player: its video holds the decoder. */ noPreview?: boolean; onPress: () => void; onLongPress?: () => void; onFocus?: () => void }) {
   const w = cardWidth(c, big);
   const view = useRef<any>(null);
   const [preview, setPreview] = useState<Stream | null>(null);
@@ -53,7 +53,7 @@ export function CardView({ c, big, autoFocus, onPress, onLongPress, onFocus }: {
   };
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
   const startPreview = () => {
-    if (c.kind !== 'video' || c.short || !settings().previews) return;
+    if (noPreview || c.kind !== 'video' || c.short || !settings().previews) return;
     stopPreview?.();
     const token = ++previewOwner;
     me.current = token;

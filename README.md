@@ -6,12 +6,14 @@ for Android TV, Apple TV and LG webOS.
 
 ## What it has
 
-Las mismas secciones que la app oficial de YouTube para teles: **Inicio**, **Shorts**,
-**Suscripciones**, **Mi biblioteca**, Videojuegos, Directo, Pódcasts, Música, Noticias, Deportes,
-**Buscar** (su teclado y sugerencias) y **Configuración** (cuenta, reproducción automática, vistas
-previas, calidad). Inicio de sesión con un código; el **reproductor** con la vista previa al
-moverte por la barra, avance que acelera, suscribirse, me gusta, guardar y vídeos relacionados.
-Mantén pulsado OK sobre una tarjeta para su menú.
+The sections of YouTube's own TV app: **Inicio**, **Shorts**, **Suscripciones**, **Mi biblioteca**,
+the topics (Videojuegos, Directo, Pódcasts, Música, Noticias, Deportes), **Buscar** (its keyboard and
+suggestions) and **Configuración** (account, autoplay, previews, quality). Sign in with a TV code;
+the **player** has the frame preview while seeking, accelerating seek, subscribe, like, save and
+related videos. Hold OK on a card for its menu; resting on one plays a muted preview.
+
+The library (subscriptions, history, watch later) is the Google account's. The former Java app kept
+a local one on the TV when signed out; updating to this app leaves it behind (#82).
 
 ## Status
 
