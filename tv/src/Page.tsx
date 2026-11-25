@@ -51,26 +51,45 @@ export function Page({ load, bigFirst, takeFocus, onOpen, onMenu, onPlay, top }:
   }, [page, tab]);
 
   const shown = tabPage ?? page;
+  // More rows: on reaching the end of the list and on focusing one of the last rows. A part that brings
+  // no rows asks for the next one, and a failed one is tried again: the list doesn't grow then, so
+  // FlatList wouldn't ask again and Inicio stayed at its first three rows.
   const loadMore = useCallback(() => {
     const cur = tabPage ?? page;
     if (!cur || loading.current) return;
     const gen = generation.current;
-    const done = (merged: Surface) => {
-      loading.current = false;
-      if (gen !== generation.current) return;
-      tabPage ? setTabPage(merged) : setPage(merged);
-    };
-    const fail = () => (loading.current = false);
+    const set = (merged: Surface) => (tabPage ? setTabPage(merged) : setPage(merged));
     if (cur.next) {
       loading.current = true;
-      more(cur.next).then(m => done({ ...cur, shelves: [...cur.shelves, ...m.shelves], next: m.next }), fail);
+      const step = (base: Surface, next: string, tries: number, empty: number): void => {
+        more(next).then(
+          m => {
+            if (gen !== generation.current) return void (loading.current = false);
+            const merged = { ...base, shelves: [...base.shelves, ...m.shelves], next: m.next };
+            if (!m.shelves.length && m.next && empty < 3) return step(merged, m.next, 2, empty + 1);
+            loading.current = false;
+            set(merged);
+          },
+          () => {
+            if (tries > 0 && gen === generation.current) setTimeout(() => step(base, next, tries - 1, empty), 1000);
+            else loading.current = false;
+          },
+        );
+      };
+      step(cur, cur.next, 2, 0);
       return;
     }
     // A grid (History, a playlist) goes on as more grid rows, down, not sideways in its last row.
     const last = cur.shelves[cur.shelves.length - 1];
     if (last?.grid && last.more) {
       loading.current = true;
-      moreOf(last.more).then(m => done({ ...cur, shelves: [...cur.shelves.slice(0, -1), { ...last, items: [...last.items, ...m.items], more: m.more }] }), fail);
+      moreOf(last.more).then(
+        m => {
+          loading.current = false;
+          if (gen === generation.current) set({ ...cur, shelves: [...cur.shelves.slice(0, -1), { ...last, items: [...last.items, ...m.items], more: m.more }] });
+        },
+        () => (loading.current = false),
+      );
     }
   }, [page, tabPage]);
 
@@ -105,7 +124,10 @@ export function Page({ load, bigFirst, takeFocus, onOpen, onMenu, onPlay, top }:
                     autoFocus={takeFocus && index === 0 && !shown.header?.playVideoId}
                     onOpen={onOpen}
                     onMenu={onMenu}
-                    onFocusRow={() => focusRow(index)}
+                    onFocusRow={() => {
+                      focusRow(index);
+                      if (index >= rows.length - 2) loadMore();
+                    }}
                   />
                 </View>
               )}
