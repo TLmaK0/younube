@@ -21,6 +21,7 @@ export function listen(h: Hearing = {}): Listening {
     r.onend = () => resolve(cancelled ? null : heard);
     r.onerror = () => resolve(cancelled ? null : heard);
   });
+  r.onstart = () => h.onReady?.();
   r.start();
   return { done, stop: () => r.stop(), cancel: () => { cancelled = true; r.abort(); } };
 }

@@ -10,6 +10,8 @@ export type Hearing = {
   onPartial?: (text: string) => void;
   /** The voice's loudness, in dB (about -2 to 10), to animate the microphone. */
   onLevel?: (level: number) => void;
+  /** The microphone is open (after the permission dialog, the first time). */
+  onReady?: () => void;
 };
 export type Listening = {
   /** What was said; null if nothing was understood, it was cancelled, or the microphone isn't allowed. */
@@ -30,6 +32,7 @@ export function listen(h: Hearing = {}): Listening {
     if (over) return;
     if (e.type === 'partial' && e.text) h.onPartial?.((heard = e.text));
     else if (e.type === 'level') h.onLevel?.(e.level ?? 0);
+    else if (e.type === 'ready') h.onReady?.();
     else if (e.type === 'done' || e.type === 'error') end(e.text || heard);
   });
   function end(t: string | null) {

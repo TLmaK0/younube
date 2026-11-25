@@ -113,6 +113,8 @@ android {
 dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
+    // H264First: the same media3 react-native-video brings (its RNVideo_media3Version).
+    implementation("androidx.media3:media3-exoplayer:1.8.0")
 
     if (hermesEnabled.toBoolean()) {
         implementation("com.facebook.react:hermes-android")

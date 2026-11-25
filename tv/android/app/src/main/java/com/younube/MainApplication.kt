@@ -22,5 +22,6 @@ class MainApplication : Application(), ReactApplication {
   override fun onCreate() {
     super.onCreate()
     loadReactNative(this)
+    com.brentvatne.react.ReactNativeVideoManager.getInstance().registerPlugin(H264First())
   }
 }

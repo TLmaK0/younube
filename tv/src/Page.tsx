@@ -1,11 +1,12 @@
 // Any page of YouTube's TV client: rows of cards (Inicio, the topics, a channel), a grid (History, a
 // playlist) and Suscripciones' channel list on the left. Loads more rows and cards as you reach the end.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { CardView, ROW_GAP, cardWidth } from './Cards';
 import { Icon } from './Icon';
+import { toast } from './Toast';
 import { C, u } from './ui';
-import { Card, Header, more, moreOf, Shelf, Surface, Tab } from './youtube';
+import { Card, Header, more, moreOf, run, Shelf, Surface, Tab } from './youtube';
 
 export type PageProps = {
   load: () => Promise<Surface>;
@@ -79,7 +80,7 @@ export function Page({ load, bigFirst, takeFocus, onOpen, onMenu, onPlay, top }:
     <View style={s.page}>
       {top}
       {error ? <Text style={s.error}>{error}</Text> : null}
-      {!shown && !error ? <ActivityIndicator color="#fff" size="large" style={{ marginTop: u(120) }} /> : null}
+      {!shown && !error ? <Skeleton bigFirst={!!bigFirst} /> : null}
       <View style={{ flex: 1, flexDirection: 'row' }}>
         {page && page.tabs.length ? <Tabs tabs={page.tabs} current={tab} onTab={setTab} /> : null}
         {shown ? (
@@ -113,6 +114,42 @@ export function Page({ load, bigFirst, takeFocus, onOpen, onMenu, onPlay, top }:
         ) : null}
       </View>
     </View>
+  );
+}
+
+/** While a page loads: its rows as grey cards, as YouTube's TV app, softly pulsing. */
+function Skeleton({ bigFirst }: { bigFirst: boolean }) {
+  const pulse = useRef(new Animated.Value(0.55)).current;
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 0.55, duration: 700, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [pulse]);
+  return (
+    <Animated.View style={{ opacity: pulse }}>
+      {[0, 1, 2].map(r => {
+        const w = bigFirst && r === 0 ? u(480) : u(352);
+        return (
+          <View key={r} style={{ marginBottom: u(24) }}>
+            <View style={[s.ghost, { width: u(200), height: u(20), marginBottom: u(12) }]} />
+            <View style={{ flexDirection: 'row' }}>
+              {[0, 1, 2, 3].map(i => (
+                <View key={i} style={{ width: w, marginRight: ROW_GAP }}>
+                  <View style={[s.ghost, { width: w, height: (w * 9) / 16, borderRadius: u(12) }]} />
+                  <View style={[s.ghost, { width: w * 0.9, height: u(20), marginTop: u(18) }]} />
+                  <View style={[s.ghost, { width: w * 0.55, height: u(16), marginTop: u(10) }]} />
+                </View>
+              ))}
+            </View>
+          </View>
+        );
+      })}
+    </Animated.View>
   );
 }
 
@@ -256,19 +293,41 @@ function Tabs({ tabs, current, onTab }: { tabs: Tab[]; current: number; onTab: (
   );
 }
 
-/** A channel's header: picture, name, subscribers… and its play button ("Ver en directo"). */
+/** A channel's header: picture, name, subscribers… its play button ("Ver en directo") and Suscribirse. */
 function ChannelHeader({ h, onPlay }: { h: Header; onPlay?: (id: string) => void }) {
+  const [subscribed, setSubscribed] = useState(!!h.channel?.subscribed);
+  useEffect(() => setSubscribed(!!h.channel?.subscribed), [h]);
+  const toggle = () => {
+    const c = h.channel;
+    if (!c) return;
+    const now = !subscribed;
+    setSubscribed(now);
+    run(now ? c.subscribe : c.unsubscribe).then(
+      () => toast(now ? 'Suscrito a ' + h.title : 'Suscripción cancelada'),
+      e => {
+        setSubscribed(!now);
+        toast('No se pudo: ' + String(e?.message ?? e));
+      },
+    );
+  };
   return (
     <View style={s.header}>
       {h.avatar ? <Image source={{ uri: h.avatar }} style={s.headerPic} /> : null}
       <View style={{ flex: 1 }}>
         <Text style={s.headerTitle}>{h.title}</Text>
         {h.detail ? <Text numberOfLines={1} style={s.sub}>{h.detail}</Text> : null}
-        {h.playVideoId ? (
-          <Pressable focusable hasTVPreferredFocus onPress={() => onPlay?.(h.playVideoId!)} style={({ focused }) => [s.pill, focused && s.pillOn]}>
-            {({ focused }) => <Text style={[s.pillText, focused && { color: '#000' }]}>{h.playLabel ?? 'Reproducir'}</Text>}
-          </Pressable>
-        ) : null}
+        <View style={{ flexDirection: 'row' }}>
+          {h.playVideoId ? (
+            <Pressable focusable hasTVPreferredFocus onPress={() => onPlay?.(h.playVideoId!)} style={({ focused }) => [s.pill, focused && s.pillOn]}>
+              {({ focused }) => <Text style={[s.pillText, focused && { color: '#000' }]}>{h.playLabel ?? 'Reproducir'}</Text>}
+            </Pressable>
+          ) : null}
+          {h.channel ? (
+            <Pressable focusable onPress={toggle} style={({ focused }) => [s.pill, h.playVideoId ? { marginLeft: u(12) } : null, !subscribed && s.pillSubscribe, focused && s.pillOn]}>
+              {({ focused }) => <Text style={[s.pillText, (!subscribed || focused) && { color: '#000' }]}>{subscribed ? 'Suscrito' : 'Suscribirse'}</Text>}
+            </Pressable>
+          ) : null}
+        </View>
       </View>
     </View>
   );
@@ -276,6 +335,7 @@ function ChannelHeader({ h, onPlay }: { h: Header; onPlay?: (id: string) => void
 
 const s = StyleSheet.create({
   page: { flex: 1 },
+  ghost: { backgroundColor: '#272727', borderRadius: u(6) },
   rowTitle: { color: C.text, fontSize: u(20), fontWeight: '500', marginBottom: u(12) },
   error: { color: '#f88', fontSize: u(18), margin: u(20) },
   empty: { color: C.sub, fontSize: u(20), marginTop: u(40) },
@@ -292,5 +352,6 @@ const s = StyleSheet.create({
   headerTitle: { color: '#fff', fontSize: u(34), fontWeight: '700' },
   pill: { alignSelf: 'flex-start', marginTop: u(16), paddingHorizontal: u(22), height: u(44), borderRadius: u(22), backgroundColor: '#272727', justifyContent: 'center' },
   pillOn: { backgroundColor: '#fff' },
+  pillSubscribe: { backgroundColor: '#f1f1f1' },
   pillText: { color: '#fff', fontSize: u(18), fontWeight: '600' },
 });

@@ -95,9 +95,9 @@ export function Rail({
       onFocus={() => focus(sct.key)}
       onBlur={() => leave(sct.key)}
       onPress={() => onSection(sct.key, true)}
-      style={[s.item, open && s.itemOpen, open && current === sct.key && s.itemCurrent, focused === sct.key && s.itemFocused]}>
-      <Icon name={sct.icon} size={u(26)} color={focused === sct.key || (open && current === sct.key) ? '#000' : current === sct.key ? '#fff' : '#ccc'} />
-      {open ? <Text style={[s.label, (focused === sct.key || current === sct.key) && { color: '#000' }]}>{sct.label}</Text> : null}
+      style={[s.item, open && s.itemOpen, focused === sct.key && s.itemFocused]}>
+      <Icon name={sct.icon} size={u(26)} color={focused === sct.key ? '#000' : current === sct.key ? '#fff' : '#ccc'} />
+      {open ? <Text style={[s.label, focused === sct.key && { color: '#000' }]}>{sct.label}</Text> : null}
     </Pressable>
   );
 
@@ -129,7 +129,6 @@ const s = StyleSheet.create({
   initial: { position: 'absolute', color: '#fff', fontSize: u(20), fontWeight: '500' },
   item: { flexDirection: 'row', alignItems: 'center', height: u(46), borderRadius: u(12), paddingHorizontal: u(17) },
   itemOpen: { width: u(296) },
-  itemCurrent: { backgroundColor: '#3a3a3a' },
   itemFocused: { backgroundColor: '#f1f1f1' },
   label: { color: '#fff', fontSize: u(21), fontWeight: '500', marginLeft: u(22), flex: 1 },
   rule: { height: 1, backgroundColor: '#3a3a3a', marginVertical: u(8) },

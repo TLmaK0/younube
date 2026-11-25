@@ -39,7 +39,7 @@ export type Card = Video | Channel | Playlist;
 export type Shelf = { title: string; items: Card[]; grid?: boolean; more?: string };
 /** Suscripciones' side list: "Todo" and each channel. */
 export type Tab = { title: string; thumb?: string; continuation?: string; browseId?: string; params?: string; fresh?: boolean; all?: boolean };
-export type Header = { title: string; avatar?: string; banner?: string; detail?: string; playVideoId?: string; playLabel?: string };
+export type Header = { title: string; avatar?: string; banner?: string; detail?: string; playVideoId?: string; playLabel?: string; channel?: Subscription };
 export type Surface = { title?: string; header?: Header; shelves: Shelf[]; tabs: Tab[]; next?: string };
 export type Stream = { url: string; live: boolean; title: string; channel: string; detail: string; storyboard?: Storyboard };
 /** YouTube's storyboard: sheets of small frames (issue #75). */
@@ -232,6 +232,22 @@ function tabs(nav: any, out: Surface) {
   }
 }
 
+/** A channel's subscribe button: whether the account is subscribed, and the commands to change it. */
+export type Subscription = { subscribed: boolean; subscribe: any; unsubscribe: any };
+
+export function subscriptionOf(sub: any): Subscription | undefined {
+  if (!sub?.channelId && !find(sub, 'subscribeEndpoint')) return undefined;
+  const channelIds = [sub.channelId ?? find(sub, 'subscribeEndpoint')?.channelIds?.[0]];
+  // The button's own commands (the signed-in one of an authDeterminedCommand), else the plain channel id.
+  const on = find(sub.onSubscribeEndpoints ?? find(sub.serviceEndpoints, 'authenticatedCommand') ?? sub.serviceEndpoints, 'subscribeEndpoint');
+  const off = find(sub.onUnsubscribeEndpoints ?? sub.serviceEndpoints, 'unsubscribeEndpoint');
+  return {
+    subscribed: !!sub.subscribed,
+    subscribe: { subscribeEndpoint: on ?? { channelIds } },
+    unsubscribe: { unsubscribeEndpoint: off ?? { channelIds } },
+  };
+}
+
 function header(h: any): Header {
   const lines: any[] = [];
   collect(h, 'lineItemRenderer', lines);
@@ -240,6 +256,7 @@ function header(h: any): Header {
     avatar: thumb(h.avatar ?? find(h, 'avatar'), 176),
     banner: thumb(h.banner, 360),
     detail: lines.map(l => text(l.text)).filter(t => t && t !== '•').join(' • ') || undefined,
+    channel: subscriptionOf(find(h, 'subscribeButtonRenderer')),
   };
   const buttons: any[] = [];
   collect(h, 'buttonRenderer', buttons);
@@ -452,10 +469,15 @@ export function commandOf(e: any): Command {
 export async function run(e: any): Promise<void> {
   const it = await youtube();
   const call = async (path: string, body: any) => {
-    const r: any = await it.actions.execute(path, { ...body, client: 'TV', parse: false });
-    const d = r.data ?? r;
-    if (d.status && d.status !== 'STATUS_SUCCEEDED') throw new Error(d.status);
-    return d;
+    try {
+      const r: any = await it.actions.execute(path, { ...body, client: 'TV', parse: false });
+      const d = r.data ?? r;
+      if (d.status && d.status !== 'STATUS_SUCCEEDED') throw new Error(d.status);
+      return d;
+    } catch (err: any) {
+      console.warn('run', path, JSON.stringify(body), String(err?.message ?? err), JSON.stringify(err?.info ?? '').slice(0, 500));
+      throw err;
+    }
   };
   if (e.playlistEditEndpoint) {
     const p = e.playlistEditEndpoint;
@@ -541,14 +563,10 @@ export async function watch(videoId: string): Promise<Watch> {
     channelId: find(owner?.navigationEndpoint, 'browseEndpoint')?.browseId,
     avatar: thumb(owner?.thumbnail, 88),
     subscribers: text(owner?.subscriberCountText) ?? undefined,
-    subscribed: sub ? !!sub.subscribed : undefined,
-    subscribe: sub ? find(sub.onSubscribeEndpoints ?? sub, 'subscribeEndpoint') && { subscribeEndpoint: find(sub.onSubscribeEndpoints ?? sub, 'subscribeEndpoint') } : undefined,
-    unsubscribe: sub ? find(sub.onUnsubscribeEndpoints ?? sub, 'unsubscribeEndpoint') && { unsubscribeEndpoint: find(sub.onUnsubscribeEndpoints ?? sub, 'unsubscribeEndpoint') } : undefined,
+    ...subscriptionOf(sub),
     likeStatus: find(r, 'likeButtonRenderer')?.likeStatus ?? 'INDIFFERENT',
     related: parse(r).shelves,
   };
-  if (sub?.channelId && !out.subscribe) out.subscribe = { subscribeEndpoint: { channelIds: [sub.channelId] } };
-  if (sub?.channelId && !out.unsubscribe) out.unsubscribe = { unsubscribeEndpoint: { channelIds: [sub.channelId] } };
   return out;
 }
 

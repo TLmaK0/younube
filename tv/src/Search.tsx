@@ -59,7 +59,11 @@ export function Search({ onOpen, onMenu, takeFocus, listenFirst, onListened }: {
   const speak = () => {
     if (hearing.current) return hearing.current.stop();
     setHeard('');
-    const h = listen({ onPartial: setHeard, onLevel: l => setLevel(Math.max(0, Math.min(1, l / 10))) });
+    // The focus stays on the microphone while it listens, as YouTube's: coming from Inicio's, or back
+    // from the permission dialog, Android would give it to the first thing it finds — the rail, which
+    // then opens over the microphone.
+    focusSoon(mic);
+    const h = listen({ onPartial: setHeard, onLevel: l => setLevel(Math.max(0, Math.min(1, l / 10))), onReady: () => focusSoon(mic) });
     hearing.current = h;
     h.done.then(words => {
       if (hearing.current !== h) return;
@@ -81,7 +85,7 @@ export function Search({ onOpen, onMenu, takeFocus, listenFirst, onListened }: {
   const keyboard = (
     <View>
       <View style={s.top}>
-        {voice ? (
+        {voice || listening ? (
           <Pressable
             ref={mic}
             focusable
