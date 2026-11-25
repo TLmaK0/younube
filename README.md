@@ -1,24 +1,21 @@
-# youtubenoadds — YouNube for Android TV
+# youtubenoadds — YouNube for the TV
 
-**Watch YouTube on the TV without a single advert.** An Android TV app that talks to YouTube
-directly from the TV: no computer, no server, no Google account needed.
+**Watch YouTube on the TV without a single advert.** A TV app that talks to YouTube directly from
+the TV: no computer, no server, no Google account needed. One codebase (`tv/`, React Native for TV)
+for Android TV, Apple TV and LG webOS.
 
 ## What it has
 
-**Inicio** (seguir viendo, recomendado para ti, novedades de tus suscripciones, en directo, música,
-videojuegos, noticias, deportes, películas y series, podcasts), **Suscripciones**, **Biblioteca**
-(ver más tarde, historial), **Ajustes** (calidad, reproducción automática, borrar historial),
-**búsqueda** con teclado o voz y sugerencias, **canales** con suscribirse, y el **reproductor**
-(calidad, subtítulos, velocidad, continúa donde lo dejaste, sigue con el siguiente vídeo
-relacionado). Mantén pulsado OK sobre un vídeo o canal para más opciones.
+Las mismas secciones que la app oficial de YouTube para teles: **Inicio**, **Shorts**,
+**Suscripciones**, **Mi biblioteca**, Videojuegos, Directo, Pódcasts, Música, Noticias, Deportes,
+**Buscar** (su teclado y sugerencias) y **Configuración** (cuenta, reproducción automática, vistas
+previas, calidad). Inicio de sesión con un código; el **reproductor** con la vista previa al
+moverte por la barra, avance que acelera, suscribirse, me gusta, guardar y vídeos relacionados.
+Mantén pulsado OK sobre una tarjeta para su menú.
 
 ## Status
 
 The real status is the open issues: `gh issue list --state open`.
-
-## Prototype: one codebase for Android TV, Apple TV and webOS
-
-`proto/` is a React Native for TV (`react-native-tvos`) version of YouNube, the same screens on the three systems (issue #73). How to build and run it on each: `proto/README.md`.
 
 ## Install, en español
 
@@ -30,11 +27,12 @@ The real status is the open issues: `gh issue list --state open`.
 
 ## Build
 
-`cd android && ./gradlew assembleDebug` (JDK 17 and the Android SDK). The APK is
-`android/app/build/outputs/apk/debug/app-debug.apk`.
+Android TV: `cd tv && npm ci --legacy-peer-deps && cd android && ./gradlew assembleRelease` (Node 22,
+JDK 17, the Android SDK). The APK is `tv/android/app/build/outputs/apk/release/app-release.apk`.
+Apple TV and webOS: `tv/README.md`.
 
-How it is built: the CI job `android` builds `assembleDebug` on every pull request and checks the
-APK with `aapt2 dump badging` (leanback launcher and banner present); every push to `main` that
-touches `android/` publishes it to the release `tv-latest`. All APKs are signed with the same
-committed debug key (`android/debug.keystore`), so each one installs over the previous and keeps
-the library. The logo is `android/art/logo.svg`.
+How it is built: the CI job `android` builds the release APK on every pull request and checks it
+with `aapt2 dump badging` (leanback launcher and banner present); `shared` checks the types and the
+webOS build. Every push to `main` that touches `tv/` publishes the APK to the release `tv-latest`.
+All APKs are signed with the same committed key (`tv/android/younube.keystore`, the former Java
+app's), so each one installs over the previous and keeps the sign-in. The logo is `art/logo.svg`.

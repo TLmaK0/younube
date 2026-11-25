@@ -24,31 +24,37 @@ history is in git.
 
 ## Stack
 
-- **android/** — Java 17, Gradle wrapper (`./gradlew assembleDebug`), AGP 8.5.
-- **Leanback** UI driven by the D-pad, OK, Back and the media keys.
-- **NewPipeExtractor** (JitPack, pinned tag) for kiosks, search, suggestions, channels, related
-  videos, stream URLs and each channel's RSS feed. YouTube changes break it: bump the tag first
-  when something stops loading.
-- **Media3 ExoPlayer** plays the stream's HLS master (every quality, adaptive); fallback: the best
-  video-only stream merged with the best audio.
-- **Library** (subscriptions, history, positions, watch later, settings) in SharedPreferences on
-  the TV. Nothing leaves the TV.
+- **tv/** — React Native for TV (`react-native-tvos` 0.83, TypeScript): one codebase for Android
+  TV, Apple TV (tvOS) and LG webOS (through react-native-web). Per-platform code only in
+  `*.web.ts(x)` next to the shared file. The Java Android app it replaced (#82) is in git history.
+- **youtubei.js** for YouTube: the TV client's pages (`tv/src/youtube.ts` parses them), search,
+  menus, the account's actions, the TV-code login. Streams: HLS from YouTube's Vision Pro client
+  (every video and live, up to 4K, no PO token).
+- **Players:** react-native-video (ExoPlayer on Android TV, AVPlayer on Apple TV); `<video>` +
+  hls.js on webOS. On webOS YouTube is reached through the app's JS service (no CORS).
+- **Settings** on the device (AsyncStorage). The library is the account's (YouTube's).
 
 ## Entry points and commands
 
 | Command | What it is |
 |---|---|
-| `cd android && ./gradlew assembleDebug` | builds the APK |
+| `cd tv && npm ci --legacy-peer-deps && cd android && ./gradlew assembleRelease` | builds the Android TV APK |
+| `cd tv && npx tsc --noEmit -p .` | type check |
+| `tv/scripts/webos-package.sh` | builds the webOS app and its `.ipk` |
 | `scripts/tv-apk.sh <TV IP>` | downloads the APK CI published (release `tv-latest`) and installs it on the TV over ADB |
 | `scripts/verify-tv-apk.sh <apk>` | checks the APK lists on an Android TV home row (leanback launcher, banner) |
 
 ## Checking a change
 
-CI (`.github/workflows/checks.yml`) builds the APK and verifies it on every pull request. **A
-screen is checked by a screenshot of it next to the same screen of YouTube's own TV app**, never by
-what was expected (issue #59). The living-room TV (`adb connect <ip>:5555`) is used by the
-household: **look at what is in the foreground before touching it, and never interrupt someone
-watching**; the emulator (issue #60, `scripts/tv-walkthrough.sh <out-dir> [apk] [--reference]`, AVD `younube_tv`: Google TV API 30, 720p, like the TV) is the place to walk the app; `input keyevent` only taps, so `scripts/tv-holdkey.sh <serial> LEFT <ms>` holds a key with real repeats (issue #70). The React Native prototype (`proto/`, #73) has its own walkthrough (`proto/scripts/android-walk.sh`), builds for Apple TV on the owner's Mac over SSH and runs on LG's webOS TV simulator; see `proto/README.md`.
+CI (`.github/workflows/checks.yml`) builds the APK and verifies it, and checks types and the webOS
+build, on every pull request. **A screen is checked by a screenshot of it next to the same screen
+of YouTube's own TV app** (`art/reference/`), never by what was expected (issue #59). The
+living-room TV (`adb connect <ip>:5555`) is used by the household: **look at what is in the
+foreground before touching it, and never interrupt someone watching**. The places to walk the app:
+the Android TV emulator (AVD `younube_tv`: Google TV API 30, 720p, like the TV; needs KVM, not
+VirtualBox, loaded) with `tv/scripts/android-walk.sh <serial> <out-dir>`; the Apple TV simulator on
+the owner's Mac over SSH; LG's webOS TV simulator. How for each: `tv/README.md`. `input keyevent`
+only taps, so `scripts/tv-holdkey.sh <serial> LEFT <ms>` holds a key with real repeats (issue #70).
 
 ## Hard rule: the OWNER opens the issues, and the OWNER labels them
 

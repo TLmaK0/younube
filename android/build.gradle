@@ -1,4 +1,0 @@
-// Android Gradle Plugin 8.5.x is the pair of Gradle 8.7 (CI pins both in .github/workflows).
-plugins {
-    id 'com.android.application' version '8.5.2' apply false
-}

@@ -1,0 +1,5 @@
+{
+  "id": "com.younube.tv.service",
+  "description": "fetch without CORS",
+  "services": [{ "name": "com.younube.tv.service" }]
+}

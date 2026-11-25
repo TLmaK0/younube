@@ -5,7 +5,7 @@ name: TV APK
 on:
   push:
     branches: [main]
-    paths: ['android/**', 'scripts/verify-tv-apk.sh', '.github/workflows/tv-apk.yml']
+    paths: ['tv/**', 'scripts/verify-tv-apk.sh', '.github/workflows/tv-apk.yml']
   workflow_dispatch:
 
 concurrency:
@@ -31,11 +31,16 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 17 }
-      # versionCode grows with every publish, so Android installs each one over the previous.
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --legacy-peer-deps
+        working-directory: tv
+      # versionCode grows with every publish, so Android installs each one over the previous. It
+      # starts above the Java app's last ones (run_number + 1), which this replaces (#82).
       - run: >-
-          android/gradlew -p android assembleDebug -PappVersionName="$VERSION"
-          -PappVersionCode=$(( ${{ github.run_number }} + 1 ))
-      - run: cp android/app/build/outputs/apk/debug/app-debug.apk younube-tv.apk
+          tv/android/gradlew -p tv/android assembleRelease -PappVersionName="$VERSION"
+          -PappVersionCode=$(( ${{ github.run_number }} + 1000 ))
+      - run: cp tv/android/app/build/outputs/apk/release/app-release.apk younube-tv.apk
       - name: leanback launcher and banner in the APK (aapt2 dump badging)
         run: scripts/verify-tv-apk.sh younube-tv.apk
       - name: publish to the release tv-latest

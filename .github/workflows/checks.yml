@@ -14,27 +14,31 @@ defaults:
     shell: bash # pipefail everywhere: a pipe never eats a gate's verdict
 
 jobs:
+  # YouNube for TV (tv/): one React Native codebase for Android TV, Apple TV and webOS.
   android:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 17 }
-      - run: android/gradlew -p android assembleDebug
-      - run: cp android/app/build/outputs/apk/debug/app-debug.apk younube-tv.apk
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --legacy-peer-deps
+        working-directory: tv
+      - run: tv/android/gradlew -p tv/android assembleRelease
+      - run: cp tv/android/app/build/outputs/apk/release/app-release.apk younube-tv.apk
       - name: leanback launcher and banner in the APK (aapt2 dump badging)
         run: scripts/verify-tv-apk.sh younube-tv.apk
       - uses: actions/upload-artifact@v4
         with: { name: younube-tv.apk, path: younube-tv.apk, retention-days: 14 }
 
-  # The React Native prototype (#73): one codebase for Android TV, Apple TV and webOS.
-  proto:
+  shared:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: proto
+        working-directory: tv
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

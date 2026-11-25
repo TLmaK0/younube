@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- The official focus: a white rounded outline around the thumbnail, nothing else. -->
-<selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_focused="true">
-        <shape><stroke android:width="4dp" android:color="#F1F1F1" /><corners android:radius="16dp" /></shape>
-    </item>
-    <item android:drawable="@android:color/transparent" />
-</selector>

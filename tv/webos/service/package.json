@@ -1,0 +1,6 @@
+{
+  "name": "com.younube.tv.service",
+  "version": "0.0.1",
+  "description": "YouNube's way to YouTube on webOS: fetch without CORS (issue #73)",
+  "main": "service.js"
+}
