@@ -23,6 +23,14 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
       v.src = url;
     } else if (Hls.isSupported()) {
       hls = new Hls();
+      // The quality cap (#79): the highest variant within it.
+      hls.on(Hls.Events.MANIFEST_PARSED, (_e, d) => {
+        const cap = props.current.quality ?? 0;
+        if (!cap || !hls) return;
+        let top = -1;
+        d.levels.forEach((l, i) => { if (l.height <= cap && (top < 0 || l.height > d.levels[top].height)) top = i; });
+        if (top >= 0) hls.autoLevelCapping = top;
+      });
       hls.on(Hls.Events.ERROR, (_e, d) => { if (d.fatal) fail(`${d.type}: ${d.details}`); });
       hls.loadSource(url);
       hls.attachMedia(v);
@@ -49,6 +57,7 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
       ref={el}
       style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', objectFit: 'contain', background: '#000', ...(flat?.zIndex ? { zIndex: flat.zIndex } : {}) }}
       onTimeUpdate={e => props.current.onProgress(e.currentTarget.currentTime, seekable(e.currentTarget), buffered(e.currentTarget))}
+      onEnded={() => props.current.onEnd?.()}
       onLoadedMetadata={e => props.current.onLoad(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)}
       onError={() => props.current.onError('No se puede reproducir (' + (el.current?.error?.code ?? '?') + ')')}
     />

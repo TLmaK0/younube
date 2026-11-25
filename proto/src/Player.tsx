@@ -8,6 +8,7 @@ import { Video as VideoView, VideoHandle } from './Video';
 import { Icon } from './Icon';
 import { C, u } from './ui';
 import { Row, useRowScroll } from './Page';
+import { useSettings } from './settings';
 import { toast } from './Toast';
 import { Card, Frame, frameAt, likeCommand, run, Shelf, Stream, stream, Video, Watch, watch, watchLaterCommand } from './youtube';
 
@@ -17,6 +18,7 @@ const HIDE_AFTER = 5000;
 const resumeAt = new Map<string, number>();
 
 export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Video; onBack: () => void; onOpen: (c: Card) => void; onMenu: (c: Card) => void; onChannel: (id: string) => void }) {
+  const settings = useSettings();
   const [w, setW] = useState<Watch | null>(null);
   const [like, setLike] = useState('INDIFFERENT');
   const [subscribed, setSubscribed] = useState(false);
@@ -217,6 +219,12 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
             }
           }}
           onError={setError}
+          quality={settings.quality}
+          onEnd={() => {
+            // Autoplay (#79): the next related video; otherwise the controls stay up.
+            if (settings.autoplay) nextVideo();
+            else keepOverlay();
+          }}
         />
       ) : null}
       {!s && !error ? <ActivityIndicator color="#fff" size="large" style={st.center} /> : null}

@@ -2,6 +2,7 @@
 import React, { forwardRef, useImperativeHandle, useRef } from 'react';
 import { StyleProp, ViewStyle } from 'react-native';
 import VideoView, { VideoRef } from 'react-native-video';
+import { maxBitRate } from './settings';
 import type { Stream } from './youtube';
 
 export type VideoProps = {
@@ -11,6 +12,9 @@ export type VideoProps = {
   onProgress: (time: number, seekable: number, buffered: number) => void;
   onLoad: (duration: number) => void;
   onError: (message: string) => void;
+  onEnd?: () => void;
+  /** The highest quality, in lines (0: automatic; #79). */
+  quality?: number;
 };
 export type VideoHandle = { seek: (seconds: number) => void };
 
@@ -27,6 +31,8 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
       onProgress={e => p.onProgress(e.currentTime, e.seekableDuration, e.playableDuration)}
       onLoad={d => p.onLoad(d.duration)}
       onError={e => p.onError(JSON.stringify(e.error).slice(0, 300))}
+      onEnd={p.onEnd}
+      maxBitRate={maxBitRate((p.quality ?? 0) as any)}
     />
   );
 });
