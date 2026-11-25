@@ -1,8 +1,11 @@
 // The cards, as YouTube's TV app: a video (16:9 with its title and channel), a Short (9:16), a channel
 // (round picture) and a page (Mi biblioteca's tiles: a playlist, Watch later, History…). Issue #73.
-import React, { useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { get as settings } from './settings';
 import { consumeLongPress } from './tv';
+import { Video as VideoView, VideoHandle } from './Video';
+import { Stream, stream } from './youtube';
 import { C, u } from './ui';
 import type { Card } from './youtube';
 
@@ -29,9 +32,36 @@ export function cardWidth(c: Card, big: boolean): number {
   return big ? u(480) : u(352);
 }
 
+// The focus preview (#80): resting on a video card plays it muted inside it, after a moment. One at a
+// time (the TV has one hardware decoder), and it lets go before the real player opens.
+const PREVIEW_AFTER = 1500;
+let previewOwner = 0;
+let stopPreview: (() => void) | null = null;
+
 export function CardView({ c, big, autoFocus, onPress, onLongPress, onFocus }: { c: Card; big: boolean; autoFocus?: boolean; onPress: () => void; onLongPress?: () => void; onFocus?: () => void }) {
   const w = cardWidth(c, big);
   const view = useRef<any>(null);
+  const [preview, setPreview] = useState<Stream | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const me = useRef(0);
+  const player = useRef<VideoHandle>(null);
+  const stop = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    me.current = 0;
+    setPreview(null);
+  };
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  const startPreview = () => {
+    if (c.kind !== 'video' || c.short || !settings().previews) return;
+    stopPreview?.();
+    const token = ++previewOwner;
+    me.current = token;
+    stopPreview = stop;
+    timer.current = setTimeout(() => {
+      stream(c.id).then(s => me.current === token && setPreview(s), () => {});
+    }, PREVIEW_AFTER);
+  };
   return (
     <Pressable
       ref={view}
@@ -39,11 +69,21 @@ export function CardView({ c, big, autoFocus, onPress, onLongPress, onFocus }: {
       dataSet={{ preferred: autoFocus ? '1' : '0' }}
       focusable
       hasTVPreferredFocus={autoFocus}
-      onPress={() => { if (!consumeLongPress()) onPress(); }}
+      onPress={() => {
+        if (consumeLongPress()) return;
+        // The preview's decoder goes first; the player opens a moment later.
+        if (preview) {
+          stop();
+          setTimeout(onPress, 200);
+        } else {
+          stop();
+          onPress();
+        }
+      }}
       onLongPress={onLongPress}
       delayLongPress={600}
-      onFocus={() => { focused = c; focusedView = view.current; onFocus?.(); }}
-      onBlur={() => { if (focused === c) focused = null; }}
+      onFocus={() => { focused = c; focusedView = view.current; onFocus?.(); startPreview(); }}
+      onBlur={() => { if (focused === c) focused = null; stop(); }}
       style={{ width: w, marginRight: ROW_GAP }}>
       {({ focused }) => {
         if (c.kind === 'channel') {
@@ -76,6 +116,19 @@ export function CardView({ c, big, autoFocus, onPress, onLongPress, onFocus }: {
           <>
             <View style={[s.thumbBox, { width: w, height: h }, focused && s.focus]}>
               {c.thumb ? <Image source={{ uri: c.thumb }} style={s.fill} resizeMode="cover" /> : null}
+              {preview && focused ? (
+                <VideoView
+                  ref={player}
+                  stream={preview}
+                  preview
+                  paused={false}
+                  style={s.fill}
+                  onProgress={() => {}}
+                  // As the Android app: a bit into the video, not its first seconds.
+                  onLoad={d => { if (!preview.live && d > 0) player.current?.seek(Math.min(d / 5, 60)); }}
+                  onError={() => setPreview(null)}
+                />
+              ) : null}
               {c.duration ? <Text style={s.duration}>{c.duration}</Text> : null}
               {c.live ? <Text style={[s.duration, s.live]}>EN DIRECTO</Text> : null}
               {c.watched ? <View style={[s.watched, { width: `${c.watched}%` }]} /> : null}
