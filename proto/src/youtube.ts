@@ -475,6 +475,35 @@ export async function run(e: any): Promise<void> {
   }
 }
 
+// ---- add to playlist (#78, the Android app's Actions.addToPlaylist)
+
+export type PlaylistOption = { id: string; title: string; has: boolean };
+
+/** The video a menu command's "add to playlist" is about, or null when it isn't one. */
+export function addToPlaylistVideo(e: any): string | null {
+  const a = find(e, 'addToPlaylistServiceEndpoint') ?? find(e, 'addToPlaylistEndpoint') ?? (e?.addToPlaylistServiceEndpoint || e?.addToPlaylistEndpoint);
+  if (!a) return null;
+  return a.videoId ?? a.videoIds?.[0] ?? null;
+}
+
+/** The account's playlists, as YouTube lists them for this video (has: it is in it already). */
+export async function playlistsFor(videoId: string): Promise<PlaylistOption[]> {
+  const it = await youtube();
+  const r: any = await it.actions.execute('/playlist/get_add_to_playlist', { videoIds: [videoId], excludeWatchLater: false, client: 'TV', parse: false });
+  const options: any[] = [];
+  collect(r.data ?? r, 'playlistAddToOptionRenderer', options);
+  return options.map(o => ({ id: o.playlistId, title: text(o.title) ?? '', has: o.containsSelectedVideos === 'ALL' }));
+}
+
+export function playlistEditCommand(playlistId: string, videoId: string, add: boolean) {
+  return {
+    playlistEditEndpoint: {
+      playlistId,
+      actions: [add ? { addedVideoId: videoId, action: 'ACTION_ADD_VIDEO' } : { removedVideoId: videoId, action: 'ACTION_REMOVE_VIDEO_BY_VIDEO_ID' }],
+    },
+  };
+}
+
 export function likeCommand(videoId: string, status: 'LIKE' | 'DISLIKE' | 'INDIFFERENT') {
   return { likeEndpoint: { status, target: { videoId } } };
 }

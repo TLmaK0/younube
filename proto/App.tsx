@@ -15,7 +15,7 @@ import { toast, ToastHost } from './src/Toast';
 import { useBack, useLongSelect } from './src/tv';
 import { focusedCard, refocusCard } from './src/Cards';
 import { C, u } from './src/ui';
-import { account as fetchAccount, browse, Card, commandOf, home, menuFor, more, run, Shelf, signOut, Surface, Video, watchLaterCommand } from './src/youtube';
+import { account as fetchAccount, addToPlaylistVideo, browse, Card, commandOf, home, menuFor, more, playlistEditCommand, playlistsFor, run, Shelf, signOut, Surface, Video, watchLaterCommand } from './src/youtube';
 
 type Opened = { kind: 'page'; title: string; load: () => Promise<Surface> } | { kind: 'player'; video: Video } | { kind: 'login' };
 
@@ -53,9 +53,32 @@ export default function App() {
   }, []);
   const play = useCallback((id: string) => open({ kind: 'video', id, title: '' }), [open]);
 
+  /** "Añadir a lista de reproducción": the account's playlists, ✓ on those that have it (#78). */
+  const choosePlaylist = useCallback((videoId: string) => {
+    playlistsFor(videoId).then(
+      lists => {
+        if (!lists.length) return toast('No tienes listas de reproducción');
+        setMenu({
+          title: 'Guardar en…',
+          entries: lists.map(l => ({
+            label: (l.has ? '✓ ' : '') + l.title,
+            onPress: () =>
+              run(playlistEditCommand(l.id, videoId, !l.has)).then(
+                () => toast((l.has ? 'Quitado de ' : 'Guardado en ') + l.title),
+                e => toast('No se pudo: ' + String(e?.message ?? e)),
+              ),
+          })),
+        });
+      },
+      e => toast('No se pudo: ' + String(e?.message ?? e)),
+    );
+  }, []);
+
   /** Runs a menu entry: opens what it points at, or runs it on the account and says so. */
   const runEntry = useCallback(
-    (label: string, endpoint: any) => {
+    (label: string, endpoint: any, videoId?: string) => {
+      const target = addToPlaylistVideo(endpoint) ?? (/lista de reproducción/i.test(label) ? videoId ?? null : null);
+      if (target) return choosePlaylist(target);
       const c = commandOf(endpoint);
       if ('open' in c) {
         if ('videoId' in c.open) play(c.open.videoId);
@@ -67,14 +90,14 @@ export default function App() {
       }
       run(c.run).then(() => toast(done(label)), e => toast('No se pudo: ' + String(e?.message ?? e)));
     },
-    [play],
+    [play, choosePlaylist],
   );
   const cardMenu = useCallback(
     (c: Card) => {
       const first: MenuEntry = { label: c.kind === 'video' ? 'Reproducir' : 'Abrir', onPress: () => open(c) };
       const show = (items: { label: string; endpoint: any }[]) => {
         const entries: MenuEntry[] = [first];
-        for (const m of items) if (!/^reproducir$/i.test(m.label)) entries.push({ label: m.label, onPress: () => runEntry(m.label, m.endpoint) });
+        for (const m of items) if (!/^reproducir$/i.test(m.label)) entries.push({ label: m.label, onPress: () => runEntry(m.label, m.endpoint, c.kind === 'video' ? c.id : undefined) });
         if (c.kind === 'video' && !items.some(m => /más tarde/i.test(m.label))) {
           entries.push({ label: 'Guardar en Ver más tarde', onPress: () => runEntry('Guardar en Ver más tarde', watchLaterCommand(c.id, true)) });
         }
