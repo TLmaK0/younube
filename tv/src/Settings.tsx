@@ -23,7 +23,7 @@ export function Settings({ account, onSignIn, onSignOut, takeFocus }: { account:
       choices: [{ label: 'Activado', on: s.autoplay, press: pick('autoplay', true) }, { label: 'Desactivado', on: !s.autoplay, press: pick('autoplay', false) }],
     },
     {
-      key: 'previews', group: 'REPRODUCCIÓN', icon: 'play', title: 'Vistas previas', text: 'Reproducir los vídeos sin sonido al detenerte en ellos',
+      key: 'previews', group: 'REPRODUCCIÓN', icon: 'play', title: 'Vistas previas', text: 'Reproducir los vídeos al detenerte en ellos',
       choices: [{ label: 'Activadas', on: s.previews, press: pick('previews', true) }, { label: 'Desactivadas', on: !s.previews, press: pick('previews', false) }],
     },
     {

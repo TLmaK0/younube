@@ -32,7 +32,7 @@ export function cardWidth(c: Card, big: boolean): number {
   return big ? u(480) : u(352);
 }
 
-// The focus preview (#80): resting on a video card plays it muted inside it, after a moment. One at a
+// The focus preview (#80): resting on a video card plays it inside it, with sound, after a moment. One at a
 // time (the TV has one hardware decoder), and it lets go before the real player opens.
 const PREVIEW_AFTER = 1500;
 let previewOwner = 0;

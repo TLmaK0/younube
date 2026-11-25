@@ -24,6 +24,7 @@ export default function App() {
   const [stack, setStack] = useState<Opened[]>([]);
   const [account, setAccount] = useState<{ name: string; photo?: string } | null>(null);
   const [takeFocus, setTakeFocus] = useState(true);
+  const [byVoice, setByVoice] = useState(false); // Buscar opened from Inicio's microphone
   const [railOpen, setRailOpen] = useState(false);
   const [menu, setMenu] = useState<{ title: string; entries: MenuEntry[] } | null>(null);
 
@@ -178,7 +179,7 @@ export default function App() {
   if (top?.kind === 'page') {
     content = <Page key={stack.length} load={top.load} takeFocus={takeFocus} onOpen={open} onMenu={cardMenu} onPlay={play} top={<Text style={s.title}>{top.title}</Text>} />;
   } else if (section === 'search') {
-    content = <Search onOpen={open} onMenu={cardMenu} takeFocus={takeFocus} />;
+    content = <Search onOpen={open} onMenu={cardMenu} takeFocus={takeFocus} listenFirst={byVoice} onListened={() => setByVoice(false)} />;
   } else if (section === 'settings') {
     content = (
       <Settings
@@ -200,7 +201,7 @@ export default function App() {
         onOpen={open}
         onMenu={cardMenu}
         onPlay={play}
-        top={section === 'home' ? <HomeTop onSearch={() => { setTakeFocus(true); setSection('search'); }} /> : <Text style={s.title}>{current.label}</Text>}
+        top={section === 'home' ? <HomeTop onSearch={voice => { setByVoice(voice); setTakeFocus(true); setSection('search'); }} /> : <Text style={s.title}>{current.label}</Text>}
       />
     );
   }
@@ -262,14 +263,14 @@ function SignedOut({ title, takeFocus, onSignIn }: { title: string; takeFocus: b
   );
 }
 
-/** Inicio's top: the microphone and the search box, which open Buscar (UP from the first row). */
-function HomeTop({ onSearch }: { onSearch: () => void }) {
+/** Inicio's top: the microphone (Buscar, listening) and the search box (Buscar), UP from the first row. */
+function HomeTop({ onSearch }: { onSearch: (voice: boolean) => void }) {
   return (
     <View style={s.top}>
-      <Pressable focusable onPress={onSearch} style={({ focused }) => [s.mic, focused && s.topOn]}>
+      <Pressable focusable onPress={() => onSearch(true)} style={({ focused }) => [s.mic, focused && s.topOn]}>
         {({ focused }) => <Icon name="mic" size={u(24)} color={focused ? '#000' : '#ccc'} />}
       </Pressable>
-      <Pressable focusable onPress={onSearch} style={({ focused }) => [s.search, focused && s.topOn]}>
+      <Pressable focusable onPress={() => onSearch(false)} style={({ focused }) => [s.search, focused && s.topOn]}>
         {({ focused }) => <Text style={[s.searchText, focused && { color: '#000' }]}>Buscar</Text>}
       </Pressable>
       <View style={{ flex: 1 }} />
