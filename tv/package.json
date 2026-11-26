@@ -15,6 +15,7 @@
     "base-64": "^1.0.0",
     "event-target-polyfill": "^0.0.4",
     "hls.js": "^1.7.4",
+    "qrcode-generator": "^2.0.4",
     "react": "19.2.0",
     "react-dom": "^19.2.0",
     "react-native": "npm:react-native-tvos@0.83.0-0",
