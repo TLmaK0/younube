@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { get as settings } from './settings';
 import { consumeLongPress } from './tv';
-import { Video as VideoView, VideoHandle } from './Video';
+import { Video as VideoView } from './Video';
 import { Stream, stream } from './youtube';
 import { C, u } from './ui';
 import type { Card } from './youtube';
@@ -44,7 +44,6 @@ export function CardView({ c, big, autoFocus, noPreview, onPress, onLongPress, o
   const [preview, setPreview] = useState<Stream | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const me = useRef(0);
-  const player = useRef<VideoHandle>(null);
   const stop = () => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
@@ -118,14 +117,13 @@ export function CardView({ c, big, autoFocus, noPreview, onPress, onLongPress, o
               {c.thumb ? <Image source={{ uri: c.thumb }} style={s.fill} resizeMode="cover" /> : null}
               {preview && focused ? (
                 <VideoView
-                  ref={player}
                   stream={preview}
                   preview
                   paused={false}
                   style={s.fill}
                   onProgress={() => {}}
-                  // As the Android app: a bit into the video, not its first seconds.
-                  onLoad={d => { if (!preview.live && d > 0) player.current?.seek(Math.min(d / 5, 60)); }}
+                  // From its first frame, as YouTube's TV app; a live one, from now.
+                  onLoad={() => {}}
                   onError={() => setPreview(null)}
                 />
               ) : null}
