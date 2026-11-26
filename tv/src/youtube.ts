@@ -194,6 +194,16 @@ export function parse(r: any): Surface {
   if (h) out.header = header(h);
   out.title ??= text(find(r, 'tvSurfaceHeaderRenderer')?.title) ?? text(find(r, 'entityMetadataRenderer')?.title) ?? undefined;
   const list = find(r, 'sectionListRenderer') ?? find(r, 'sectionListContinuation');
+  // Why Inicio stops at three rows when signed in: what each part brings (ReactNativeJS in logcat).
+  console.warn(
+    'page',
+    JSON.stringify({
+      top: Object.keys(r).filter(k => k !== 'responseContext' && k !== 'trackingParams'),
+      list: list ? Object.keys(list) : null,
+      sections: (list?.contents ?? []).map((x: any) => Object.keys(x)[0] + (x.shelfRenderer ? ':' + Object.keys(x.shelfRenderer.content ?? {})[0] : '')),
+      continuations: list?.continuations?.map((c: any) => Object.keys(c)[0]) ?? null,
+    }),
+  );
   if (list) {
     for (const section of list.contents ?? []) {
       const shelf = section.shelfRenderer;
