@@ -39,6 +39,9 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
       // A TextureView draws inside the card (a SurfaceView would be behind the page).
       viewType={p.preview ? 0 : undefined}
       disableFocus={!!p.preview}
+      // Its view is focusable by default: a preview's took the focus inside the card, so a DOWN
+      // clicked and didn't move. The app's keys go to its own buttons, never to the video.
+      focusable={false}
       hideShutterView
       shutterColor="transparent"
     />
