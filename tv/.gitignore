@@ -79,5 +79,3 @@ dist-web/
 *.ipk
 dist-webos/
 
-# YouNube release key, committed on purpose (installs over each other; see tv/android/app/build.gradle)
-!android/younube.keystore

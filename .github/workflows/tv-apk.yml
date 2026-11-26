@@ -37,10 +37,17 @@ jobs:
         working-directory: tv
       # Configuración → Versión shows the published version.
       - run: echo "export const VERSION = '$VERSION';" > tv/src/version.ts
+      # YouNube's signing key, from the repo's secrets (not in the repo).
+      - run: echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/younube.keystore" && test -s "$RUNNER_TEMP/younube.keystore"
+        env:
+          KEYSTORE_BASE64: ${{ secrets.YOUNUBE_KEYSTORE_BASE64 }}
       # versionCode grows with every publish, so Android installs each one over the previous. It
       # starts above the Java app's last ones (run_number + 1), which this replaces (#82), and above
       # the local builds installed on the TV while testing a branch (1.0.16-dev was 1016).
-      - run: >-
+      - env:
+          YOUNUBE_KEYSTORE: ${{ runner.temp }}/younube.keystore
+          YOUNUBE_KEYSTORE_PASSWORD: ${{ secrets.YOUNUBE_KEYSTORE_PASSWORD }}
+        run: >-
           tv/android/gradlew -p tv/android assembleRelease -PappVersionName="$VERSION"
           -PappVersionCode=$(( ${{ github.run_number }} + 2000 ))
       - run: cp tv/android/app/build/outputs/apk/release/app-release.apk younube-tv.apk

@@ -36,5 +36,8 @@ Apple TV and webOS: `tv/README.md`.
 How it is built: the CI job `android` builds the release APK on every pull request and checks it
 with `aapt2 dump badging` (leanback launcher and banner present); `shared` checks the types and the
 webOS build. Every push to `main` that touches `tv/` publishes the APK to the release `tv-latest`.
-All APKs are signed with the same committed key (`tv/android/younube.keystore`, the former Java
-app's), so each one installs over the previous and keeps the sign-in. The logo is `art/logo.svg`.
+The published APKs are signed with YouNube's key, which is not in the repo: CI takes it from the
+secrets `YOUNUBE_KEYSTORE_BASE64` and `YOUNUBE_KEYSTORE_PASSWORD`, and the owner's machine keeps it
+in `~/.younube` (`source ~/.younube/signing.env` before a release build). Each APK installs over the
+previous and keeps the sign-in; one built without the key signs with the machine's debug key and
+does not install over the TV's. The logo is `art/logo.svg`.
