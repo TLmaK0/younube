@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { get as settings } from './settings';
+import { resumeAt } from './resume';
 import { consumeLongPress } from './tv';
 import { Video as VideoView } from './Video';
 import { Stream, stream } from './youtube';
@@ -44,6 +45,8 @@ export function CardView({ c, big, autoFocus, noPreview, onPress, onLongPress, o
   const [preview, setPreview] = useState<Stream | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const me = useRef(0);
+  /** Where the preview is: OK opens the player there (as YouTube's TV app). */
+  const at = useRef(0);
   const stop = () => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
@@ -56,6 +59,7 @@ export function CardView({ c, big, autoFocus, noPreview, onPress, onLongPress, o
     stopPreview?.();
     const token = ++previewOwner;
     me.current = token;
+    at.current = 0;
     stopPreview = stop;
     timer.current = setTimeout(() => {
       stream(c.id).then(s => me.current === token && setPreview(s), () => {});
@@ -72,6 +76,7 @@ export function CardView({ c, big, autoFocus, noPreview, onPress, onLongPress, o
         if (consumeLongPress()) return;
         // The preview's decoder goes first; the player opens a moment later.
         if (preview) {
+          if (c.kind === 'video' && !preview.live && at.current > 1) resumeAt.set(c.id, at.current);
           stop();
           setTimeout(onPress, 200);
         } else {
@@ -121,7 +126,7 @@ export function CardView({ c, big, autoFocus, noPreview, onPress, onLongPress, o
                   preview
                   paused={false}
                   style={s.fill}
-                  onProgress={() => {}}
+                  onProgress={t => (at.current = t)}
                   // From its first frame, as YouTube's TV app; a live one, from now.
                   onLoad={() => {}}
                   onError={() => setPreview(null)}

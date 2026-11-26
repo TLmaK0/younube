@@ -6,6 +6,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useBack, useRemote } from './tv';
 import { Video as VideoView, VideoHandle } from './Video';
 import { Icon } from './Icon';
+import { resumeAt } from './resume';
 import { C, u } from './ui';
 import { Row, useRowScroll } from './Page';
 import { useSettings } from './settings';
@@ -15,8 +16,6 @@ import { Card, Frame, frameAt, likeCommand, run, Shelf, Stream, stream, Video, W
 
 const HIDE_AFTER = 5000;
 
-/** Where each video was left: a page opened from the player (its channel) unmounts it; BACK resumes. */
-const resumeAt = new Map<string, number>();
 
 export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Video; onBack: () => void; onOpen: (c: Card) => void; onMenu: (c: Card) => void; onChannel: (id: string) => void }) {
   const settings = useSettings();
