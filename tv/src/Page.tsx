@@ -56,7 +56,6 @@ export function Page({ load, bigFirst, takeFocus, onOpen, onMenu, onPlay, top }:
   // FlatList wouldn't ask again and Inicio stayed at its first three rows.
   const loadMore = useCallback(() => {
     const cur = tabPage ?? page;
-    console.warn('loadMore', JSON.stringify({ rows: cur?.shelves.length, next: !!cur?.next, loading: loading.current }));
     if (!cur || loading.current) return;
     const gen = generation.current;
     const set = (merged: Surface) => (tabPage ? setTabPage(merged) : setPage(merged));
