@@ -83,7 +83,8 @@ export function PlayerSettings(p: Props) {
   if (list) {
     const chosen = Math.max(0, list.rows.findIndex(r => r.on));
     return (
-      <Panel title={list.title}>
+      // Its own key: the panel's entries go, and the chosen one takes the focus, scrolled into view.
+      <Panel key={list.title} title={list.title} at={chosen}>
         {list.rows.map((r, i) => (
           <Item key={list.title + i} first={i === chosen} label={r.label} detail={r.detail} end={r.on ? 'check' : undefined} onPress={r.pick} />
         ))}
@@ -92,7 +93,7 @@ export function PlayerSettings(p: Props) {
   }
   const qualityNow = p.quality ? `${p.quality}p` : auto;
   return (
-    <Panel title="Configuración">
+    <Panel key="Configuración" title="Configuración" at={0}>
       <Item first icon="hd" label="Calidad" detail={qualityNow} end="chevron" onPress={() => setList(qualityList())} />
       {p.captionTracks.length ? <Item icon="cc_outline" label="Subtítulos" detail={captionLabel ? 'Activados' : 'Desactivados'} end="chevron" onPress={() => setList(captionsList())} /> : null}
       {p.audioTracks.length && p.audio ? <Item icon="voice" label="Pista de audio" detail={p.audio.label} end="chevron" onPress={() => setList(audioList())} /> : null}
@@ -102,12 +103,14 @@ export function PlayerSettings(p: Props) {
   );
 }
 
-function Panel({ title, children }: { title: string; children: React.ReactNode }) {
+const ROW = u(72); // an entry and the gap under it
+
+function Panel({ title, at, children }: { title: string; at: number; children: React.ReactNode }) {
   return (
     <View style={s.screen}>
       <FocusGuide trap style={s.panel}>
         <Text style={s.title}>{title}</Text>
-        <ScrollView contentContainerStyle={{ paddingBottom: u(24) }}>{children}</ScrollView>
+        <ScrollView contentOffset={{ x: 0, y: Math.max(0, at - 3) * ROW }} contentContainerStyle={{ paddingBottom: u(24) }}>{children}</ScrollView>
       </FocusGuide>
     </View>
   );
