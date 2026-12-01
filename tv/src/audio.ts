@@ -6,8 +6,13 @@
  * players select it by; `label` is how YouTube's TV app shows it ("Español", "Inglés (US) original").
  */
 export type AudioTrack = { lang: string; name: string; label: string; original: boolean };
-/** A caption track of the HLS (WebVTT, which both players render), with YouTube's label ("Inglés"). */
-export type CaptionTrack = { lang: string; name: string; label: string };
+/**
+ * A caption track as YouTube lists it, automatic ones too ("Español (generados automáticamente)"):
+ * the HLS only carries the ones made by hand, and most videos have only automatic ones. `url` gives
+ * it as WebVTT (YouTube's timedtext, no token needed; measured 2026-12-01). `name` is its key: the
+ * label, which YouTube never repeats in one video.
+ */
+export type CaptionTrack = { lang: string; name: string; label: string; url: string; auto: boolean };
 /** A height the HLS offers, and the highest bitrate it is offered at (to cap the native players). */
 export type Quality = { height: number; bandwidth: number };
 export type Tracks = { audio: AudioTrack[]; captions: CaptionTrack[]; qualities: Quality[] };
@@ -26,19 +31,21 @@ const byLabel = <T extends { label: string }>(a: T, b: T) => (fold(a.label) < fo
  * The tracks of an HLS master playlist (#93), each once (every audio group repeats the languages).
  * YouTube marks no audio rendition DEFAULT, so a player would pick by the device's language
  * (ExoPlayer) or the first listed (hls.js); the original is the one whose NAME ends in "- original"
- * (measured 2026-11-30, issue #93). `player` is the /player response, for the labels in Spanish:
- * audio by YT-EXT-AUDIO-CONTENT-ID = audioTrack.id, captions by language (not the automatic ones,
- * which the HLS does not carry). A video with a single language has `audio` [].
+ * (measured 2026-11-30, issue #93). `player` is the /player response: the audio labels in Spanish
+ * (by YT-EXT-AUDIO-CONTENT-ID = audioTrack.id) and every caption track, in YouTube's order. A video
+ * with a single language has `audio` [].
  */
 export function hlsTracks(master: string, player?: any): Tracks {
   const audioNames = new Map<string, string>();
   for (const f of player?.streamingData?.adaptiveFormats ?? []) if (f.audioTrack?.id) audioNames.set(f.audioTrack.id, f.audioTrack.displayName);
-  const captionNames = new Map<string, string>();
-  for (const c of player?.captions?.playerCaptionsTracklistRenderer?.captionTracks ?? [])
-    if (c.kind !== 'asr' && !captionNames.has(c.languageCode)) captionNames.set(c.languageCode, c.name?.simpleText ?? c.name?.runs?.[0]?.text);
+  const captions: CaptionTrack[] = [];
+  for (const c of player?.captions?.playerCaptionsTracklistRenderer?.captionTracks ?? []) {
+    const label: string | undefined = c.name?.simpleText ?? c.name?.runs?.map((r: any) => r.text).join('');
+    if (!label || !c.baseUrl || captions.some(t => t.name === label)) continue;
+    captions.push({ lang: c.languageCode ?? '', name: label, label, url: c.baseUrl + '&fmt=vtt', auto: c.kind === 'asr' });
+  }
 
   const audio: AudioTrack[] = [];
-  const captions: CaptionTrack[] = [];
   const heights = new Map<number, number>();
   for (const line of master.split('\n')) {
     if (line.startsWith('#EXT-X-MEDIA:')) {
@@ -47,10 +54,8 @@ export function hlsTracks(master: string, player?: any): Tracks {
       if (!name) continue;
       if (/TYPE=AUDIO(,|$)/.test(line) && !audio.some(t => t.name === name)) {
         const original = / - original$/.test(name);
-        const label = audioNames.get(attr(line, 'YT-EXT-AUDIO-CONTENT-ID') ?? '') ?? name.replace(/ - (original|dubbed)$/, original ? ' original' : '');
+        const label = audioNames.get(attr(line, 'YT-EXT-AUDIO-CONTENT-ID') ?? '') ?? name.replace(/ - (original|dubbed|dubbed-auto)$/, original ? ' original' : '');
         audio.push({ lang, name, label, original });
-      } else if (/TYPE=SUBTITLES(,|$)/.test(line) && !captions.some(t => t.name === name)) {
-        captions.push({ lang, name, label: captionNames.get(lang) ?? name });
       }
     } else if (line.startsWith('#EXT-X-STREAM-INF:')) {
       const height = Number(line.match(/RESOLUTION=\d+x(\d+)/)?.[1]);
@@ -60,7 +65,7 @@ export function hlsTracks(master: string, player?: any): Tracks {
   }
   return {
     audio: audio.length > 1 ? audio.sort(byLabel) : [],
-    captions: captions.sort(byLabel),
+    captions,
     qualities: [...heights].map(([height, bandwidth]) => ({ height, bandwidth })).sort((a, b) => b.height - a.height),
   };
 }
@@ -76,10 +81,12 @@ export function audioTrack(tracks: AudioTrack[], asked?: string): AudioTrack | u
  */
 export function captionsFor(tracks: CaptionTrack[], last: string | undefined, hearing: string | undefined): CaptionTrack | undefined {
   const base = (l?: string) => (l ?? '').split('-')[0];
+  // Made by hand before automatic, in each language.
+  const ranked = [...tracks.filter(t => !t.auto), ...tracks.filter(t => t.auto)];
   return (
     tracks.find(t => t.name === last) ??
-    (hearing ? tracks.find(t => base(t.lang) === base(hearing)) : undefined) ??
-    tracks.find(t => base(t.lang) === 'es') ??
-    tracks[0]
+    (hearing ? ranked.find(t => base(t.lang) === base(hearing)) : undefined) ??
+    ranked.find(t => base(t.lang) === 'es') ??
+    ranked[0]
   );
 }

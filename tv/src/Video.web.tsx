@@ -21,9 +21,9 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
     const { url } = p.stream;
     const fail = (m: string) => props.current.onError(m);
     let hls: Hls | null = null;
-    // A quality cap (#79), a preview's 480p, or choosing the audio language or captions (#93) needs
-    // hls.js: the TV's own HLS player can't be capped, and picks the tracks itself.
-    const capped = !!(props.current.preview || props.current.quality || p.stream.audio.length || p.stream.captions.length);
+    // A quality cap (#79), a preview's 480p, or choosing the audio language (#93) needs hls.js: the
+    // TV's own HLS player can't be capped, and picks the audio itself.
+    const capped = !!(props.current.preview || props.current.quality || p.stream.audio.length);
     if (v.canPlayType('application/vnd.apple.mpegurl') && !(capped && Hls.isSupported())) {
       v.src = url;
     } else if (Hls.isSupported()) {
@@ -32,7 +32,8 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
       hls.on(Hls.Events.MANIFEST_PARSED, () => hls && capQuality(hls, props.current));
       // The audio language (#93): YouTube marks none DEFAULT, and hls.js would play the first listed.
       hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, () => hls && pickAudio(hls, props.current));
-      hls.on(Hls.Events.SUBTITLE_TRACKS_UPDATED, () => hls && pickCaptions(hls, props.current));
+      // Captions are drawn by the Player (captions.ts), never the stream's own (#93).
+      hls.subtitleDisplay = false;
       hls.on(Hls.Events.ERROR, (_e, d) => { if (d.fatal) fail(`${d.type}: ${d.details}`); });
       hls.loadSource(url);
       hls.attachMedia(v);
@@ -51,9 +52,6 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
     if (hlsRef.current) pickAudio(hlsRef.current, p);
   }, [p.audio]);
 
-  useEffect(() => {
-    if (hlsRef.current) pickCaptions(hlsRef.current, p);
-  }, [p.captions]);
 
   useEffect(() => {
     if (hlsRef.current) capQuality(hlsRef.current, p);
@@ -92,12 +90,6 @@ function pickAudio(hls: Hls, p: VideoProps) {
   if (i >= 0 && hls.audioTrack !== i) hls.audioTrack = i;
 }
 
-/** Shows the chosen captions with hls.js, or none (#93). */
-function pickCaptions(hls: Hls, p: VideoProps) {
-  const i = p.captions ? hls.subtitleTracks.findIndex(t => t.name === p.captions) : -1;
-  hls.subtitleDisplay = i >= 0;
-  if (hls.subtitleTrack !== i) hls.subtitleTrack = i;
-}
 
 /** The quality cap (#79, #93): the highest variant within it; none, automatic. */
 function capQuality(hls: Hls, p: VideoProps) {

@@ -11,10 +11,11 @@ import { C, u } from './ui';
 import { Row, useRowScroll } from './Page';
 import { useSettings } from './settings';
 import { audioTrack, captionsFor } from './audio';
+import { Cue, cueAt } from './captions';
 import { PlayerSettings, SHRUNK } from './PlayerSettings';
 import { Tracking, track } from './tracking';
 import { toast } from './Toast';
-import { Card, Frame, frameAt, likeCommand, run, Shelf, Stream, stream, Video, Watch, watch, watchLaterCommand } from './youtube';
+import { captionCues, Card, Frame, frameAt, likeCommand, run, Shelf, Stream, stream, Video, Watch, watch, watchLaterCommand } from './youtube';
 
 const HIDE_AFTER = 5000;
 
@@ -63,6 +64,19 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
   const [loop, setLoop] = useState(false);
   const [quality, setQuality] = useState<number | null>(null);
   const [menu, setMenuOpen] = useState(false);
+  const [cues, setCues] = useState<Cue[] | null>(null);
+  // The chosen track's cues, drawn over the video (captions.ts); a failed download says so.
+  useEffect(() => {
+    setCues(null);
+    const c = s?.captions.find(t => t.name === captions);
+    if (!c) return;
+    let gone = false;
+    captionCues(c.url).then(
+      x => { if (!gone) setCues(x); },
+      e => { if (!gone) toast('No se pudieron cargar los subtítulos: ' + String(e?.message ?? e)); },
+    );
+    return () => { gone = true; };
+  }, [captions, s]);
   const menuRef = useRef(false);
   menuRef.current = menu;
 
@@ -281,7 +295,6 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
           onError={setError}
           quality={quality ?? settings.quality}
           audio={audio}
-          captions={captions}
           rate={rate}
           loop={loop}
           onEnd={() => {
@@ -374,6 +387,7 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
           ) : null}
         </View>
       ) : null}
+      {cues && !menu ? <Captions text={cueAt(cues, pos)} high={overlay} /> : null}
       {menu && s ? (
         <PlayerSettings
           quality={quality ?? settings.quality}
@@ -396,6 +410,16 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
   );
 }
 
+
+/** The captions' text, as YouTube's TV app draws them (player-cc-on.png): white on a dark box. */
+function Captions({ text, high }: { text: string; high: boolean }) {
+  if (!text) return null;
+  return (
+    <View pointerEvents="none" style={[st.captions, { bottom: high ? u(200) : u(56) }]}>
+      <Text style={st.captionsText}>{text}</Text>
+    </View>
+  );
+}
 
 function Round({ name, on, focus, onPress }: { name: string; on?: boolean; focus?: { onFocus: () => void; onBlur: () => void }; onPress: () => void }) {
   return (
@@ -524,6 +548,8 @@ const st = StyleSheet.create({
   play: { width: u(64), height: u(64), borderRadius: u(32), backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center', marginHorizontal: u(14) },
   playFocus: { backgroundColor: '#fff' },
   gap: { width: u(18) },
+  captions: { position: 'absolute', left: u(120), right: u(120), alignItems: 'center' },
+  captionsText: { color: '#fff', fontSize: u(26), lineHeight: u(36), textAlign: 'center', backgroundColor: 'rgba(8,8,8,0.75)', paddingHorizontal: u(8) },
   round: { width: u(48), height: u(48), borderRadius: u(24), backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center', marginHorizontal: u(6) },
   roundFocus: { backgroundColor: '#fff' },
 });

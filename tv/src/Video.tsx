@@ -19,8 +19,6 @@ export type VideoProps = {
   preview?: boolean;
   /** The audio language chosen, by its rendition NAME (#93); none: the original. */
   audio?: string;
-  /** The captions shown, by their NAME (#93); none: off. */
-  captions?: string;
   /** Playback speed (#93); 1: normal. */
   rate?: number;
   /** Repetir (#93): start again at the end. */
@@ -35,8 +33,6 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
   // so there it goes by the LANGUAGE tag, which is as exact.
   const a = audioTrack(p.stream.audio, p.audio);
   const audio = !a ? undefined : Platform.OS === 'android' ? { type: SelectedTrackType.TITLE, value: a.name } : { type: SelectedTrackType.LANGUAGE, value: a.lang };
-  const c = p.stream.captions.find(t => t.name === p.captions);
-  const captions = !c ? { type: SelectedTrackType.DISABLED } : Platform.OS === 'android' ? { type: SelectedTrackType.TITLE, value: c.name } : { type: SelectedTrackType.LANGUAGE, value: c.lang };
   return (
     <VideoView
       ref={v}
@@ -49,7 +45,8 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
       onError={e => p.onError(JSON.stringify(e.error).slice(0, 300))}
       onEnd={p.onEnd}
       selectedAudioTrack={audio}
-      selectedTextTrack={captions}
+      // Captions are drawn by the Player (captions.ts), never the stream's own (#93).
+      selectedTextTrack={{ type: SelectedTrackType.DISABLED }}
       rate={p.rate ?? 1}
       maxBitRate={maxBitRate(p.stream, p.preview ? 480 : p.quality ?? 0)}
       repeat={!!p.preview || !!p.loop}

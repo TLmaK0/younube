@@ -4,6 +4,7 @@ import { Innertube, Platform } from 'youtubei.js';
 import './net';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { hlsTracks, Tracks } from './audio';
+import { Cue, parseVtt } from './captions';
 
 // youtubei.js leaves running YouTube's player script (signature and `n` deciphering) to the platform.
 Platform.shim.eval = async (data: { output: string }, env: Record<string, string>) => {
@@ -455,6 +456,13 @@ export async function stream(id: string): Promise<Stream> {
     channel: d.author ?? '',
     detail: d.viewCount != null && Number.isFinite(views) && !d.isLive ? `${views.toLocaleString('es-ES')} visualizaciones` : '',
   };
+}
+
+/** A caption track's cues (#93), from YouTube's WebVTT (`CaptionTrack.url`). */
+export async function captionCues(url: string): Promise<Cue[]> {
+  const r = await Platform.shim.fetch(url);
+  if (!r.ok) throw new Error(`Subtítulos: ${r.status}`);
+  return parseVtt(await r.text());
 }
 
 // ---- the account's actions (the former Java app's Actions)

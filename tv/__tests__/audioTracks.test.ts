@@ -35,10 +35,10 @@ const player = {
   captions: {
     playerCaptionsTracklistRenderer: {
       captionTracks: [
-        { languageCode: 'ar', name: { simpleText: 'Árabe' } },
-        { languageCode: 'es', name: { simpleText: 'Español' } },
-        { languageCode: 'en', name: { simpleText: 'Inglés' } },
-        { languageCode: 'en', kind: 'asr', name: { simpleText: 'Inglés (generados automáticamente)' } },
+        { languageCode: 'ar', name: { simpleText: 'Árabe' }, baseUrl: 'https://www.youtube.com/api/timedtext?v=x&lang=ar' },
+        { languageCode: 'es', name: { simpleText: 'Español' }, baseUrl: 'https://www.youtube.com/api/timedtext?v=x&lang=es' },
+        { languageCode: 'en', kind: 'asr', name: { simpleText: 'Inglés (generados automáticamente)' }, baseUrl: 'https://www.youtube.com/api/timedtext?v=x&lang=en&kind=asr' },
+        { languageCode: 'en', name: { simpleText: 'Inglés' }, baseUrl: 'https://www.youtube.com/api/timedtext?v=x&lang=en' },
       ],
     },
   },
@@ -52,8 +52,16 @@ test("audio: each language once, YouTube's names, in YouTube's order", () => {
   ]);
 });
 
-test('captions: by language, the manual ones, accents aside in the order', () => {
-  expect(hlsTracks(master, player).captions.map(c => c.label)).toEqual(['Árabe', 'Español', 'Inglés']);
+test("captions: YouTube's list, automatic ones too, as WebVTT; not the HLS's", () => {
+  const c = hlsTracks(master, player).captions;
+  expect(c.map(t => t.label)).toEqual(['Árabe', 'Español', 'Inglés (generados automáticamente)', 'Inglés']);
+  expect(c[2]).toEqual({ lang: 'en', name: 'Inglés (generados automáticamente)', label: 'Inglés (generados automáticamente)', url: 'https://www.youtube.com/api/timedtext?v=x&lang=en&kind=asr&fmt=vtt', auto: true });
+  expect(hlsTracks(master).captions).toEqual([]);
+});
+
+test('an automatic dub is a language like any other', () => {
+  const m = ['#EXTM3U', audio('233', 'es-US', 'es-US - original', 'es-US.4'), audio('233', 'en-US', 'American English - dubbed-auto', 'en-US.10')].join('\n');
+  expect(hlsTracks(m).audio.map(a => a.label)).toEqual(['American English', 'es-US original']);
 });
 
 test('qualities: each height once, at its highest bitrate', () => {
@@ -79,8 +87,8 @@ test('the original plays unless another is asked for', () => {
 
 test('CC turns on the last chosen, else the language heard, else Spanish', () => {
   const c = hlsTracks(master, player).captions;
-  expect(captionsFor(c, 'العربية', 'en-US')?.label).toBe('Árabe');
-  expect(captionsFor(c, undefined, 'en-US')?.label).toBe('Inglés');
+  expect(captionsFor(c, 'Árabe', 'en-US')?.label).toBe('Árabe');
+  expect(captionsFor(c, undefined, 'en-US')?.label).toBe('Inglés'); // made by hand first
   expect(captionsFor(c, undefined, 'fr')?.label).toBe('Español');
   expect(captionsFor([], undefined, 'es')).toBeUndefined();
 });
