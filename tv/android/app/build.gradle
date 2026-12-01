@@ -85,6 +85,12 @@ android {
         // CI's release workflow passes them, growing with every publish (Android installs each over the last).
         versionCode((project.findProperty('appVersionCode') ?: '1') as int)
         versionName((project.findProperty('appVersionName') ?: '1.0') as String)
+        // -PdevBuild: a YouNube to try a branch on the TV beside the household's (another id, so it
+        // installs without YouNube's key and without touching the installed one's sign-in).
+        if (project.hasProperty('devBuild')) {
+            applicationIdSuffix '.dev'
+            versionNameSuffix '-dev'
+        }
     }
     signingConfigs {
         // YouNube's key is not in the repo: CI's release workflow writes it from its secrets, and on

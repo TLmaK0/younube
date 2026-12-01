@@ -29,13 +29,7 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
     } else if (Hls.isSupported()) {
       hls = new Hls();
       // The quality cap (#79): the highest variant within it.
-      hls.on(Hls.Events.MANIFEST_PARSED, (_e, d) => {
-        const cap = props.current.preview ? 480 : props.current.quality ?? 0;
-        if (!cap || !hls) return;
-        let top = -1;
-        d.levels.forEach((l, i) => { if (l.height <= cap && (top < 0 || l.height > d.levels[top].height)) top = i; });
-        if (top >= 0) hls.autoLevelCapping = top;
-      });
+      hls.on(Hls.Events.MANIFEST_PARSED, () => hls && capQuality(hls, props.current));
       // The audio language (#93): YouTube marks none DEFAULT, and hls.js would play the first listed.
       hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, () => hls && pickAudio(hls, props.current));
       hls.on(Hls.Events.SUBTITLE_TRACKS_UPDATED, () => hls && pickCaptions(hls, props.current));
@@ -62,6 +56,10 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
   }, [p.captions]);
 
   useEffect(() => {
+    if (hlsRef.current) capQuality(hlsRef.current, p);
+  }, [p.quality]);
+
+  useEffect(() => {
     el.current!.playbackRate = p.rate ?? 1;
   }, [p.rate, p.stream]);
 
@@ -79,7 +77,7 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
       ref={el}
       style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', objectFit: 'contain', background: '#000', ...(flat?.zIndex ? { zIndex: flat.zIndex } : {}) }}
       onTimeUpdate={e => props.current.onProgress(e.currentTarget.currentTime, seekable(e.currentTarget), buffered(e.currentTarget))}
-      loop={!!p.preview}
+      loop={!!p.preview || !!p.loop}
       onEnded={() => props.current.onEnd?.()}
       onLoadedMetadata={e => props.current.onLoad(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)}
       onError={() => props.current.onError('No se puede reproducir (' + (el.current?.error?.code ?? '?') + ')')}
@@ -99,4 +97,12 @@ function pickCaptions(hls: Hls, p: VideoProps) {
   const i = p.captions ? hls.subtitleTracks.findIndex(t => t.name === p.captions) : -1;
   hls.subtitleDisplay = i >= 0;
   if (hls.subtitleTrack !== i) hls.subtitleTrack = i;
+}
+
+/** The quality cap (#79, #93): the highest variant within it; none, automatic. */
+function capQuality(hls: Hls, p: VideoProps) {
+  const cap = p.preview ? 480 : p.quality ?? 0;
+  let top = -1;
+  if (cap) hls.levels.forEach((l, i) => { if (l.height <= cap && (top < 0 || l.height > hls.levels[top].height)) top = i; });
+  hls.autoLevelCapping = top;
 }

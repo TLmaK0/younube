@@ -3,7 +3,7 @@
 import { Innertube, Platform } from 'youtubei.js';
 import './net';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { AudioTrack, audioTracks, CaptionTrack, captionTracks } from './audio';
+import { hlsTracks, Tracks } from './audio';
 
 // youtubei.js leaves running YouTube's player script (signature and `n` deciphering) to the platform.
 Platform.shim.eval = async (data: { output: string }, env: Record<string, string>) => {
@@ -42,7 +42,7 @@ export type Shelf = { title: string; items: Card[]; grid?: boolean; more?: strin
 export type Tab = { title: string; thumb?: string; continuation?: string; browseId?: string; params?: string; fresh?: boolean; all?: boolean };
 export type Header = { title: string; avatar?: string; banner?: string; detail?: string; playVideoId?: string; playLabel?: string; channel?: Subscription };
 export type Surface = { title?: string; header?: Header; shelves: Shelf[]; tabs: Tab[]; next?: string };
-export type Stream = { url: string; live: boolean; title: string; channel: string; detail: string; storyboard?: Storyboard; audio: AudioTrack[]; captions: CaptionTrack[] };
+export type Stream = { url: string; live: boolean; title: string; channel: string; detail: string; storyboard?: Storyboard } & Tracks;
 /** YouTube's storyboard: sheets of small frames (issue #75). */
 export type Storyboard =
   | { live: false; url: (sheet: number) => string; w: number; h: number; cols: number; rows: number; count: number; interval: number }
@@ -446,13 +446,10 @@ export async function stream(id: string): Promise<Stream> {
   const views = Number(d.viewCount);
   // The languages and captions are only in the master playlist; without it the video still plays.
   const master = await Platform.shim.fetch(url).then(m => m.text(), () => '');
-  const audio = audioTracks(master);
-  const captions = captionTracks(master);
   return {
     storyboard: storyboard(r.storyboards, url, Number(d.lengthSeconds) || 0),
     url,
-    audio,
-    captions,
+    ...hlsTracks(master, r),
     live: !!d.isLive,
     title: d.title ?? '',
     channel: d.author ?? '',

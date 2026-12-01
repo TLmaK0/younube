@@ -9,9 +9,9 @@ import { Icon } from './Icon';
 import { resumeAt } from './resume';
 import { C, u } from './ui';
 import { Row, useRowScroll } from './Page';
-import { Settings, useSettings } from './settings';
-import { Menu, MenuEntry } from './Menu';
-import { audioLabel, audioTrack } from './audio';
+import { useSettings } from './settings';
+import { audioTrack, captionsFor } from './audio';
+import { PlayerSettings, SHRUNK } from './PlayerSettings';
 import { Tracking, track } from './tracking';
 import { toast } from './Toast';
 import { Card, Frame, frameAt, likeCommand, run, Shelf, Stream, stream, Video, Watch, watch, watchLaterCommand } from './youtube';
@@ -55,14 +55,16 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
   const previewHide = useRef<ReturnType<typeof setTimeout> | null>(null);
   const held = useRef({ key: '', since: 0, last: 0 });
   // The CC and ⚙ choices (#93), for this video: audio by rendition NAME (none: the original),
-  // captions by NAME (none: off), speed, and a quality that overrides Configuración's (#79).
+  // captions by NAME (none: off), speed, repeat, and a quality over Configuración's (#79).
   const [audio, setAudio] = useState<string | undefined>();
   const [captions, setCaptions] = useState<string | undefined>();
+  const lastCaptions = useRef<string | undefined>(undefined);
   const [rate, setRate] = useState(1);
-  const [quality, setQuality] = useState<Settings['quality'] | null>(null);
-  const [menu, setMenu] = useState<{ title: string; entries: MenuEntry[] } | null>(null);
+  const [loop, setLoop] = useState(false);
+  const [quality, setQuality] = useState<number | null>(null);
+  const [menu, setMenuOpen] = useState(false);
   const menuRef = useRef(false);
-  menuRef.current = !!menu;
+  menuRef.current = menu;
 
   useEffect(() => {
     stream(video.id).then(setS, e => setError(String(e?.message ?? e)));
@@ -200,47 +202,27 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
     return !!first;
   };
   const closeMenu = useCallback(() => {
-    setMenu(null);
+    setMenuOpen(false);
     keepOverlay();
   }, [keepOverlay]);
 
-  /** CC (#93): the video's captions, or off; a video without any says so, as the former Java app. */
-  function captionsMenu() {
+  /** CC (#93), as YouTube's TV app: turns captions on and off; a video without any says so. */
+  function toggleCaptions() {
     const list = s?.captions ?? [];
     if (!list.length) {
       toast('Este vídeo no tiene subtítulos');
       return;
     }
-    setMenu({
-      title: 'Subtítulos',
-      entries: [
-        { label: chosen('Desactivados', !captions), onPress: () => setCaptions(undefined) },
-        ...list.map(c => ({ label: chosen(c.name, c.name === captions), onPress: () => setCaptions(c.name) })),
-      ],
-    });
+    if (captions) {
+      setCaptions(undefined);
+      return;
+    }
+    const c = captionsFor(list, lastCaptions.current, audioTrack(s?.audio ?? [], audio)?.lang ?? s?.audio[0]?.lang);
+    if (c) chooseCaptions(c.name);
   }
-
-  /** ⚙ (#93): quality, speed and, for a dubbed video, the audio language; each opens its list. */
-  function settingsMenu() {
-    const q = quality ?? settings.quality;
-    const tracks = s?.audio ?? [];
-    const playing = audioTrack(tracks, audio);
-    const entries: MenuEntry[] = [
-      {
-        label: `Calidad: ${qualityLabel(q)}`,
-        onPress: () => setMenu({ title: 'Calidad', entries: QUALITIES.map(x => ({ label: chosen(qualityLabel(x), x === q), onPress: () => setQuality(x) })) }),
-      },
-      {
-        label: `Velocidad: ${speedLabel(rate)}`,
-        onPress: () => setMenu({ title: 'Velocidad', entries: SPEEDS.map(x => ({ label: chosen(speedLabel(x), x === rate), onPress: () => setRate(x) })) }),
-      },
-    ];
-    if (tracks.length && playing)
-      entries.push({
-        label: `Idioma del audio: ${audioLabel(playing)}`,
-        onPress: () => setMenu({ title: 'Idioma del audio', entries: tracks.map(t => ({ label: chosen(audioLabel(t), t.name === playing.name), onPress: () => setAudio(t.name) })) }),
-      });
-    setMenu({ title: 'Ajustes', entries });
+  function chooseCaptions(name: string | undefined) {
+    if (name) lastCaptions.current = name;
+    setCaptions(name);
   }
 
   const focusControls = { onFocus: () => (controlsFocused.current = true), onBlur: () => (controlsFocused.current = false) };
@@ -267,12 +249,12 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
   const bufPct = s?.live ? 100 : len > 0 ? Math.min(100, (buf / len) * 100) : 0;
 
   return (
-    <View style={st.screen}>
+    <View style={[st.screen, menu && st.screenMenu]}>
       {s ? (
         <VideoView
           ref={ref}
           stream={s}
-          style={StyleSheet.absoluteFill}
+          style={menu ? SHRUNK : StyleSheet.absoluteFill}
           paused={paused}
           onProgress={(time, seekable, buffered) => {
             setPos(time);
@@ -301,6 +283,7 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
           audio={audio}
           captions={captions}
           rate={rate}
+          loop={loop}
           onEnd={() => {
             if (trackStarted.current) tracking.current?.final(lenRef.current, lenRef.current);
             // Autoplay (#79): the next related video; otherwise (or with none) the controls stay up.
@@ -310,19 +293,23 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
       ) : null}
       {!s && !error ? <ActivityIndicator color="#fff" size="large" style={st.center} /> : null}
       {error ? <Text style={st.error}>{error}</Text> : null}
-      {!overlay ? (
+      {!overlay && !menu ? (
         // With nothing focusable on screen tvOS delivers no presses: this takes the focus while the
         // controls are hidden, so OK shows them and LEFT/RIGHT seek.
         <Pressable focusable hasTVPreferredFocus style={StyleSheet.absoluteFill} onPress={keepOverlay} />
       ) : null}
-      {overlay ? (
+      {overlay && !menu ? (
         <View style={st.overlay}>
           <Shade top />
           <Shade />
           <Text style={st.title} numberOfLines={2}>
             {s?.title ?? video.title}
           </Text>
-          <Text style={st.meta}>{[s?.channel ?? video.channel, s?.detail].filter(Boolean).join(' • ')}</Text>
+          <View style={st.metaRow}>
+            {/* A dubbed video says so before its channel, as YouTube's app (player-controls-dubbed.png). */}
+            {s?.audio.length ? <Text style={st.dubbed}>Doblado</Text> : null}
+            <Text style={st.meta}>{[s?.channel ?? video.channel, s?.detail].filter(Boolean).join(' • ')}</Text>
+          </View>
           <View style={{ flex: 1 }} />
           {related && w ? (
             <View style={st.related}>
@@ -380,23 +367,35 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
                 <Round name="dislike" on={like === 'DISLIKE'} focus={focusControls} onPress={() => toggleLike('DISLIKE')} />
                 <Round name="bookmark" on={saved} focus={focusControls} onPress={toggleSave} />
                 <View style={st.gap} />
-                <Round name="cc" on={!!captions} focus={focusControls} onPress={captionsMenu} />
-                <Round name="settings" focus={focusControls} onPress={settingsMenu} />
+                <Round name={captions ? 'cc' : 'cc_outline'} focus={focusControls} onPress={toggleCaptions} />
+                <Round name="settings" focus={focusControls} onPress={() => setMenuOpen(true)} />
               </View>
             </View>
           ) : null}
         </View>
       ) : null}
-      {menu ? <Menu title={menu.title} entries={menu.entries} onClose={closeMenu} /> : null}
+      {menu && s ? (
+        <PlayerSettings
+          quality={quality ?? settings.quality}
+          captions={captions}
+          audio={audioTrack(s.audio, audio)}
+          rate={rate}
+          loop={loop}
+          qualities={s.qualities}
+          captionTracks={s.captions}
+          audioTracks={s.audio}
+          onQuality={setQuality}
+          onCaptions={chooseCaptions}
+          onAudio={setAudio}
+          onRate={setRate}
+          onLoop={setLoop}
+          onClose={closeMenu}
+        />
+      ) : null}
     </View>
   );
 }
 
-const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
-const QUALITIES: Settings['quality'][] = [0, 1080, 720, 480];
-const speedLabel = (r: number) => (r === 1 ? 'Normal' : String(r).replace('.', ','));
-const qualityLabel = (q: Settings['quality']) => (q ? `${q}p` : 'Automática');
-const chosen = (label: string, on: boolean) => (on ? `${label}  ✓` : label);
 
 function Round({ name, on, focus, onPress }: { name: string; on?: boolean; focus?: { onFocus: () => void; onBlur: () => void }; onPress: () => void }) {
   return (
@@ -499,7 +498,10 @@ const st = StyleSheet.create({
   frame: { width: PREVIEW_W, height: PREVIEW_H, borderRadius: u(8), overflow: 'hidden', borderWidth: u(2), borderColor: '#fff', backgroundColor: '#111' },
   previewTime: { color: '#fff', fontSize: u(18), fontWeight: '600', marginTop: u(6) },
   title: { color: '#fff', fontSize: u(26), fontWeight: '700', lineHeight: u(38), maxWidth: u(760) },
-  meta: { color: '#ddd', fontSize: u(16), marginTop: u(6) },
+  screenMenu: { backgroundColor: '#0f0f0f' },
+  metaRow: { flexDirection: 'row', alignItems: 'center', marginTop: u(6) },
+  dubbed: { color: '#ddd', fontSize: u(14), backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: u(4), paddingHorizontal: u(6), paddingVertical: u(1), marginRight: u(8), overflow: 'hidden' },
+  meta: { color: '#ddd', fontSize: u(16) },
   times: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: u(10) },
   time: { color: '#ddd', fontSize: u(15) },
   barTouch: { height: u(24), justifyContent: 'center' },

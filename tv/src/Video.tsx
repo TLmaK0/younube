@@ -2,7 +2,6 @@
 import React, { forwardRef, useImperativeHandle, useRef } from 'react';
 import { Platform, StyleProp, ViewStyle } from 'react-native';
 import VideoView, { SelectedTrackType, VideoRef } from 'react-native-video';
-import { maxBitRate } from './settings';
 import { audioTrack } from './audio';
 import type { Stream } from './youtube';
 
@@ -14,7 +13,7 @@ export type VideoProps = {
   onLoad: (duration: number) => void;
   onError: (message: string) => void;
   onEnd?: () => void;
-  /** The highest quality, in lines (0: automatic; #79). */
+  /** The highest quality, in lines (0: automatic; #79, #93). */
   quality?: number;
   /** A card's preview (#80): with sound, looping, drawn inside the card. */
   preview?: boolean;
@@ -24,6 +23,8 @@ export type VideoProps = {
   captions?: string;
   /** Playback speed (#93); 1: normal. */
   rate?: number;
+  /** Repetir (#93): start again at the end. */
+  loop?: boolean;
 };
 export type VideoHandle = { seek: (seconds: number) => void };
 
@@ -50,8 +51,8 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
       selectedAudioTrack={audio}
       selectedTextTrack={captions}
       rate={p.rate ?? 1}
-      maxBitRate={maxBitRate((p.preview ? 480 : p.quality ?? 0) as any)}
-      repeat={!!p.preview}
+      maxBitRate={maxBitRate(p.stream, p.preview ? 480 : p.quality ?? 0)}
+      repeat={!!p.preview || !!p.loop}
       // A TextureView draws inside the card (a SurfaceView would be behind the page).
       viewType={p.preview ? 0 : undefined}
       disableFocus={!!p.preview}
@@ -63,3 +64,10 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
     />
   );
 });
+
+/** The cap for ExoPlayer/AVPlayer: the highest bitrate the HLS offers at that height or below (#93). */
+function maxBitRate(stream: Stream, height: number): number | undefined {
+  if (!height) return undefined;
+  const q = stream.qualities.filter(x => x.height <= height);
+  return q.length ? Math.max(...q.map(x => x.bandwidth)) : undefined;
+}

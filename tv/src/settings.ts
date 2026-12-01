@@ -43,8 +43,3 @@ export function useSettings(): Settings {
   }, []);
   return s;
 }
-
-/** The highest bitrate for a quality cap (YouTube's HLS H.264 variants), for the native players. */
-export function maxBitRate(quality: Settings['quality']): number | undefined {
-  return quality === 1080 ? 6_000_000 : quality === 720 ? 3_000_000 : quality === 480 ? 1_300_000 : undefined;
-}
