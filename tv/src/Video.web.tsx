@@ -5,6 +5,7 @@ import Hls from 'hls.js';
 import React, { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import { StyleSheet } from 'react-native';
 import type { VideoHandle, VideoProps } from './Video';
+import { audioTrack } from './audio';
 
 export type { VideoHandle, VideoProps } from './Video';
 
@@ -12,6 +13,7 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
   const el = useRef<HTMLVideoElement | null>(null);
   const props = useRef(p);
   props.current = p;
+  const hlsRef = useRef<Hls | null>(null);
   useImperativeHandle(ref, () => ({ seek: s => { if (el.current) el.current.currentTime = s; } }), []);
 
   useEffect(() => {
@@ -19,8 +21,9 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
     const { url } = p.stream;
     const fail = (m: string) => props.current.onError(m);
     let hls: Hls | null = null;
-    // A quality cap (#79) or a preview's 480p needs hls.js: the TV's own HLS player can't be capped.
-    const capped = !!(props.current.preview || props.current.quality);
+    // A quality cap (#79), a preview's 480p, or choosing the audio language or captions (#93) needs
+    // hls.js: the TV's own HLS player can't be capped, and picks the tracks itself.
+    const capped = !!(props.current.preview || props.current.quality || p.stream.audio.length || p.stream.captions.length);
     if (v.canPlayType('application/vnd.apple.mpegurl') && !(capped && Hls.isSupported())) {
       v.src = url;
     } else if (Hls.isSupported()) {
@@ -33,17 +36,34 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
         d.levels.forEach((l, i) => { if (l.height <= cap && (top < 0 || l.height > d.levels[top].height)) top = i; });
         if (top >= 0) hls.autoLevelCapping = top;
       });
+      // The audio language (#93): YouTube marks none DEFAULT, and hls.js would play the first listed.
+      hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, () => hls && pickAudio(hls, props.current));
+      hls.on(Hls.Events.SUBTITLE_TRACKS_UPDATED, () => hls && pickCaptions(hls, props.current));
       hls.on(Hls.Events.ERROR, (_e, d) => { if (d.fatal) fail(`${d.type}: ${d.details}`); });
       hls.loadSource(url);
       hls.attachMedia(v);
+      hlsRef.current = hls;
     } else fail('Este navegador no reproduce HLS');
     v.play().catch(() => {});
     return () => {
+      hlsRef.current = null;
       hls?.destroy();
       v.removeAttribute('src');
       v.load();
     };
   }, [p.stream]);
+
+  useEffect(() => {
+    if (hlsRef.current) pickAudio(hlsRef.current, p);
+  }, [p.audio]);
+
+  useEffect(() => {
+    if (hlsRef.current) pickCaptions(hlsRef.current, p);
+  }, [p.captions]);
+
+  useEffect(() => {
+    el.current!.playbackRate = p.rate ?? 1;
+  }, [p.rate, p.stream]);
 
   useEffect(() => {
     const v = el.current!;
@@ -66,3 +86,17 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
     />
   );
 });
+
+/** Switches hls.js to the chosen audio rendition, or the original (#93). */
+function pickAudio(hls: Hls, p: VideoProps) {
+  const name = audioTrack(p.stream.audio, p.audio)?.name;
+  const i = name ? hls.audioTracks.findIndex(t => t.name === name) : -1;
+  if (i >= 0 && hls.audioTrack !== i) hls.audioTrack = i;
+}
+
+/** Shows the chosen captions with hls.js, or none (#93). */
+function pickCaptions(hls: Hls, p: VideoProps) {
+  const i = p.captions ? hls.subtitleTracks.findIndex(t => t.name === p.captions) : -1;
+  hls.subtitleDisplay = i >= 0;
+  if (hls.subtitleTrack !== i) hls.subtitleTrack = i;
+}

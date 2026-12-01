@@ -9,7 +9,9 @@ import { Icon } from './Icon';
 import { resumeAt } from './resume';
 import { C, u } from './ui';
 import { Row, useRowScroll } from './Page';
-import { useSettings } from './settings';
+import { Settings, useSettings } from './settings';
+import { Menu, MenuEntry } from './Menu';
+import { audioLabel, audioTrack } from './audio';
 import { Tracking, track } from './tracking';
 import { toast } from './Toast';
 import { Card, Frame, frameAt, likeCommand, run, Shelf, Stream, stream, Video, Watch, watch, watchLaterCommand } from './youtube';
@@ -52,6 +54,15 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
   const [preview, setPreview] = useState<{ at: number; frame: Frame | null } | null>(null);
   const previewHide = useRef<ReturnType<typeof setTimeout> | null>(null);
   const held = useRef({ key: '', since: 0, last: 0 });
+  // The CC and ⚙ choices (#93), for this video: audio by rendition NAME (none: the original),
+  // captions by NAME (none: off), speed, and a quality that overrides Configuración's (#79).
+  const [audio, setAudio] = useState<string | undefined>();
+  const [captions, setCaptions] = useState<string | undefined>();
+  const [rate, setRate] = useState(1);
+  const [quality, setQuality] = useState<Settings['quality'] | null>(null);
+  const [menu, setMenu] = useState<{ title: string; entries: MenuEntry[] } | null>(null);
+  const menuRef = useRef(false);
+  menuRef.current = !!menu;
 
   useEffect(() => {
     stream(video.id).then(setS, e => setError(String(e?.message ?? e)));
@@ -75,7 +86,7 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
     if (!overlayRef.current) shownAt.current = Date.now();
     setOverlay(true);
     if (hide.current) clearTimeout(hide.current);
-    hide.current = setTimeout(() => { if (!relatedRef.current) setOverlay(false); }, HIDE_AFTER);
+    hide.current = setTimeout(() => { if (!relatedRef.current && !menuRef.current) setOverlay(false); }, HIDE_AFTER);
   }, []);
 
   useEffect(() => {
@@ -138,6 +149,8 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
   const seekable = () => (!overlayRef.current || barFocusedRef.current) && !relatedRef.current;
   useRemote(
     t => {
+      // A CC/⚙ menu (#93) has the keys: nothing behind it seeks or opens the related rows.
+      if (menuRef.current) return;
       if (t === 'playPause') {
         setPaused(p => !p);
         keepOverlay();
@@ -156,7 +169,7 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
       // A held key: keep seeking every 100 ms; step() speeds up the longer it lasts (as #70).
       if (holding.current) clearInterval(holding.current);
       holding.current = null;
-      if (held && seekable()) holding.current = setInterval(() => seekBy(t), 100);
+      if (held && seekable() && !menuRef.current) holding.current = setInterval(() => seekBy(t), 100);
     },
   );
   useEffect(() => () => { if (holding.current) clearInterval(holding.current); }, []);
@@ -186,6 +199,50 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
     if (first) onOpen(first);
     return !!first;
   };
+  const closeMenu = useCallback(() => {
+    setMenu(null);
+    keepOverlay();
+  }, [keepOverlay]);
+
+  /** CC (#93): the video's captions, or off; a video without any says so, as the former Java app. */
+  function captionsMenu() {
+    const list = s?.captions ?? [];
+    if (!list.length) {
+      toast('Este vídeo no tiene subtítulos');
+      return;
+    }
+    setMenu({
+      title: 'Subtítulos',
+      entries: [
+        { label: chosen('Desactivados', !captions), onPress: () => setCaptions(undefined) },
+        ...list.map(c => ({ label: chosen(c.name, c.name === captions), onPress: () => setCaptions(c.name) })),
+      ],
+    });
+  }
+
+  /** ⚙ (#93): quality, speed and, for a dubbed video, the audio language; each opens its list. */
+  function settingsMenu() {
+    const q = quality ?? settings.quality;
+    const tracks = s?.audio ?? [];
+    const playing = audioTrack(tracks, audio);
+    const entries: MenuEntry[] = [
+      {
+        label: `Calidad: ${qualityLabel(q)}`,
+        onPress: () => setMenu({ title: 'Calidad', entries: QUALITIES.map(x => ({ label: chosen(qualityLabel(x), x === q), onPress: () => setQuality(x) })) }),
+      },
+      {
+        label: `Velocidad: ${speedLabel(rate)}`,
+        onPress: () => setMenu({ title: 'Velocidad', entries: SPEEDS.map(x => ({ label: chosen(speedLabel(x), x === rate), onPress: () => setRate(x) })) }),
+      },
+    ];
+    if (tracks.length && playing)
+      entries.push({
+        label: `Idioma del audio: ${audioLabel(playing)}`,
+        onPress: () => setMenu({ title: 'Idioma del audio', entries: tracks.map(t => ({ label: chosen(audioLabel(t), t.name === playing.name), onPress: () => setAudio(t.name) })) }),
+      });
+    setMenu({ title: 'Ajustes', entries });
+  }
+
   const focusControls = { onFocus: () => (controlsFocused.current = true), onBlur: () => (controlsFocused.current = false) };
 
   /** The frame of the position being sought, from YouTube's storyboard (#75). */
@@ -240,7 +297,10 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
             }
           }}
           onError={setError}
-          quality={settings.quality}
+          quality={quality ?? settings.quality}
+          audio={audio}
+          captions={captions}
+          rate={rate}
           onEnd={() => {
             if (trackStarted.current) tracking.current?.final(lenRef.current, lenRef.current);
             // Autoplay (#79): the next related video; otherwise (or with none) the controls stay up.
@@ -319,14 +379,24 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
                 <Round name="like" on={like === 'LIKE'} focus={focusControls} onPress={() => toggleLike('LIKE')} />
                 <Round name="dislike" on={like === 'DISLIKE'} focus={focusControls} onPress={() => toggleLike('DISLIKE')} />
                 <Round name="bookmark" on={saved} focus={focusControls} onPress={toggleSave} />
+                <View style={st.gap} />
+                <Round name="cc" on={!!captions} focus={focusControls} onPress={captionsMenu} />
+                <Round name="settings" focus={focusControls} onPress={settingsMenu} />
               </View>
             </View>
           ) : null}
         </View>
       ) : null}
+      {menu ? <Menu title={menu.title} entries={menu.entries} onClose={closeMenu} /> : null}
     </View>
   );
 }
+
+const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+const QUALITIES: Settings['quality'][] = [0, 1080, 720, 480];
+const speedLabel = (r: number) => (r === 1 ? 'Normal' : String(r).replace('.', ','));
+const qualityLabel = (q: Settings['quality']) => (q ? `${q}p` : 'Automática');
+const chosen = (label: string, on: boolean) => (on ? `${label}  ✓` : label);
 
 function Round({ name, on, focus, onPress }: { name: string; on?: boolean; focus?: { onFocus: () => void; onBlur: () => void }; onPress: () => void }) {
   return (
@@ -451,6 +521,7 @@ const st = StyleSheet.create({
   related: { position: 'absolute', left: u(64), right: 0, bottom: 0, height: u(420) },
   play: { width: u(64), height: u(64), borderRadius: u(32), backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center', marginHorizontal: u(14) },
   playFocus: { backgroundColor: '#fff' },
+  gap: { width: u(18) },
   round: { width: u(48), height: u(48), borderRadius: u(24), backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center', marginHorizontal: u(6) },
   roundFocus: { backgroundColor: '#fff' },
 });

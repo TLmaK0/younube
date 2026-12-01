@@ -1,8 +1,9 @@
 // The video on Android TV (ExoPlayer) and Apple TV (AVPlayer). See Video.web.tsx for webOS.
 import React, { forwardRef, useImperativeHandle, useRef } from 'react';
-import { StyleProp, ViewStyle } from 'react-native';
-import VideoView, { VideoRef } from 'react-native-video';
+import { Platform, StyleProp, ViewStyle } from 'react-native';
+import VideoView, { SelectedTrackType, VideoRef } from 'react-native-video';
 import { maxBitRate } from './settings';
+import { audioTrack } from './audio';
 import type { Stream } from './youtube';
 
 export type VideoProps = {
@@ -17,12 +18,24 @@ export type VideoProps = {
   quality?: number;
   /** A card's preview (#80): with sound, looping, drawn inside the card. */
   preview?: boolean;
+  /** The audio language chosen, by its rendition NAME (#93); none: the original. */
+  audio?: string;
+  /** The captions shown, by their NAME (#93); none: off. */
+  captions?: string;
+  /** Playback speed (#93); 1: normal. */
+  rate?: number;
 };
 export type VideoHandle = { seek: (seconds: number) => void };
 
 export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) {
   const v = useRef<VideoRef>(null);
   useImperativeHandle(ref, () => ({ seek: s => v.current?.seek(s) }), []);
+  // ExoPlayer matches a title against the rendition's NAME; AVPlayer's "title" reads other metadata,
+  // so there it goes by the LANGUAGE tag, which is as exact.
+  const a = audioTrack(p.stream.audio, p.audio);
+  const audio = !a ? undefined : Platform.OS === 'android' ? { type: SelectedTrackType.TITLE, value: a.name } : { type: SelectedTrackType.LANGUAGE, value: a.lang };
+  const c = p.stream.captions.find(t => t.name === p.captions);
+  const captions = !c ? { type: SelectedTrackType.DISABLED } : Platform.OS === 'android' ? { type: SelectedTrackType.TITLE, value: c.name } : { type: SelectedTrackType.LANGUAGE, value: c.lang };
   return (
     <VideoView
       ref={v}
@@ -34,6 +47,9 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
       onLoad={d => p.onLoad(d.duration)}
       onError={e => p.onError(JSON.stringify(e.error).slice(0, 300))}
       onEnd={p.onEnd}
+      selectedAudioTrack={audio}
+      selectedTextTrack={captions}
+      rate={p.rate ?? 1}
       maxBitRate={maxBitRate((p.preview ? 480 : p.quality ?? 0) as any)}
       repeat={!!p.preview}
       // A TextureView draws inside the card (a SurfaceView would be behind the page).
