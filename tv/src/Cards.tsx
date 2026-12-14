@@ -36,6 +36,8 @@ export function cardWidth(c: Card, big: boolean): number {
 // The focus preview (#80): resting on a video card plays it inside it, with sound, after a moment. One at a
 // time (the TV has one hardware decoder), and it lets go before the real player opens.
 const PREVIEW_AFTER = 1500;
+/** Still resting on it this long after the focus came: the preview goes on in the player, full screen, as YouTube's TV app. */
+const FULL_AFTER = 45000;
 let previewOwner = 0;
 let stopPreview: (() => void) | null = null;
 
@@ -44,16 +46,37 @@ export function CardView({ c, big, autoFocus, noPreview, onPress, onLongPress, o
   const view = useRef<any>(null);
   const [preview, setPreview] = useState<Stream | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const fullTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const previewRef = useRef<Stream | null>(null);
+  previewRef.current = preview;
   const me = useRef(0);
   /** Where the preview is: OK opens the player there (as YouTube's TV app). */
   const at = useRef(0);
   const stop = () => {
     if (timer.current) clearTimeout(timer.current);
+    if (fullTimer.current) clearTimeout(fullTimer.current);
     timer.current = null;
+    fullTimer.current = null;
     me.current = 0;
     setPreview(null);
   };
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+    if (fullTimer.current) clearTimeout(fullTimer.current);
+  }, []);
+  // OK, or resting on it until FULL_AFTER: the player, where the preview is.
+  const open = () => {
+    const p = previewRef.current;
+    if (p) {
+      if (c.kind === 'video' && !p.live && at.current > 1) resumeAt.set(c.id, at.current);
+      // The preview's decoder goes first; the player opens a moment later.
+      stop();
+      setTimeout(onPress, 200);
+    } else {
+      stop();
+      onPress();
+    }
+  };
   const startPreview = () => {
     if (noPreview || c.kind !== 'video' || c.short || !settings().previews) return;
     stopPreview?.();
@@ -64,6 +87,8 @@ export function CardView({ c, big, autoFocus, noPreview, onPress, onLongPress, o
     timer.current = setTimeout(() => {
       stream(c.id).then(s => me.current === token && setPreview(s), () => {});
     }, PREVIEW_AFTER);
+    // Only while its preview plays: a card that never got one stays a card.
+    fullTimer.current = setTimeout(() => me.current === token && previewRef.current && open(), FULL_AFTER);
   };
   return (
     <Pressable
@@ -74,15 +99,7 @@ export function CardView({ c, big, autoFocus, noPreview, onPress, onLongPress, o
       hasTVPreferredFocus={autoFocus}
       onPress={() => {
         if (consumeLongPress()) return;
-        // The preview's decoder goes first; the player opens a moment later.
-        if (preview) {
-          if (c.kind === 'video' && !preview.live && at.current > 1) resumeAt.set(c.id, at.current);
-          stop();
-          setTimeout(onPress, 200);
-        } else {
-          stop();
-          onPress();
-        }
+        open();
       }}
       onLongPress={onLongPress}
       delayLongPress={600}
