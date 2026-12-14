@@ -5,7 +5,7 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { get as settings } from './settings';
 import { resumeAt } from './resume';
 import { consumeLongPress } from './tv';
-import { Video as VideoView } from './Video';
+import { handOver, useHostedVideo } from './VideoHost';
 import { Stream, stream } from './youtube';
 import { C, u } from './ui';
 import type { Card } from './youtube';
@@ -52,6 +52,22 @@ export function CardView({ c, big, autoFocus, noPreview, onPress, onLongPress, o
   const me = useRef(0);
   /** Where the preview is: OK opens the player there (as YouTube's TV app). */
   const at = useRef(0);
+  // The preview is the shared video (VideoHost), drawn over the thumbnail: measured where it is on screen.
+  const hole = useRef<View>(null);
+  const [rect, setRect] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const rectRef = useRef(rect);
+  rectRef.current = rect;
+  const hosted = useHostedVideo(preview && rect && c.kind === 'video' ? c.id : null, {
+    stream: preview!,
+    preview: true,
+    paused: false,
+    style: rect ? { position: 'absolute', left: rect.x, top: rect.y, width: rect.w, height: rect.h, borderRadius: u(8) } : null,
+    onProgress: t => (at.current = t),
+    // From its first frame, as YouTube's TV app; a live one, from now.
+    onLoad: () => {},
+    onError: () => setPreview(null),
+  });
+  void hosted;
   const stop = () => {
     if (timer.current) clearTimeout(timer.current);
     if (fullTimer.current) clearTimeout(fullTimer.current);
@@ -59,6 +75,7 @@ export function CardView({ c, big, autoFocus, noPreview, onPress, onLongPress, o
     fullTimer.current = null;
     me.current = 0;
     setPreview(null);
+    setRect(null);
   };
   useEffect(() => () => {
     if (timer.current) clearTimeout(timer.current);
@@ -67,7 +84,14 @@ export function CardView({ c, big, autoFocus, noPreview, onPress, onLongPress, o
   // OK, or resting on it until FULL_AFTER: the player, where the preview is.
   const open = () => {
     const p = previewRef.current;
-    if (p) {
+    if (p && rectRef.current && c.kind === 'video') {
+      // The preview grows into the player: the same video goes on, full screen (VideoHost).
+      if (timer.current) clearTimeout(timer.current);
+      if (fullTimer.current) clearTimeout(fullTimer.current);
+      handOver(c.id, p);
+      resumeAt.delete(c.id);
+      onPress();
+    } else if (p) {
       if (c.kind === 'video' && !p.live && at.current > 1) resumeAt.set(c.id, at.current);
       // The preview's decoder goes first; the player opens a moment later.
       stop();
@@ -138,15 +162,11 @@ export function CardView({ c, big, autoFocus, noPreview, onPress, onLongPress, o
             <View style={[s.thumbBox, { width: w, height: h }, focused && s.focus]}>
               {c.thumb ? <Image source={{ uri: c.thumb }} style={s.fill} resizeMode="cover" /> : null}
               {preview && focused ? (
-                <VideoView
-                  stream={preview}
-                  preview
-                  paused={false}
+                <View
+                  ref={hole}
+                  collapsable={false}
                   style={s.fill}
-                  onProgress={t => (at.current = t)}
-                  // From its first frame, as YouTube's TV app; a live one, from now.
-                  onLoad={() => {}}
-                  onError={() => setPreview(null)}
+                  onLayout={() => hole.current?.measureInWindow((x, y, ww, hh) => setRect({ x, y, w: ww, h: hh }))}
                 />
               ) : null}
               {c.duration ? <Text style={s.duration}>{c.duration}</Text> : null}
