@@ -8,6 +8,9 @@ import { toast } from './Toast';
 import { C, u } from './ui';
 import { Card, Header, more, moreOf, run, Shelf, Surface, Tab } from './youtube';
 
+/** Rows kept loaded below the focused one (#97). */
+const AHEAD = 8;
+
 export type PageProps = {
   load: () => Promise<Surface>;
   /** Inicio's first row has the big cards. */
@@ -37,9 +40,14 @@ export function Page({ load, bigFirst, takeFocus, onOpen, onMenu, onPlay, top }:
 
   // Suscripciones: each channel in the side list is a page of its own. A reply for a tab that is no
   // longer the current one is dropped (generation), here and in loadMore.
+  // Only another tab (or page) starts a new generation: the page arriving doesn't, or the first part
+  // asked for ahead was dropped as if it were another tab's (#97).
   const generation = useRef(0);
   useEffect(() => {
-    const gen = ++generation.current;
+    ++generation.current;
+  }, [tab, load]);
+  useEffect(() => {
+    const gen = generation.current;
     const t = page?.tabs[tab];
     setTabPage(null);
     if (!t || tab === 0 || !t.continuation) return;
@@ -95,6 +103,20 @@ export function Page({ load, bigFirst, takeFocus, onOpen, onMenu, onPlay, top }:
 
   // The same row objects while the shelves don't change: a Row resets its loaded cards on a new one.
   const rows = useMemo(() => (shown ? toRows(shown.shelves) : []), [shown]);
+  // Rows ahead of the focus: always AHEAD loaded below it, asked for as soon as a page arrives and as
+  // the focus comes down. Asking only at the last rows was too late for quick presses: the focus
+  // stopped at the last loaded row until the next part came (#97). A part that brought no rows doesn't
+  // ask again on its own (the focus moving does), so an empty continuation can't loop.
+  const focused = useRef(0);
+  const last = useRef<{ count: number; first?: Shelf }>({ count: 0 });
+  useEffect(() => {
+    // Grew, or another surface (a Suscripciones channel) came in its place.
+    const other = rows[0] !== last.current.first;
+    if (other) focused.current = 0;
+    const grew = other || rows.length > last.current.count;
+    last.current = { count: rows.length, first: rows[0] };
+    if (grew && rows.length - focused.current <= AHEAD) loadMore();
+  }, [rows, loadMore]);
   return (
     <View style={s.page}>
       {top}
@@ -126,7 +148,8 @@ export function Page({ load, bigFirst, takeFocus, onOpen, onMenu, onPlay, top }:
                     onMenu={onMenu}
                     onFocusRow={() => {
                       focusRow(index);
-                      if (index >= rows.length - 2) loadMore();
+                      focused.current = index;
+                      if (index >= rows.length - AHEAD) loadMore();
                     }}
                   />
                 </View>
