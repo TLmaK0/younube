@@ -48,7 +48,8 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
   const [len, setLen] = useState(0); // duration, or the live window
   const [buf, setBuf] = useState(0); // buffered up to
   const [scrub, setScrub] = useState<number | null>(null); // where the bar is going while seeking
-  const [overlay, setOverlay] = useState(true);
+  // Grown from a preview the video just goes on, without its controls, as YouTube's TV app.
+  const [overlay, setOverlay] = useState(() => !handed.current);
   const [barFocused, setBarFocused] = useState(false);
   const barFocusedRef = useRef(false);
   barFocusedRef.current = barFocused;
@@ -109,7 +110,7 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
   }, []);
 
   useEffect(() => {
-    keepOverlay();
+    if (!handed.current) keepOverlay();
   }, [keepOverlay]);
   useBack(
     useCallback(() => {

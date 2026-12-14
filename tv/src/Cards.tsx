@@ -61,6 +61,7 @@ export function CardView({ c, big, autoFocus, noPreview, onPress, onLongPress, o
     stream: preview!,
     preview: true,
     paused: false,
+    quality: settings().quality,
     style: rect ? { position: 'absolute', left: rect.x, top: rect.y, width: rect.w, height: rect.h, borderRadius: u(8) } : null,
     onProgress: t => (at.current = t),
     // From its first frame, as YouTube's TV app; a live one, from now.

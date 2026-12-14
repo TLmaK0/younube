@@ -50,7 +50,9 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
       // Captions are drawn by the Player (captions.ts), never the stream's own (#93).
       selectedTextTrack={{ type: SelectedTrackType.DISABLED }}
       rate={p.rate ?? 1}
-      maxBitRate={maxBitRate(p.stream, p.preview ? 480 : p.quality ?? 0)}
+      // A preview has the player's cap too: changing it as the preview grows into the player made
+      // ExoPlayer drop what it had buffered and stall (#99). It starts low and climbs on its own.
+      maxBitRate={maxBitRate(p.stream, p.quality ?? 0)}
       repeat={!!p.preview || !!p.loop}
       // A TextureView draws inside the card (a SurfaceView would be behind the page).
       viewType={p.texture ? 0 : undefined}

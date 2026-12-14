@@ -2,7 +2,7 @@
 // (full screen) are the same video, so resting on a card or pressing OK makes the preview grow into the
 // player without stopping or loading again, as YouTube's TV app. Whoever shows it claims it with a key
 // (the video's id); a claim with the key the video already has takes it over as it is.
-import React, { useEffect, useReducer, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useReducer, useRef } from 'react';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { Video, VideoHandle, VideoProps } from './Video';
 import type { Stream } from './youtube';
@@ -53,13 +53,15 @@ export function useHostedVideo(key: string | null, props: HostedProps): { curren
   const ref = useRef(props);
   ref.current = props;
   const token = useRef(0);
-  useEffect(() => {
+  // Layout effects: the player taking the video over resizes it in the same frame the page goes, not
+  // a moment later with the video still small where the card was.
+  useLayoutEffect(() => {
     if (!key) return;
     token.current = take(key, ref);
     return () => release(token.current);
   }, [key]);
   // The owner's props change as it renders (position, paused, quality…).
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (key && claim?.token === token.current) notify();
   });
   return useRef({ seek: (s: number) => { if (claim?.token === token.current) video?.seek(s); } } as VideoHandle);
