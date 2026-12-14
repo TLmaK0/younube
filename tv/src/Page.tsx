@@ -40,9 +40,14 @@ export function Page({ load, bigFirst, takeFocus, onOpen, onMenu, onPlay, top }:
 
   // Suscripciones: each channel in the side list is a page of its own. A reply for a tab that is no
   // longer the current one is dropped (generation), here and in loadMore.
+  // Only another tab (or page) starts a new generation: the page arriving doesn't, or the first part
+  // asked for ahead was dropped as if it were another tab's (#97).
   const generation = useRef(0);
   useEffect(() => {
-    const gen = ++generation.current;
+    ++generation.current;
+  }, [tab, load]);
+  useEffect(() => {
+    const gen = generation.current;
     const t = page?.tabs[tab];
     setTabPage(null);
     if (!t || tab === 0 || !t.continuation) return;
