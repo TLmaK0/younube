@@ -4,7 +4,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Dimensions, FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useBack, useRemote } from './tv';
-import { Video as VideoView, VideoHandle } from './Video';
+import type { VideoHandle } from './Video';
+import { takeHanded, useHostedVideo } from './VideoHost';
 import { Icon } from './Icon';
 import { resumeAt } from './resume';
 import { C, u } from './ui';
@@ -35,7 +36,9 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
   relatedRef.current = related;
   const controlsFocused = useRef(false);
   const relatedRow = useRef(0);
-  const [s, setS] = useState<Stream | null>(null);
+  // Grown from a card's preview: its stream, and its video going on (VideoHost).
+  const [s, setS] = useState<Stream | null>(() => takeHanded(video.id));
+  const handed = useRef(!!s);
   const posRef = useRef(0);
   const liveRef = useRef(false);
   liveRef.current = !!s?.live;
@@ -45,7 +48,8 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
   const [len, setLen] = useState(0); // duration, or the live window
   const [buf, setBuf] = useState(0); // buffered up to
   const [scrub, setScrub] = useState<number | null>(null); // where the bar is going while seeking
-  const [overlay, setOverlay] = useState(true);
+  // Grown from a preview the video just goes on, without its controls, as YouTube's TV app.
+  const [overlay, setOverlay] = useState(() => !handed.current);
   const [barFocused, setBarFocused] = useState(false);
   const barFocusedRef = useRef(false);
   barFocusedRef.current = barFocused;
@@ -81,7 +85,7 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
   menuRef.current = menu;
 
   useEffect(() => {
-    stream(video.id).then(setS, e => setError(String(e?.message ?? e)));
+    if (!handed.current) stream(video.id).then(setS, e => setError(String(e?.message ?? e)));
     track(video.id).then(t => (tracking.current = t), () => {});
     watch(video.id).then(
       x => {
@@ -106,7 +110,7 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
   }, []);
 
   useEffect(() => {
-    keepOverlay();
+    if (!handed.current) keepOverlay();
   }, [keepOverlay]);
   useBack(
     useCallback(() => {
@@ -262,48 +266,49 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
   const pct = atLiveEdge ? 100 : len > 0 ? Math.min(100, (shown / len) * 100) : 0;
   const bufPct = s?.live ? 100 : len > 0 ? Math.min(100, (buf / len) * 100) : 0;
 
+  // The video is the shared one (VideoHost), drawn under this screen's controls.
+  const hosted = useHostedVideo(s ? video.id : null, {
+    stream: s!,
+    style: menu ? SHRUNK : st.full,
+    paused,
+    onProgress: (time, seekable, buffered) => {
+      if (!s) return;
+      setPos(time);
+      posRef.current = time;
+      if (time > 0 && tracking.current) {
+        if (!trackStarted.current) {
+          trackStarted.current = true;
+          tracking.current.started(time);
+        } else if (!paused) {
+          tracking.current.progress(time, lenRef.current);
+        }
+      }
+      setBuf(buffered);
+      if (s.live || seekable > len) setLen(seekable);
+    },
+    onLoad: d => {
+      setLen(d);
+      const at = resumeAt.get(video.id);
+      if (at && s && !s.live) {
+        resumeAt.delete(video.id);
+        ref.current?.seek(at);
+      }
+    },
+    onError: setError,
+    quality: quality ?? settings.quality,
+    audio,
+    rate,
+    loop,
+    onEnd: () => {
+      if (trackStarted.current) tracking.current?.final(lenRef.current, lenRef.current);
+      // Autoplay (#79): the next related video; otherwise (or with none) the controls stay up.
+      if (!(settings.autoplay && nextVideo())) keepOverlay();
+    },
+  });
+  ref.current = hosted.current;
+
   return (
-    <View style={[st.screen, menu && st.screenMenu]}>
-      {s ? (
-        <VideoView
-          ref={ref}
-          stream={s}
-          style={menu ? SHRUNK : StyleSheet.absoluteFill}
-          paused={paused}
-          onProgress={(time, seekable, buffered) => {
-            setPos(time);
-            posRef.current = time;
-            if (time > 0 && tracking.current) {
-              if (!trackStarted.current) {
-                trackStarted.current = true;
-                tracking.current.started(time);
-              } else if (!paused) {
-                tracking.current.progress(time, lenRef.current);
-              }
-            }
-            setBuf(buffered);
-            if (s.live || seekable > len) setLen(seekable);
-          }}
-          onLoad={d => {
-            setLen(d);
-            const at = resumeAt.get(video.id);
-            if (at && !s.live) {
-              resumeAt.delete(video.id);
-              ref.current?.seek(at);
-            }
-          }}
-          onError={setError}
-          quality={quality ?? settings.quality}
-          audio={audio}
-          rate={rate}
-          loop={loop}
-          onEnd={() => {
-            if (trackStarted.current) tracking.current?.final(lenRef.current, lenRef.current);
-            // Autoplay (#79): the next related video; otherwise (or with none) the controls stay up.
-            if (!(settings.autoplay && nextVideo())) keepOverlay();
-          }}
-        />
-      ) : null}
+    <View style={[st.screen, menu && st.screenMenu, s && st.screenClear]}>
       {!s && !error ? <ActivityIndicator color="#fff" size="large" style={st.center} /> : null}
       {error ? <Text style={st.error}>{error}</Text> : null}
       {!overlay && !menu ? (
@@ -514,6 +519,9 @@ function clock(sec: number) {
 
 const st = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#000' },
+  // The video is drawn under this screen (VideoHost): it lets it through.
+  screenClear: { backgroundColor: 'transparent' },
+  full: { ...StyleSheet.absoluteFillObject, backgroundColor: '#000' },
   center: { position: 'absolute', top: '45%', alignSelf: 'center' },
   error: { position: 'absolute', top: '40%', left: u(64), right: u(64), color: '#f88', fontSize: u(20), textAlign: 'center' },
   overlay: { ...StyleSheet.absoluteFillObject, paddingHorizontal: u(64), paddingTop: u(64), paddingBottom: u(40) },

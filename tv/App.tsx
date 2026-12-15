@@ -10,6 +10,7 @@ import { Page } from './src/Page';
 import { Player } from './src/Player';
 import { focusRail, Rail, SECTIONS } from './src/Rail';
 import { Search } from './src/Search';
+import { VideoHost } from './src/VideoHost';
 import { Settings } from './src/Settings';
 import { toast, ToastHost } from './src/Toast';
 import { useBack, useLongSelect } from './src/tv';
@@ -206,28 +207,30 @@ export default function App() {
     );
   }
   return (
-    <Shell>
-      <View style={{ flex: 1, flexDirection: 'row' }}>
-        <Rail
-          current={section}
-          account={account}
-          onAccount={() => {
-            if (!account) return push({ kind: 'login' });
-            // As any section: whatever page was open goes.
-            setTakeFocus(true);
-            setStack([]);
-            setSection('settings');
-          }}
-          onSection={(k, enter) => {
-            // Resting on an entry: the page loads, the focus stays in the rail. OK: into the page.
-            setTakeFocus(enter);
-            setStack([]);
-            setSection(k);
-          }}
-          onOpenChange={setRailOpen}
-        />
-        <View style={s.content}>{content}</View>
-      </View>
+    <Shell
+      under={
+        <View style={{ flex: 1, flexDirection: 'row' }}>
+          <Rail
+            current={section}
+            account={account}
+            onAccount={() => {
+              if (!account) return push({ kind: 'login' });
+              // As any section: whatever page was open goes.
+              setTakeFocus(true);
+              setStack([]);
+              setSection('settings');
+            }}
+            onSection={(k, enter) => {
+              // Resting on an entry: the page loads, the focus stays in the rail. OK: into the page.
+              setTakeFocus(enter);
+              setStack([]);
+              setSection(k);
+            }}
+            onOpenChange={setRailOpen}
+          />
+          <View style={s.content}>{content}</View>
+        </View>
+      }>
       {menu ? <Menu title={menu.title} entries={menu.entries} onClose={() => { setMenu(null); refocusCard(); }} /> : null}
     </Shell>
   );
@@ -279,10 +282,17 @@ function HomeTop({ onSearch }: { onSearch: (voice: boolean) => void }) {
   );
 }
 
-function Shell({ children }: { children: React.ReactNode }) {
+/**
+ * The screen: the page (under), the one video (VideoHost: a card's preview, the player's video), then
+ * what goes over it (the player's controls, menus). The host keeps its place whatever is shown, so a
+ * preview growing into the player is the same video.
+ */
+function Shell({ under, children }: { under?: React.ReactNode; children?: React.ReactNode }) {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <StatusBar hidden />
+      <View style={StyleSheet.absoluteFill}>{under}</View>
+      <VideoHost />
       {children}
       <ToastHost />
     </View>

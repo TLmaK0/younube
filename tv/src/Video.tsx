@@ -17,6 +17,8 @@ export type VideoProps = {
   quality?: number;
   /** A card's preview (#80): with sound, looping, drawn inside the card. */
   preview?: boolean;
+  /** Drawn in a TextureView, which can sit over other views (a preview, and the player it grows into). */
+  texture?: boolean;
   /** The audio language chosen, by its rendition NAME (#93); none: the original. */
   audio?: string;
   /** Playback speed (#93); 1: normal. */
@@ -48,10 +50,12 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
       // Captions are drawn by the Player (captions.ts), never the stream's own (#93).
       selectedTextTrack={{ type: SelectedTrackType.DISABLED }}
       rate={p.rate ?? 1}
-      maxBitRate={maxBitRate(p.stream, p.preview ? 480 : p.quality ?? 0)}
+      // A preview has the player's cap too: changing it as the preview grows into the player made
+      // ExoPlayer drop what it had buffered and stall (#99). It starts low and climbs on its own.
+      maxBitRate={maxBitRate(p.stream, p.quality ?? 0)}
       repeat={!!p.preview || !!p.loop}
       // A TextureView draws inside the card (a SurfaceView would be behind the page).
-      viewType={p.preview ? 0 : undefined}
+      viewType={p.texture ? 0 : undefined}
       disableFocus={!!p.preview}
       // Its view is focusable by default: a preview's took the focus inside the card, so a DOWN
       // clicked and didn't move. The app's keys go to its own buttons, never to the video.
