@@ -23,6 +23,9 @@ export function Search({ onOpen, onMenu, takeFocus, listenFirst, onListened }: {
   const [micHandle, setMicHandle] = useState<number | null>(null);
   const [firstHandle, setFirstHandle] = useState<number | null>(null);
   const [voice, setVoice] = useState(false);
+  // The results' page slides the keyboard away while they have the focus; it comes back with it.
+  const showTop = useRef<(() => void) | null>(null);
+  const reveal = () => showTop.current?.();
   useEffect(() => {
     voiceAvailable().then(setVoice, () => {});
   }, []);
@@ -90,6 +93,7 @@ export function Search({ onOpen, onMenu, takeFocus, listenFirst, onListened }: {
             ref={mic}
             focusable
             onPress={speak}
+            onFocus={reveal}
             onLayout={() => Platform.OS !== 'web' && setMicHandle(findNodeHandle(mic.current))}
             nextFocusDown={firstHandle ?? undefined}
             style={({ focused }) => [s.mic, focused && s.on, listening && { backgroundColor: '#f00', transform: [{ scale: 1 + level * 0.25 }] }]}>
@@ -107,7 +111,7 @@ export function Search({ onOpen, onMenu, takeFocus, listenFirst, onListened }: {
       <View style={s.middle}>
         <View style={s.hints}>
           {hints.map(h => (
-            <Pressable key={h} focusable onPress={() => go(h)} style={({ focused }) => [s.hint, focused && s.on]}>
+            <Pressable key={h} focusable onFocus={reveal} onPress={() => go(h)} style={({ focused }) => [s.hint, focused && s.on]}>
               {({ focused }) => (
                 <>
                   <Icon name="search" size={u(20)} color={focused ? '#000' : '#aaa'} />
@@ -121,16 +125,16 @@ export function Search({ onOpen, onMenu, takeFocus, listenFirst, onListened }: {
           {rows.map((row, r) => (
             <View key={row} style={s.row}>
               {row.split('').map((ch, i) => (
-                <Key key={ch} label={ch} up={r === 0 ? micHandle : undefined} onLayout={r === 0 && i === 0 ? () => Platform.OS !== 'web' && setFirstHandle(findNodeHandle(firstKey.current)) : undefined} keyRef={r === 0 && i === 0 ? firstKey : undefined} first={takeFocus && !query && r === 0 && i === 0} onPress={() => type(ch.toLowerCase())} />
+                <Key key={ch} onFocus={reveal} label={ch} up={r === 0 ? micHandle : undefined} onLayout={r === 0 && i === 0 ? () => Platform.OS !== 'web' && setFirstHandle(findNodeHandle(firstKey.current)) : undefined} keyRef={r === 0 && i === 0 ? firstKey : undefined} first={takeFocus && !query && r === 0 && i === 0} onPress={() => type(ch.toLowerCase())} />
               ))}
-              {r === 0 ? <Key icon="backspace" up={micHandle} onPress={() => setQ(x => x.slice(0, -1))} /> : null}
-              {r === 1 ? <Key label={symbols ? 'ABC' : '&123'} small onPress={() => setSymbols(x => !x)} /> : null}
+              {r === 0 ? <Key icon="backspace" onFocus={reveal} up={micHandle} onPress={() => setQ(x => x.slice(0, -1))} /> : null}
+              {r === 1 ? <Key label={symbols ? 'ABC' : '&123'} onFocus={reveal} small onPress={() => setSymbols(x => !x)} /> : null}
             </View>
           ))}
           <View style={s.row}>
-            <Pill pillRef={pills[0]} right={handles[1]} onLayout={measure} label="ESPACIO" onPress={() => type(' ')} />
-            <Pill pillRef={pills[1]} left={handles[0]} right={handles[2]} label="BORRAR" onPress={() => setQ('')} />
-            <Pill pillRef={pills[2]} left={handles[1]} label="BUSCAR" onPress={() => go(q)} />
+            <Pill onFocus={reveal} pillRef={pills[0]} right={handles[1]} onLayout={measure} label="ESPACIO" onPress={() => type(' ')} />
+            <Pill onFocus={reveal} pillRef={pills[1]} left={handles[0]} right={handles[2]} label="BORRAR" onPress={() => setQ('')} />
+            <Pill onFocus={reveal} pillRef={pills[2]} left={handles[1]} label="BUSCAR" onPress={() => go(q)} />
           </View>
         </View>
       </View>
@@ -138,12 +142,12 @@ export function Search({ onOpen, onMenu, takeFocus, listenFirst, onListened }: {
   );
 
   if (!query) return keyboard;
-  return <Page load={load} takeFocus onOpen={onOpen} onMenu={onMenu} top={keyboard} />;
+  return <Page load={load} takeFocus onOpen={onOpen} onMenu={onMenu} top={keyboard} showTop={showTop} />;
 }
 
-function Key({ label, icon, small, first, keyRef, up, onLayout, onPress }: { label?: string; icon?: string; small?: boolean; first?: boolean; keyRef?: React.RefObject<any>; up?: number | null; onLayout?: () => void; onPress: () => void }) {
+function Key({ label, icon, small, first, keyRef, up, onLayout, onFocus, onPress }: { label?: string; icon?: string; small?: boolean; first?: boolean; keyRef?: React.RefObject<any>; up?: number | null; onLayout?: () => void; onFocus?: () => void; onPress: () => void }) {
   return (
-    <Pressable ref={keyRef} focusable hasTVPreferredFocus={first} onPress={onPress} onLayout={onLayout} nextFocusUp={up ?? undefined} style={({ focused }) => [s.key, small && { width: u(64) }, focused && s.on]}>
+    <Pressable ref={keyRef} focusable hasTVPreferredFocus={first} onFocus={onFocus} onPress={onPress} onLayout={onLayout} nextFocusUp={up ?? undefined} style={({ focused }) => [s.key, small && { width: u(64) }, focused && s.on]}>
       {({ focused }) =>
         icon ? (
           <Icon name={icon} size={u(24)} color={focused ? '#000' : '#ccc'} />
@@ -155,12 +159,13 @@ function Key({ label, icon, small, first, keyRef, up, onLayout, onPress }: { lab
   );
 }
 
-function Pill({ label, onPress, pillRef, left, right, onLayout }: { label: string; onPress: () => void; pillRef: React.RefObject<any>; left?: number | null; right?: number | null; onLayout?: () => void }) {
+function Pill({ label, onPress, onFocus, pillRef, left, right, onLayout }: { label: string; onPress: () => void; onFocus?: () => void; pillRef: React.RefObject<any>; left?: number | null; right?: number | null; onLayout?: () => void }) {
   return (
     <Pressable
       ref={pillRef}
       focusable
       onPress={onPress}
+      onFocus={onFocus}
       onLayout={onLayout}
       nextFocusLeft={left ?? undefined}
       nextFocusRight={right ?? undefined}
