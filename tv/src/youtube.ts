@@ -421,9 +421,40 @@ const VISIONOS = {
 };
 const VISIONOS_UA = 'com.google.visionos.youtube/1.04 (RealityDevice17,1; U; CPU visionOS 26_6_0 like Mac OS X; es_ES)';
 
+/**
+ * A visitor id YouTube issued. One made up on the device (youtubei.js's fallback when YouTube's own
+ * doesn't come at start) gets "Inicia sesión para confirmar que no eres un bot" for almost every video
+ * (seen 2026-12-15); a new issued one plays them.
+ */
+let issued: Promise<string> | null = null;
+function visitor(renew = false): Promise<string> {
+  if (!issued || renew)
+    issued = Platform.shim
+      .fetch('https://www.youtube.com/youtubei/v1/visitor_id?prettyPrint=false', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ context: { client: { clientName: 'WEB', clientVersion: '2.20251201.00.00', hl: 'es', gl: 'ES' } } }),
+      })
+      .then(r => r.json())
+      .then((j: any) => {
+        const v = j?.responseContext?.visitorData;
+        if (!v) throw new Error('no visitor id');
+        return v as string;
+      })
+      .catch(e => {
+        issued = null;
+        throw e;
+      });
+  return issued;
+}
+
 export async function stream(id: string): Promise<Stream> {
-  const it = await youtube();
-  const visitorData = it.session.context.client.visitorData;
+  let r = await player(id, await visitor().catch(async () => (await youtube()).session.context.client.visitorData));
+  if (r.playabilityStatus?.status === 'LOGIN_REQUIRED') r = await player(id, await visitor(true).catch(() => ''));
+  return fromPlayer(r);
+}
+
+async function player(id: string, visitorData: string | undefined): Promise<any> {
   const res = await Platform.shim.fetch('https://youtubei.googleapis.com/youtubei/v1/player?prettyPrint=false', {
     method: 'POST',
     headers: {
@@ -440,7 +471,10 @@ export async function stream(id: string): Promise<Stream> {
       racyCheckOk: true,
     }),
   });
-  const r: any = await res.json();
+  return res.json();
+}
+
+async function fromPlayer(r: any): Promise<Stream> {
   const url = r.streamingData?.hlsManifestUrl;
   if (!url) throw new Error(r.playabilityStatus?.reason || 'Este vídeo no se puede reproducir');
   const d = r.videoDetails ?? {};
