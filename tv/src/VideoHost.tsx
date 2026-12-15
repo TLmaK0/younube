@@ -77,7 +77,9 @@ export function VideoHost() {
   useEffect(() => {
     if (!claim) shownKey = '';
   });
-  if (!claim) return null;
+  // The owner's props are its latest render's: a preview that just ended has no stream any more,
+  // though its release (a layout effect) comes after; drawing it then crashed the app.
+  if (!claim || !claim.props.current.stream) return null;
   const c = claim;
   const p = c.props.current;
   // Every event goes to whoever has it now.
