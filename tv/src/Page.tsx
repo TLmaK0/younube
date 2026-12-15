@@ -18,16 +18,30 @@ export type PageProps = {
   /** A card's long press: its menu. */
   onMenu?: (c: Card) => void;
   onPlay?: (videoId: string) => void;
+  /** Above the rows (Buscar's keyboard): it slides away while the rows have the focus, as YouTube's. */
   top?: React.ReactNode;
+  /** Set to bring `top` back; call it when something in `top` gets the focus. */
+  showTop?: React.MutableRefObject<(() => void) | null>;
 };
 
-export function Page({ load, bigFirst, takeFocus, onOpen, onMenu, onPlay, top }: PageProps) {
+export function Page({ load, bigFirst, takeFocus, onOpen, onMenu, onPlay, top, showTop }: PageProps) {
   const [page, setPage] = useState<Surface | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState(0);
   const [tabPage, setTabPage] = useState<Surface | null>(null);
   const loading = useRef(false);
   const { list, onLayoutRow, focusRow } = useRowScroll<Shelf>();
+  // `top` took most of the screen and the rows got the rest, cut below the title: no views or date
+  // under the cards. Moved out of the way, the rows have the whole page.
+  const topHeight = useRef(0);
+  const topShift = useRef(new Animated.Value(0)).current;
+  const topHidden = useRef(false);
+  const slideTop = (hide: boolean) => {
+    if (!top || topHidden.current === hide) return;
+    topHidden.current = hide;
+    Animated.timing(topShift, { toValue: hide ? -topHeight.current : 0, duration: 200, useNativeDriver: false }).start();
+  };
+  if (showTop) showTop.current = () => slideTop(false);
 
   useEffect(() => {
     setPage(null);
@@ -97,7 +111,13 @@ export function Page({ load, bigFirst, takeFocus, onOpen, onMenu, onPlay, top }:
   const rows = useMemo(() => (shown ? toRows(shown.shelves) : []), [shown]);
   return (
     <View style={s.page}>
-      {top}
+      {top ? (
+        <View style={s.topClip}>
+          <Animated.View style={{ marginTop: topShift }} onLayout={e => (topHeight.current = e.nativeEvent.layout.height)}>
+            {top}
+          </Animated.View>
+        </View>
+      ) : null}
       {error ? <Text style={s.error}>{error}</Text> : null}
       {!shown && !error ? <Skeleton bigFirst={!!bigFirst} /> : null}
       <View style={{ flex: 1, flexDirection: 'row' }}>
@@ -125,6 +145,7 @@ export function Page({ load, bigFirst, takeFocus, onOpen, onMenu, onPlay, top }:
                     onOpen={onOpen}
                     onMenu={onMenu}
                     onFocusRow={() => {
+                      slideTop(true);
                       focusRow(index);
                       if (index >= rows.length - 2) loadMore();
                     }}
@@ -357,6 +378,7 @@ function ChannelHeader({ h, onPlay }: { h: Header; onPlay?: (id: string) => void
 
 const s = StyleSheet.create({
   page: { flex: 1 },
+  topClip: { overflow: 'hidden' },
   ghost: { backgroundColor: '#272727', borderRadius: u(6) },
   rowTitle: { color: C.text, fontSize: u(20), fontWeight: '500', marginBottom: u(12) },
   error: { color: '#f88', fontSize: u(18), margin: u(20) },
