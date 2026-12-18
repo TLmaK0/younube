@@ -85,10 +85,11 @@ test('the original plays unless another is asked for', () => {
   expect(audioTrack(t, 'gone')?.lang).toBe('en-US');
 });
 
-test('CC turns on the last chosen, else the language heard, else Spanish', () => {
+test('CC turns on the last chosen, else the language heard, else the app language', () => {
   const c = hlsTracks(master, player).captions;
   expect(captionsFor(c, 'Árabe', 'en-US')?.label).toBe('Árabe');
   expect(captionsFor(c, undefined, 'en-US')?.label).toBe('Inglés'); // made by hand first
-  expect(captionsFor(c, undefined, 'fr')?.label).toBe('Español');
+  expect(captionsFor(c, undefined, 'fr', 'es')?.label).toBe('Español');
+  expect(captionsFor(c, undefined, 'fr', 'en')?.label).toBe('Inglés');
   expect(captionsFor([], undefined, 'es')).toBeUndefined();
 });

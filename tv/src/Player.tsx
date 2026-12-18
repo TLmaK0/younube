@@ -16,6 +16,7 @@ import { PlayerSettings, SHRUNK } from './PlayerSettings';
 import { Tracking, track } from './tracking';
 import { toast } from './Toast';
 import { captionCues, Card, Frame, frameAt, likeCommand, run, Shelf, Stream, stream, Video, Watch, watch, watchLaterCommand } from './youtube';
+import { t } from './i18n';
 
 const HIDE_AFTER = 5000;
 
@@ -73,7 +74,7 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
     let gone = false;
     captionCues(c.url).then(
       x => { if (!gone) setCues(x); },
-      e => { if (!gone) toast('No se pudieron cargar los subtítulos: ' + String(e?.message ?? e)); },
+      e => { if (!gone) toast(t.captionsFailed(String(e?.message ?? e))); },
     );
     return () => { gone = true; };
   }, [captions, s]);
@@ -191,23 +192,23 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
   useEffect(() => () => { if (holding.current) clearInterval(holding.current); }, []);
 
   const act = (command: any, said: string, undo: () => void) =>
-    run(command).then(() => toast(said), e => { undo(); toast('No se pudo: ' + String(e?.message ?? e)); });
+    run(command).then(() => toast(said), e => { undo(); toast(t.failed(String(e?.message ?? e))); });
   const toggleLike = (status: 'LIKE' | 'DISLIKE') => {
     const before = like;
     const next = like === status ? 'INDIFFERENT' : status;
     setLike(next);
-    act(likeCommand(video.id, next as any), next === 'LIKE' ? 'Te gusta este vídeo' : next === 'DISLIKE' ? 'No te gusta este vídeo' : 'Valoración quitada', () => setLike(before));
+    act(likeCommand(video.id, next as any), next === 'LIKE' ? t.liked : next === 'DISLIKE' ? t.disliked : t.ratingRemoved, () => setLike(before));
   };
   const toggleSubscribe = () => {
     if (!w) return;
     const now = !subscribed;
     setSubscribed(now);
-    act(now ? w.subscribe : w.unsubscribe, now ? 'Suscrito a ' + (w.channel ?? 'el canal') : 'Suscripción cancelada', () => setSubscribed(!now));
+    act(now ? w.subscribe : w.unsubscribe, now ? t.subscribedTo(w.channel ?? t.theChannel) : t.unsubscribed, () => setSubscribed(!now));
   };
   const toggleSave = () => {
     const now = !saved;
     setSaved(now);
-    act(watchLaterCommand(video.id, now), now ? 'Guardado en Ver más tarde' : 'Quitado de Ver más tarde', () => setSaved(!now));
+    act(watchLaterCommand(video.id, now), now ? t.savedWatchLater : t.removedWatchLater, () => setSaved(!now));
   };
   /** Opens the first related video; false when there is none. */
   const nextVideo = (): boolean => {
@@ -224,7 +225,7 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
   function toggleCaptions() {
     const list = s?.captions ?? [];
     if (!list.length) {
-      toast('Este vídeo no tiene subtítulos');
+      toast(t.noCaptions);
       return;
     }
     if (captions) {
@@ -320,7 +321,7 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
           </Text>
           <View style={st.metaRow}>
             {/* A dubbed video says so before its channel, as YouTube's app (player-controls-dubbed.png). */}
-            {s?.audio.length ? <Text style={st.dubbed}>Doblado</Text> : null}
+            {s?.audio.length ? <Text style={st.dubbed}>{t.dubbed}</Text> : null}
             <Text style={st.meta}>{[s?.channel ?? video.channel, s?.detail].filter(Boolean).join(' • ')}</Text>
           </View>
           <View style={{ flex: 1 }} />
@@ -331,7 +332,7 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
           ) : null}
           {!related && preview ? <FramePreview frame={preview.frame} pct={pct} label={s?.live ? '-' + clock(Math.max(0, len - preview.at)) : clock(preview.at)} /> : null}
           {!related ? <View style={st.times}>
-            <Text style={st.time}>{s?.live ? 'EN DIRECTO' : clock(shown)}</Text>
+            <Text style={st.time}>{s?.live ? t.live : clock(shown)}</Text>
             <Text style={st.time}>{s?.live ? (len ? '-' + clock(Math.max(0, len - shown)) : '') : clock(len)}</Text>
           </View> : null}
           {!related ? <Pressable
@@ -356,7 +357,7 @@ export function Player({ video, onBack, onOpen, onMenu, onChannel }: { video: Vi
                 ) : null}
                 {w?.subscribe || w?.unsubscribe ? (
                   <Pressable focusable {...focusControls} onPress={toggleSubscribe} style={({ focused }) => [st.pill, !subscribed && st.pillSubscribe, focused && st.pillOn]}>
-                    {({ focused }) => <Text style={[st.pillText, (!subscribed || focused) && { color: '#000' }]}>{subscribed ? 'Suscrito' : 'Suscribirse'}</Text>}
+                    {({ focused }) => <Text style={[st.pillText, (!subscribed || focused) && { color: '#000' }]}>{subscribed ? t.subscribed : t.subscribe}</Text>}
                   </Pressable>
                 ) : null}
               </View>

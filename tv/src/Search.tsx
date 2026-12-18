@@ -9,6 +9,7 @@ import { focusSoon } from './tv';
 import { C, u } from './ui';
 import { listen, Listening, voiceAvailable } from './voice';
 import { Card, search, suggestions } from './youtube';
+import { t } from './i18n';
 
 const LETTERS = ['ABCDEFG', 'HIJKLMN', 'ÑOPQRST', 'UVWXYZ-'];
 const SYMBOLS = ['1234567', '890.,¿?', '!¡@#&()', "'\":;/_+"];
@@ -98,9 +99,9 @@ export function Search({ onOpen, onMenu, takeFocus, listenFirst, onListened }: {
         ) : null}
         <View style={s.box}>
           {listening ? (
-            <Text numberOfLines={1} style={[s.boxText, !heard && { color: C.sub }]}>{heard || 'Habla ahora…'}</Text>
+            <Text numberOfLines={1} style={[s.boxText, !heard && { color: C.sub }]}>{heard || t.speakNow}</Text>
           ) : (
-            <Text numberOfLines={1} style={[s.boxText, !q && { color: C.sub }]}>{q ? q.toLowerCase() : 'Buscar'}</Text>
+            <Text numberOfLines={1} style={[s.boxText, !q && { color: C.sub }]}>{q ? q.toLowerCase() : t.search}</Text>
           )}
         </View>
       </View>
@@ -128,9 +129,9 @@ export function Search({ onOpen, onMenu, takeFocus, listenFirst, onListened }: {
             </View>
           ))}
           <View style={s.row}>
-            <Pill pillRef={pills[0]} right={handles[1]} onLayout={measure} label="ESPACIO" onPress={() => type(' ')} />
-            <Pill pillRef={pills[1]} left={handles[0]} right={handles[2]} label="BORRAR" onPress={() => setQ('')} />
-            <Pill pillRef={pills[2]} left={handles[1]} label="BUSCAR" onPress={() => go(q)} />
+            <Pill pillRef={pills[0]} right={handles[1]} onLayout={measure} label={t.space} onPress={() => type(' ')} />
+            <Pill pillRef={pills[1]} left={handles[0]} right={handles[2]} label={t.clear} onPress={() => setQ('')} />
+            <Pill pillRef={pills[2]} left={handles[1]} label={t.searchKey} onPress={() => go(q)} />
           </View>
         </View>
       </View>

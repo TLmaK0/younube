@@ -16,6 +16,7 @@ import { useBack, useLongSelect } from './src/tv';
 import { focusedCard, refocusCard } from './src/Cards';
 import { C, u } from './src/ui';
 import { account as fetchAccount, addToPlaylistVideo, find, browse, Card, commandOf, home, menuFor, more, playlistEditCommand, playlistsFor, run, Shelf, signOut, Surface, Video, watchLaterCommand } from './src/youtube';
+import { t, MENU } from './src/i18n';
 
 type Opened = { kind: 'page'; title: string; load: () => Promise<Surface> } | { kind: 'player'; video: Video } | { kind: 'login' };
 
@@ -58,20 +59,20 @@ export default function App() {
   const choosePlaylist = useCallback((videoId: string) => {
     playlistsFor(videoId).then(
       lists => {
-        if (!lists.length) return toast('No tienes listas de reproducción');
+        if (!lists.length) return toast(t.noPlaylists);
         setMenu({
-          title: 'Guardar en…',
+          title: t.saveTo,
           entries: lists.map(l => ({
             label: (l.has ? '✓ ' : '') + l.title,
             onPress: () =>
               run(playlistEditCommand(l.id, videoId, !l.has)).then(
-                () => toast((l.has ? 'Quitado de ' : 'Guardado en ') + l.title),
-                e => toast('No se pudo: ' + String(e?.message ?? e)),
+                () => toast(l.has ? t.removedFrom(l.title) : t.savedTo(l.title)),
+                e => toast(t.failed(String(e?.message ?? e))),
               ),
           })),
         });
       },
-      e => toast('No se pudo: ' + String(e?.message ?? e)),
+      e => toast(t.failed(String(e?.message ?? e))),
     );
   }, []);
 
@@ -91,18 +92,18 @@ export default function App() {
         }
         return;
       }
-      run(c.run).then(() => toast(done(label)), e => toast('No se pudo: ' + String(e?.message ?? e)));
+      run(c.run).then(() => toast(done(label)), e => toast(t.failed(String(e?.message ?? e))));
     },
     [play, choosePlaylist],
   );
   const cardMenu = useCallback(
     (c: Card) => {
-      const first: MenuEntry = { label: c.kind === 'video' ? 'Reproducir' : 'Abrir', onPress: () => open(c) };
+      const first: MenuEntry = { label: c.kind === 'video' ? t.play : t.open, onPress: () => open(c) };
       const show = (items: { label: string; endpoint: any }[]) => {
         const entries: MenuEntry[] = [first];
-        for (const m of items) if (!/^reproducir$/i.test(m.label)) entries.push({ label: m.label, onPress: () => runEntry(m.label, m.endpoint, c.kind === 'video' ? c.id : undefined) });
-        if (c.kind === 'video' && !items.some(m => /más tarde/i.test(m.label))) {
-          entries.push({ label: 'Guardar en Ver más tarde', onPress: () => runEntry('Guardar en Ver más tarde', watchLaterCommand(c.id, true)) });
+        for (const m of items) if (!MENU.play.test(m.label)) entries.push({ label: m.label, onPress: () => runEntry(m.label, m.endpoint, c.kind === 'video' ? c.id : undefined) });
+        if (c.kind === 'video' && !items.some(m => MENU.watchLater.test(m.label))) {
+          entries.push({ label: t.saveWatchLater, onPress: () => runEntry(t.saveWatchLater, watchLaterCommand(c.id, true)) });
         }
         setMenu({ title: c.title, entries });
       };
@@ -246,7 +247,7 @@ async function shorts(): Promise<Surface> {
   // Shorts that came loose in other rows (signed out there are few Shorts rows): one row of them.
   const shelves = found();
   const loose = page.shelves.filter(sh => !isShorts(sh)).flatMap(sh => sh.items.filter(c => c.kind === 'video' && c.short));
-  if (loose.length) shelves.push({ title: shelves.length ? 'Más Shorts' : 'Shorts', items: loose });
+  if (loose.length) shelves.push({ title: shelves.length ? t.moreShorts : t.shorts, items: loose });
   return { ...page, shelves, next: undefined };
 }
 
@@ -255,9 +256,9 @@ function SignedOut({ title, takeFocus, onSignIn }: { title: string; takeFocus: b
   return (
     <View>
       <Text style={s.title}>{title}</Text>
-      <Text style={s.signedOut}>Inicia sesión para ver tus suscripciones, tu historial y tus listas.</Text>
+      <Text style={s.signedOut}>{t.signedOut}</Text>
       <Pressable focusable hasTVPreferredFocus={takeFocus} onPress={onSignIn} style={({ focused }) => [s.signIn, focused && s.topOn]}>
-        {({ focused }) => <Text style={[s.signInText, focused && { color: '#000' }]}>Iniciar sesión</Text>}
+        {({ focused }) => <Text style={[s.signInText, focused && { color: '#000' }]}>{t.signIn}</Text>}
       </Pressable>
     </View>
   );
@@ -271,7 +272,7 @@ function HomeTop({ onSearch }: { onSearch: (voice: boolean) => void }) {
         {({ focused }) => <Icon name="mic" size={u(24)} color={focused ? '#000' : '#ccc'} />}
       </Pressable>
       <Pressable focusable onPress={() => onSearch(false)} style={({ focused }) => [s.search, focused && s.topOn]}>
-        {({ focused }) => <Text style={[s.searchText, focused && { color: '#000' }]}>Buscar</Text>}
+        {({ focused }) => <Text style={[s.searchText, focused && { color: '#000' }]}>{t.search}</Text>}
       </Pressable>
       <View style={{ flex: 1 }} />
       <Text style={s.logo}>YouNube</Text>
@@ -291,12 +292,12 @@ function Shell({ children }: { children: React.ReactNode }) {
 
 /** What a done action says, as the former Java app: "Guardado en Ver más tarde"… */
 function done(label: string): string {
-  if (/^guardar/i.test(label)) return label.replace(/^Guardar/i, 'Guardado');
-  if (/^quitar/i.test(label)) return label.replace(/^Quitar/i, 'Quitado');
-  if (/no me interesa/i.test(label)) return 'De acuerdo: verás menos vídeos como este';
-  if (/no recomendar/i.test(label)) return 'De acuerdo: no te recomendaremos este canal';
-  if (/^añadir/i.test(label)) return 'Añadido';
-  return 'Hecho';
+  if (MENU.save.test(label)) return label.replace(MENU.save, w => (/^save/i.test(w) ? 'Saved' : 'Guardado'));
+  if (MENU.remove.test(label)) return label.replace(MENU.remove, w => (/^remove/i.test(w) ? 'Removed' : 'Quitado'));
+  if (MENU.notInterested.test(label)) return t.notInterestedDone;
+  if (MENU.dontRecommend.test(label)) return t.dontRecommendDone;
+  if (MENU.add.test(label)) return t.added;
+  return t.done;
 }
 
 const s = StyleSheet.create({

@@ -9,6 +9,7 @@ import { Video as VideoView } from './Video';
 import { Stream, stream } from './youtube';
 import { C, u } from './ui';
 import type { Card } from './youtube';
+import { t } from './i18n';
 
 export const ROW_GAP = u(24);
 
@@ -133,7 +134,7 @@ export function CardView({ c, big, autoFocus, noPreview, onPress, onLongPress, o
                 />
               ) : null}
               {c.duration ? <Text style={s.duration}>{c.duration}</Text> : null}
-              {c.live ? <Text style={[s.duration, s.live]}>EN DIRECTO</Text> : null}
+              {c.live ? <Text style={[s.duration, s.live]}>{t.live}</Text> : null}
               {c.watched ? <View style={[s.watched, { width: `${c.watched}%` }]} /> : null}
             </View>
             <Text numberOfLines={2} style={[s.title, focused && s.titleOn]}>{c.title}</Text>

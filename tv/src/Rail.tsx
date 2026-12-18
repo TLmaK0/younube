@@ -5,22 +5,23 @@ import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Icon } from './Icon';
 import { FocusGuide } from './tv';
 import { C, u } from './ui';
+import { t } from './i18n';
 
 export type Section = { key: string; label: string; icon: string; group: 'main' | 'topics' | 'bottom'; browseId?: string };
 
 export const SECTIONS: Section[] = [
-  { key: 'search', label: 'Buscar', icon: 'search', group: 'main' },
-  { key: 'home', label: 'Inicio', icon: 'home', group: 'main', browseId: 'FEwhat_to_watch' },
-  { key: 'shorts', label: 'Shorts', icon: 'shorts', group: 'main' },
-  { key: 'subscriptions', label: 'Suscripciones', icon: 'subscriptions', group: 'main', browseId: 'FEsubscriptions' },
-  { key: 'library', label: 'Mi biblioteca', icon: 'library', group: 'main', browseId: 'FElibrary' },
-  { key: 'gaming', label: 'Videojuegos', icon: 'gaming', group: 'topics', browseId: 'FEtopics_gaming' },
-  { key: 'live', label: 'Directo', icon: 'live', group: 'topics', browseId: 'FEtopics_live' },
-  { key: 'podcasts', label: 'Pódcasts', icon: 'podcasts', group: 'topics', browseId: 'FEtopics_podcasts' },
-  { key: 'music', label: 'Música', icon: 'music', group: 'topics', browseId: 'FEtopics_music' },
-  { key: 'news', label: 'Noticias', icon: 'news', group: 'topics', browseId: 'FEtopics_news' },
-  { key: 'sports', label: 'Deportes', icon: 'sports', group: 'topics', browseId: 'FEtopics_sports' },
-  { key: 'settings', label: 'Configuración', icon: 'settings', group: 'bottom' },
+  { key: 'search', label: t.search, icon: 'search', group: 'main' },
+  { key: 'home', label: t.home, icon: 'home', group: 'main', browseId: 'FEwhat_to_watch' },
+  { key: 'shorts', label: t.shorts, icon: 'shorts', group: 'main' },
+  { key: 'subscriptions', label: t.subscriptions, icon: 'subscriptions', group: 'main', browseId: 'FEsubscriptions' },
+  { key: 'library', label: t.library, icon: 'library', group: 'main', browseId: 'FElibrary' },
+  { key: 'gaming', label: t.gaming, icon: 'gaming', group: 'topics', browseId: 'FEtopics_gaming' },
+  { key: 'live', label: t.liveTopic, icon: 'live', group: 'topics', browseId: 'FEtopics_live' },
+  { key: 'podcasts', label: t.podcasts, icon: 'podcasts', group: 'topics', browseId: 'FEtopics_podcasts' },
+  { key: 'music', label: t.music, icon: 'music', group: 'topics', browseId: 'FEtopics_music' },
+  { key: 'news', label: t.news, icon: 'news', group: 'topics', browseId: 'FEtopics_news' },
+  { key: 'sports', label: t.sports, icon: 'sports', group: 'topics', browseId: 'FEtopics_sports' },
+  { key: 'settings', label: t.settings, icon: 'settings', group: 'bottom' },
 ];
 
 export const RAIL_CLOSED = u(104);
@@ -110,7 +111,7 @@ export function Rail({
             {!account ? <Icon name="account" size={u(24)} color="#fff" /> : null}
           </View>
         )}
-        {open ? <Text numberOfLines={1} style={[s.label, focused === 'account' && { color: '#000' }]}>{account?.name ?? 'Iniciar sesión'}</Text> : null}
+        {open ? <Text numberOfLines={1} style={[s.label, focused === 'account' && { color: '#000' }]}>{account?.name ?? t.signIn}</Text> : null}
       </Pressable>
       <View style={{ height: u(14) }} />
       {SECTIONS.filter(x => x.group === 'main').map(item)}

@@ -1,5 +1,6 @@
 // A video's audio languages, captions and qualities (#93), from its HLS master playlist and the
 // player response's names; apart from youtube.ts so they are tested without YouTube.
+import { LANG } from './i18n';
 
 /**
  * One of a dubbed video's audio languages. `name` is the rendition's NAME in the HLS, what the
@@ -77,16 +78,16 @@ export function audioTrack(tracks: AudioTrack[], asked?: string): AudioTrack | u
 
 /**
  * The captions CC turns on (#93): the last ones chosen, else those in the language being heard,
- * else Spanish, else the first. YouTube's app turned on "Inglés" for MrBeast's original English.
+ * else the app's language (#107), else the first. YouTube's app turned on "Inglés" for MrBeast's original English.
  */
-export function captionsFor(tracks: CaptionTrack[], last: string | undefined, hearing: string | undefined): CaptionTrack | undefined {
+export function captionsFor(tracks: CaptionTrack[], last: string | undefined, hearing: string | undefined, own: string = LANG): CaptionTrack | undefined {
   const base = (l?: string) => (l ?? '').split('-')[0];
   // Made by hand before automatic, in each language.
   const ranked = [...tracks.filter(t => !t.auto), ...tracks.filter(t => t.auto)];
   return (
     tracks.find(t => t.name === last) ??
     (hearing ? ranked.find(t => base(t.lang) === base(hearing)) : undefined) ??
-    ranked.find(t => base(t.lang) === 'es') ??
+    ranked.find(t => base(t.lang) === own) ??
     ranked[0]
   );
 }

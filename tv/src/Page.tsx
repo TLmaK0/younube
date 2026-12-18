@@ -7,6 +7,7 @@ import { Icon } from './Icon';
 import { toast } from './Toast';
 import { C, u } from './ui';
 import { Card, Header, more, moreOf, run, Shelf, Surface, Tab } from './youtube';
+import { t } from './i18n';
 
 export type PageProps = {
   load: () => Promise<Surface>;
@@ -115,7 +116,7 @@ export function Page({ load, bigFirst, takeFocus, onOpen, onMenu, onPlay, top }:
               showsVerticalScrollIndicator={false}
               onEndReached={loadMore}
               onEndReachedThreshold={1.5}
-              ListEmptyComponent={<Text style={s.empty}>No hay nada aquí todavía.</Text>}
+              ListEmptyComponent={<Text style={s.empty}>{t.nothingHere}</Text>}
               renderItem={({ item, index }) => (
                 <View onLayout={e => onLayoutRow(index, e.nativeEvent.layout.height)}>
                   <Row
@@ -325,10 +326,10 @@ function ChannelHeader({ h, onPlay }: { h: Header; onPlay?: (id: string) => void
     const now = !subscribed;
     setSubscribed(now);
     run(now ? c.subscribe : c.unsubscribe).then(
-      () => toast(now ? 'Suscrito a ' + h.title : 'Suscripción cancelada'),
+      () => toast(now ? t.subscribedTo(h.title) : t.unsubscribed),
       e => {
         setSubscribed(!now);
-        toast('No se pudo: ' + String(e?.message ?? e));
+        toast(t.failed(String(e?.message ?? e)));
       },
     );
   };
@@ -341,12 +342,12 @@ function ChannelHeader({ h, onPlay }: { h: Header; onPlay?: (id: string) => void
         <View style={{ flexDirection: 'row' }}>
           {h.playVideoId ? (
             <Pressable focusable hasTVPreferredFocus onPress={() => onPlay?.(h.playVideoId!)} style={({ focused }) => [s.pill, focused && s.pillOn]}>
-              {({ focused }) => <Text style={[s.pillText, focused && { color: '#000' }]}>{h.playLabel ?? 'Reproducir'}</Text>}
+              {({ focused }) => <Text style={[s.pillText, focused && { color: '#000' }]}>{h.playLabel ?? t.play}</Text>}
             </Pressable>
           ) : null}
           {h.channel ? (
             <Pressable focusable onPress={toggle} style={({ focused }) => [s.pill, h.playVideoId ? { marginLeft: u(12) } : null, !subscribed && s.pillSubscribe, focused && s.pillOn]}>
-              {({ focused }) => <Text style={[s.pillText, (!subscribed || focused) && { color: '#000' }]}>{subscribed ? 'Suscrito' : 'Suscribirse'}</Text>}
+              {({ focused }) => <Text style={[s.pillText, (!subscribed || focused) && { color: '#000' }]}>{subscribed ? t.subscribed : t.subscribe}</Text>}
             </Pressable>
           ) : null}
         </View>

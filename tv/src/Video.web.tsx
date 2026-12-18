@@ -6,6 +6,7 @@ import React, { forwardRef, useEffect, useImperativeHandle, useRef } from 'react
 import { StyleSheet } from 'react-native';
 import type { VideoHandle, VideoProps } from './Video';
 import { audioTrack } from './audio';
+import { t } from './i18n';
 
 export type { VideoHandle, VideoProps } from './Video';
 
@@ -38,7 +39,7 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
       hls.loadSource(url);
       hls.attachMedia(v);
       hlsRef.current = hls;
-    } else fail('Este navegador no reproduce HLS');
+    } else fail(t.noHls);
     v.play().catch(() => {});
     return () => {
       hlsRef.current = null;
@@ -78,7 +79,7 @@ export const Video = forwardRef<VideoHandle, VideoProps>(function Video(p, ref) 
       loop={!!p.preview || !!p.loop}
       onEnded={() => props.current.onEnd?.()}
       onLoadedMetadata={e => props.current.onLoad(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)}
-      onError={() => props.current.onError('No se puede reproducir (' + (el.current?.error?.code ?? '?') + ')')}
+      onError={() => props.current.onError(t.cannotPlayBecause(String(el.current?.error?.code ?? '?')))}
     />
   );
 });

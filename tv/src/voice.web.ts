@@ -1,5 +1,6 @@
 // Voice search on the web: the browser's speech recognition, where there is one (same shape as voice.ts).
 import type { Hearing, Listening } from './voice';
+import { LOCALE } from './i18n';
 
 const Recognition: any = (globalThis as any).SpeechRecognition ?? (globalThis as any).webkitSpeechRecognition;
 
@@ -8,7 +9,7 @@ export const voiceAvailable = (): Promise<boolean> => Promise.resolve(!!Recognit
 export function listen(h: Hearing = {}): Listening {
   if (!Recognition) return { done: Promise.resolve(null), stop: () => {}, cancel: () => {} };
   const r = new Recognition();
-  r.lang = 'es-ES';
+  r.lang = LOCALE;
   r.interimResults = true;
   r.maxAlternatives = 1;
   let heard: string | null = null;

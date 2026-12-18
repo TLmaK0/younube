@@ -5,6 +5,7 @@ import './net';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { hlsTracks, Tracks } from './audio';
 import { Cue, parseVtt } from './captions';
+import { t, LANG, LOCALE } from './i18n';
 
 // youtubei.js leaves running YouTube's player script (signature and `n` deciphering) to the platform.
 Platform.shim.eval = async (data: { output: string }, env: Record<string, string>) => {
@@ -63,7 +64,7 @@ export function youtube(): Promise<Innertube> {
 async function open(): Promise<Innertube> {
   // No player script: HLS streams need no deciphering, and analysing YouTube's 2.5 MB player takes
   // minutes on a TV's CPU (seen on the living-room Android TV).
-  const it = await Innertube.create({ lang: 'es', location: 'ES', retrieve_player: false });
+  const it = await Innertube.create({ lang: LANG, location: 'ES', retrieve_player: false });
   it.session.on('update-credentials', ({ credentials }: any) => save(credentials));
   const saved = await AsyncStorage.getItem(CREDENTIALS).catch(() => null);
   if (saved) {
@@ -140,7 +141,7 @@ export async function search(query: string): Promise<Surface> {
  */
 export async function suggestions(query: string): Promise<string[]> {
   if (!query.trim()) return [];
-  const url = 'https://suggestqueries-clients6.youtube.com/complete/search?client=youtube&ds=yt&hl=es&gl=es&oe=utf-8&q=' + encodeURIComponent(query);
+  const url = 'https://suggestqueries-clients6.youtube.com/complete/search?client=youtube&ds=yt&hl=' + LANG + '&gl=es&oe=utf-8&q=' + encodeURIComponent(query);
   const body = await (await Platform.shim.fetch(url)).text();
   const json = body.slice(body.indexOf('(') + 1, body.lastIndexOf(')'));
   const list: any[] = JSON.parse(json)[1] ?? [];
@@ -330,7 +331,7 @@ function card(tile: any): Card | null {
     const time = o.thumbnailOverlayTimeStatusRenderer;
     if (time) {
       const t = text(time.text);
-      if (time.style === 'LIVE' || /DIRECTO/i.test(t ?? '')) v.live = true;
+      if (time.style === 'LIVE' || /DIRECTO|LIVE/i.test(t ?? '')) v.live = true;
       else if (t) v.duration = t;
     }
     if (o.thumbnailOverlayResumePlaybackRenderer) v.watched = o.thumbnailOverlayResumePlaybackRenderer.percentDurationWatched;
@@ -434,7 +435,7 @@ export async function stream(id: string): Promise<Stream> {
       'X-YouTube-Client-Version': VISIONOS.clientVersion,
     },
     body: JSON.stringify({
-      context: { client: { ...VISIONOS, hl: 'es', gl: 'ES', visitorData } },
+      context: { client: { ...VISIONOS, hl: LANG, gl: 'ES', visitorData } },
       videoId: id,
       contentCheckOk: true,
       racyCheckOk: true,
@@ -442,7 +443,7 @@ export async function stream(id: string): Promise<Stream> {
   });
   const r: any = await res.json();
   const url = r.streamingData?.hlsManifestUrl;
-  if (!url) throw new Error(r.playabilityStatus?.reason || 'Este vídeo no se puede reproducir');
+  if (!url) throw new Error(r.playabilityStatus?.reason || t.cannotPlay);
   const d = r.videoDetails ?? {};
   const views = Number(d.viewCount);
   // The languages and captions are only in the master playlist; without it the video still plays.
@@ -454,14 +455,14 @@ export async function stream(id: string): Promise<Stream> {
     live: !!d.isLive,
     title: d.title ?? '',
     channel: d.author ?? '',
-    detail: d.viewCount != null && Number.isFinite(views) && !d.isLive ? `${views.toLocaleString('es-ES')} visualizaciones` : '',
+    detail: d.viewCount != null && Number.isFinite(views) && !d.isLive ? t.views(views.toLocaleString(LOCALE)) : '',
   };
 }
 
 /** A caption track's cues (#93), from YouTube's WebVTT (`CaptionTrack.url`). */
 export async function captionCues(url: string): Promise<Cue[]> {
   const r = await Platform.shim.fetch(url);
-  if (!r.ok) throw new Error(`Subtítulos: ${r.status}`);
+  if (!r.ok) throw new Error(t.captionsStatus(r.status));
   return parseVtt(await r.text());
 }
 
@@ -505,7 +506,7 @@ export async function run(e: any): Promise<void> {
   } else if (e.modifyChannelNotificationPreferenceEndpoint) {
     await call('/notification/modify_channel_preference', { params: e.modifyChannelNotificationPreferenceEndpoint.params });
   } else {
-    throw new Error('Esta acción aún no está en YouNube');
+    throw new Error(t.notYet);
   }
 }
 

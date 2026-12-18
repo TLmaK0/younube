@@ -9,6 +9,7 @@ import { FocusGuide, useBack } from './tv';
 import { Icon } from './Icon';
 import { u } from './ui';
 import type { AudioTrack, CaptionTrack, Quality } from './audio';
+import { t } from './i18n';
 
 export type PlayerChoices = {
   quality: number; // 0: automatic
@@ -34,7 +35,7 @@ type Props = PlayerChoices & {
 export const SHRUNK = { position: 'absolute' as const, left: u(36), top: u(146), width: u(764), height: u(430), borderRadius: u(24), overflow: 'hidden' as const };
 
 const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
-export const speedLabel = (r: number) => (r === 1 ? 'Normal' : String(r).replace('.', ',') + '×');
+export const speedLabel = (r: number) => (r === 1 ? t.normal : String(r).replace('.', t.decimal) + '×');
 
 type Row = { label: string; detail?: string; on?: boolean; pick: () => void };
 type List = { title: string; rows: Row[] };
@@ -50,7 +51,7 @@ export function PlayerSettings(p: Props) {
   );
 
   const top = p.qualities[0]?.height;
-  const auto = top ? `Automática (${top}p)` : 'Automática';
+  const auto = top ? `${t.auto} (${top}p)` : t.auto;
   const captionLabel = p.captionTracks.find(t => t.name === p.captions)?.label;
   const pick = (f: () => void) => () => {
     f();
@@ -58,25 +59,25 @@ export function PlayerSettings(p: Props) {
   };
 
   const qualityList = (): List => ({
-    title: 'Calidad del vídeo actual',
+    title: t.currentQuality,
     rows: [
-      { label: top ? `Automática • ${top}p` : 'Automática', detail: top ? `Máxima: ${top}p` : undefined, on: !p.quality, pick: pick(() => p.onQuality(0)) },
+      { label: top ? `${t.auto} • ${top}p` : t.auto, detail: top ? t.max(`${top}p`) : undefined, on: !p.quality, pick: pick(() => p.onQuality(0)) },
       ...p.qualities.map(q => ({ label: `${q.height}p`, on: p.quality === q.height, pick: pick(() => p.onQuality(q.height)) })),
     ],
   });
   const captionsList = (): List => ({
-    title: 'Subtítulos',
+    title: t.captions,
     rows: [
-      { label: 'Desactivados', on: !captionLabel, pick: pick(() => p.onCaptions(undefined)) },
+      { label: t.captionsOff, on: !captionLabel, pick: pick(() => p.onCaptions(undefined)) },
       ...p.captionTracks.map(t => ({ label: t.label, on: t.name === p.captions, pick: pick(() => p.onCaptions(t.name)) })),
     ],
   });
   const audioList = (): List => ({
-    title: 'Pista de audio',
+    title: t.audioTrack,
     rows: p.audioTracks.map(t => ({ label: t.label, on: t.name === p.audio?.name, pick: pick(() => p.onAudio(t.name)) })),
   });
   const speedList = (): List => ({
-    title: 'Velocidad del vídeo',
+    title: t.speedTitle,
     rows: SPEEDS.map(r => ({ label: speedLabel(r), on: r === p.rate, pick: pick(() => p.onRate(r)) })),
   });
 
@@ -93,12 +94,12 @@ export function PlayerSettings(p: Props) {
   }
   const qualityNow = p.quality ? `${p.quality}p` : auto;
   return (
-    <Panel key="Configuración" title="Configuración" at={0}>
-      <Item first icon="hd" label="Calidad" detail={qualityNow} end="chevron" onPress={() => setList(qualityList())} />
-      {p.captionTracks.length ? <Item icon="cc_outline" label="Subtítulos" detail={captionLabel ? 'Activados' : 'Desactivados'} end="chevron" onPress={() => setList(captionsList())} /> : null}
-      {p.audioTracks.length && p.audio ? <Item icon="voice" label="Pista de audio" detail={p.audio.label} end="chevron" onPress={() => setList(audioList())} /> : null}
-      <Item icon="speed" label="Velocidad" detail={speedLabel(p.rate)} end="chevron" onPress={() => setList(speedList())} />
-      <Item icon="repeat" label="Repetir" end={p.loop ? 'box_checked' : 'box'} onPress={() => p.onLoop(!p.loop)} />
+    <Panel key="settings" title={t.settings} at={0}>
+      <Item first icon="hd" label={t.quality} detail={qualityNow} end="chevron" onPress={() => setList(qualityList())} />
+      {p.captionTracks.length ? <Item icon="cc_outline" label={t.captions} detail={captionLabel ? t.captionsOn : t.captionsOff} end="chevron" onPress={() => setList(captionsList())} /> : null}
+      {p.audioTracks.length && p.audio ? <Item icon="voice" label={t.audioTrack} detail={p.audio.label} end="chevron" onPress={() => setList(audioList())} /> : null}
+      <Item icon="speed" label={t.speed} detail={speedLabel(p.rate)} end="chevron" onPress={() => setList(speedList())} />
+      <Item icon="repeat" label={t.loop} end={p.loop ? 'box_checked' : 'box'} onPress={() => p.onLoop(!p.loop)} />
     </Panel>
   );
 }

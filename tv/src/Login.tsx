@@ -5,6 +5,7 @@ import { Qr } from './Qr';
 import { useBack } from './tv';
 import { C, u } from './ui';
 import { signIn } from './youtube';
+import { t } from './i18n';
 
 export function Login({ onDone }: { onDone: () => void }) {
   const [code, setCode] = useState<{ code: string; url: string } | null>(null);
@@ -31,19 +32,19 @@ export function Login({ onDone }: { onDone: () => void }) {
 
   return (
     <View style={s.screen}>
-      <Text style={s.h}>Inicia sesión en YouNube</Text>
+      <Text style={s.h}>{t.loginTitle}</Text>
       {code ? (
         <View style={s.row}>
           <View style={s.steps}>
-            <Text style={s.p}>En tu móvil u ordenador, ve a</Text>
+            <Text style={s.p}>{t.loginGoTo}</Text>
             <Text style={s.url}>{code.url.replace(/^https?:\/\//, '')}</Text>
-            <Text style={s.p}>e introduce este código</Text>
+            <Text style={s.p}>{t.loginEnter}</Text>
             <Text style={s.code}>{code.code}</Text>
           </View>
           <View style={s.qrBox}>
             {/* The link with the code already filled in (Google's page takes it as user_code). */}
             <Qr value={code.url + (code.url.includes('?') ? '&' : '?') + 'user_code=' + encodeURIComponent(code.code)} size={u(260)} />
-            <Text style={s.qrHint}>O escanea este código con el móvil</Text>
+            <Text style={s.qrHint}>{t.loginScan}</Text>
           </View>
         </View>
       ) : error ? (

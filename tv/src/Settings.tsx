@@ -6,6 +6,7 @@ import { Icon } from './Icon';
 import { set as setSetting, Settings as S, useSettings } from './settings';
 import { C, u } from './ui';
 import { VERSION } from './version';
+import { t } from './i18n';
 
 type Choice = { label: string; on: boolean; press: () => void };
 type Option = { key: string; group: string; icon: string; title: string; text: string; note?: string; choices: Choice[] };
@@ -16,28 +17,28 @@ export function Settings({ account, onSignIn, onSignOut, takeFocus }: { account:
   const pick = <K extends keyof S>(k: K, v: S[K]) => () => setSetting({ [k]: v } as Partial<S>);
   const options: Option[] = [
     account
-      ? { key: 'account', group: 'CUENTA', icon: 'account', title: account.name, text: 'Has iniciado sesión con tu cuenta de Google.', choices: [{ label: 'Cerrar sesión', on: false, press: onSignOut }] }
-      : { key: 'account', group: 'CUENTA', icon: 'account', title: 'Iniciar sesión', text: 'Con un código, desde el móvil o el ordenador: tus suscripciones, tu historial y tus listas.', choices: [{ label: 'Iniciar sesión', on: false, press: onSignIn }] },
+      ? { key: 'account', group: t.account, icon: 'account', title: account.name, text: t.signedInText, choices: [{ label: t.signOut, on: false, press: onSignOut }] }
+      : { key: 'account', group: t.account, icon: 'account', title: t.signIn, text: t.signInText, choices: [{ label: t.signIn, on: false, press: onSignIn }] },
     {
-      key: 'autoplay', group: 'REPRODUCCIÓN', icon: 'next', title: 'Reproducción automática del siguiente vídeo', text: 'Cuando termine un vídeo, reproducir otro automáticamente',
-      choices: [{ label: 'Activado', on: s.autoplay, press: pick('autoplay', true) }, { label: 'Desactivado', on: !s.autoplay, press: pick('autoplay', false) }],
+      key: 'autoplay', group: t.playback, icon: 'next', title: t.autoplay, text: t.autoplayText,
+      choices: [{ label: t.on, on: s.autoplay, press: pick('autoplay', true) }, { label: t.off, on: !s.autoplay, press: pick('autoplay', false) }],
     },
     {
-      key: 'previews', group: 'REPRODUCCIÓN', icon: 'play', title: 'Vistas previas', text: 'Reproducir los vídeos al detenerte en ellos',
-      choices: [{ label: 'Activadas', on: s.previews, press: pick('previews', true) }, { label: 'Desactivadas', on: !s.previews, press: pick('previews', false) }],
+      key: 'previews', group: t.playback, icon: 'play', title: t.previews, text: t.previewsText,
+      choices: [{ label: t.previewsOn, on: s.previews, press: pick('previews', true) }, { label: t.previewsOff, on: !s.previews, press: pick('previews', false) }],
     },
     {
-      key: 'quality', group: 'REPRODUCCIÓN', icon: 'settings', title: 'Calidad de vídeo', text: 'La calidad más alta que usará YouNube en esta tele', note: 'Automática elige según tu conexión.',
-      choices: ([0, 1080, 720, 480] as const).map(q => ({ label: q ? `${q}p` : 'Automática', on: s.quality === q, press: pick('quality', q) })),
+      key: 'quality', group: t.playback, icon: 'settings', title: t.videoQuality, text: t.videoQualityText, note: t.videoQualityNote,
+      choices: ([0, 1080, 720, 480] as const).map(q => ({ label: q ? `${q}p` : t.auto, on: s.quality === q, press: pick('quality', q) })),
     },
-    { key: 'version', group: 'INFORMACIÓN', icon: 'list', title: 'Versión', text: VERSION, choices: [] },
+    { key: 'version', group: t.about, icon: 'list', title: t.version, text: VERSION, choices: [] },
   ];
   const [focused, setFocused] = useState('account');
   const shown = options.find(o => o.key === focused) ?? options[0];
 
   return (
     <View style={{ flex: 1 }}>
-      <Text style={st.h}>Configuración</Text>
+      <Text style={st.h}>{t.settings}</Text>
       <View style={{ flex: 1, flexDirection: 'row' }}>
         <ScrollView style={st.list}>
           {options.map((o, i) => (
