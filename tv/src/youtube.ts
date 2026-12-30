@@ -6,6 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { hlsTracks, Tracks } from './audio';
 import { Cue, parseVtt } from './captions';
 import { t, LANG, LOCALE } from './i18n';
+import { isBotCheck, withVisitor } from './visitor';
 
 // youtubei.js leaves running YouTube's player script (signature and `n` deciphering) to the platform.
 Platform.shim.eval = async (data: { output: string }, env: Record<string, string>) => {
@@ -422,46 +423,38 @@ const VISIONOS = {
 };
 const VISIONOS_UA = 'com.google.visionos.youtube/1.04 (RealityDevice17,1; U; CPU visionOS 26_6_0 like Mac OS X; es_ES)';
 
-/**
- * A visitor id YouTube issued. One made up on the device (youtubei.js's fallback when YouTube's own
- * doesn't come at start) gets "Inicia sesión para confirmar que no eres un bot" for almost every video
- * (seen 2026-12-15); a new issued one plays them.
- */
-let issued: Promise<string> | null = null;
-function visitor(renew = false): Promise<string> {
-  if (!issued || renew)
-    issued = Platform.shim
-      .fetch('https://www.youtube.com/youtubei/v1/visitor_id?prettyPrint=false', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ context: { client: { clientName: 'WEB', clientVersion: '2.20251201.00.00', hl: 'es', gl: 'ES' } } }),
-      })
-      .then(r => r.json())
-      .then((j: any) => {
-        const v = j?.responseContext?.visitorData;
-        if (!v) throw new Error('no visitor id');
-        return v as string;
-      })
-      .catch(e => {
-        issued = null;
-        throw e;
-      });
-  return issued;
+/** A visitor id YouTube issues, see visitor.ts. */
+async function visitorId(): Promise<string> {
+  const res = await Platform.shim.fetch('https://www.youtube.com/youtubei/v1/visitor_id?prettyPrint=false', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ context: { client: { clientName: 'WEB', clientVersion: '2.20251201.00.00', hl: 'es', gl: 'ES' } } }),
+  });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const id = ((await res.json()) as any)?.responseContext?.visitorData;
+  if (!id) throw new Error('no visitor id in the answer');
+  return id;
 }
 
 export async function stream(id: string): Promise<Stream> {
-  let r = await player(id, await visitor().catch(async () => (await youtube()).session.context.client.visitorData));
-  if (r.playabilityStatus?.status === 'LOGIN_REQUIRED') r = await player(id, await visitor(true).catch(() => ''));
+  const r = await withVisitor(
+    () => visitorId(),
+    visitorData => player(id, visitorData),
+  ).catch(e => {
+    console.warn('stream', id, String(e?.message ?? e));
+    throw new Error(t.noAnswer);
+  });
+  if (isBotCheck(r)) throw new Error(t.noAnswer);
   return fromPlayer(r);
 }
 
-async function player(id: string, visitorData: string | undefined): Promise<any> {
+async function player(id: string, visitorData: string): Promise<any> {
   const res = await Platform.shim.fetch('https://youtubei.googleapis.com/youtubei/v1/player?prettyPrint=false', {
     method: 'POST',
     headers: {
       'User-Agent': VISIONOS_UA,
       'Content-Type': 'application/json',
-      'X-Goog-Visitor-Id': visitorData ?? '',
+      'X-Goog-Visitor-Id': visitorData,
       'X-YouTube-Client-Name': '101',
       'X-YouTube-Client-Version': VISIONOS.clientVersion,
     },
