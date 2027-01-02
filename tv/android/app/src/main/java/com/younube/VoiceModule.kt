@@ -78,7 +78,9 @@ class VoiceModule(context: ReactApplicationContext) : ReactContextBaseJavaModule
   override fun onHostPause() = cancel()
   override fun onHostDestroy() {
     main.post {
-      recognizer?.destroy()
+      // A recognizer whose service went away (the Google app disabled or updated) throws "Service not
+      // registered" here, which took the app down as it closed.
+      try { recognizer?.destroy() } catch (_: IllegalArgumentException) {}
       recognizer = null
       listening = false
     }
