@@ -1,4 +1,4 @@
-# youtubenoadds — YouNube for the TV
+# younube — YouNube for the TV
 
 **Watch YouTube on the TV without a single advert.** A TV app that talks to YouTube directly from
 the TV: no computer, no server, no Google account needed. One codebase (`tv/`, React Native for TV)
